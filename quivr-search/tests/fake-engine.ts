@@ -711,7 +711,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
       const accuracy = url.searchParams.get("accuracy") || "exact";
       await Promise.all(names.map((name) => explorer.hold?.get(`${name}:${accuracy}`)));
       if (names.some((name) => explorer.fail?.has(`${name}:${accuracy}`)))
-        return json(route, { message: "Les nombres sont momentanément indisponibles. Réessayez." }, 503);
+        return json(route, { message: "The counts are temporarily unavailable. Try again." }, 503);
       const replies = names.map((name) => (accuracy === "fast" && explorer.fast?.(name)) || explorer.facets);
       const asOf = replies
         .flatMap((reply) => reply.as_of && !Number.isNaN(Date.parse(reply.as_of)) ? [reply.as_of] : [])
@@ -733,11 +733,11 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
       const a = find(partContent[1]);
       const variant = url.searchParams.get("variant") || "thumbnail";
       if (!a?.media || a.version_id !== partContent[2] || a.media.part_key !== partContent[3])
-        return json(route, { message: "Contenu introuvable." }, 404);
+        return json(route, { message: "Content not found." }, 404);
       if (variant === "preview" && explorer.failPreview)
         return json(route, { message: "Aperçu indisponible." }, 404);
       if (!["thumbnail", "preview", "original"].includes(variant))
-        return json(route, { message: "Variante de contenu invalide." }, 422);
+        return json(route, { message: "Invalid content variant." }, 422);
       return route.fulfill({
         status: 200,
         contentType: "image/png",
@@ -752,7 +752,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
     const explored = path.match(/^\/demo\/explore\/records\/([\w-]+)$/);
     if (explored) {
       const a = find(explored[1]);
-      if (!a) return json(route, { message: "Document introuvable." }, 404);
+      if (!a) return json(route, { message: "Document not found." }, 404);
       const corpus = ws.corpora.find((c) => c.corpus_id === (a.corpus_id || "demo"));
       return json(route, {
         record: {
@@ -779,7 +779,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
     if (path === "/demo/feed/days") {
       const bounds = (url.searchParams.get("bounds") || "").split(",").map(Date.parse);
       if (bounds.some((b, i) => Number.isNaN(b) || (i > 0 && b >= bounds[i - 1])))
-        return json(route, { message: "Cette période n’est pas valide." }, 422);
+        return json(route, { message: "This period is not valid." }, 422);
       const all = stored(pickedOf(url));
       return json(route, {
         total: all.length,
@@ -794,7 +794,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
       const after = Date.parse(url.searchParams.get("after") || "");
       const before = Date.parse(url.searchParams.get("before") || "");
       if (Number.isNaN(after) || Number.isNaN(before) || after >= before)
-        return json(route, { message: "Cette période n’est pas valide." }, 422);
+        return json(route, { message: "This period is not valid." }, 422);
       const start = Number(url.searchParams.get("cursor") || 0);
       const day = stored(pickedOf(url))
         .filter((a) => arrived(a) >= after && arrived(a) < before)
@@ -966,7 +966,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
     const version = path.match(/^\/v0\/records\/([\w-]+)\/versions\/([\w-]+)$/);
     if (version) {
       const a = find(version[1]);
-      if (!a) return json(route, { message: "Document introuvable." }, 404);
+      if (!a) return json(route, { message: "Document not found." }, 404);
       return json(route, versionOf(a, version[2]));
     }
     if (path === "/demo/alerts" && method === "GET") {
@@ -1031,7 +1031,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
     const action = path.match(/^\/demo\/alerts\/([\w-]+)(?:\/(\w+))?$/);
     if (action) {
       const a = ws.alerts.find((x) => x.alert_id === action[1]);
-      if (!a) return json(route, { message: "Alerte introuvable." }, 404);
+      if (!a) return json(route, { message: "Alert not found." }, 404);
       if (action[2] === "pause") a.enabled = false;
       if (action[2] === "resume") a.enabled = true;
       if (action[2] === "edit") {

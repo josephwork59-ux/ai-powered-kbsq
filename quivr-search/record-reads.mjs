@@ -108,7 +108,7 @@ export function createRecordReads() {
       for (const id of ids) {
         const scope = scopes.get(id);
         scopes.delete(id);
-        scope?.abort(Object.assign(new Error("La liste des corpus a changé. Réessayez."), { status: 409 }));
+        scope?.abort(Object.assign(new Error("The list of corpora has changed. Try again."), { status: 409 }));
       }
     },
     // Retry slices individually on older engines or if a lookup cannot answer.

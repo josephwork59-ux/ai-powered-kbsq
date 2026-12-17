@@ -268,7 +268,7 @@ const toImageItem = (record, version, preferredHeadline) => {
 const parseLimit = (raw, fallback) => {
   if (raw === undefined || raw === null || raw === "") return fallback;
   const n = typeof raw === "number" ? raw : Number(raw);
-  if (!Number.isInteger(n) || n < 1) throw failure(400, "Limite invalide.");
+  if (!Number.isInteger(n) || n < 1) throw failure(400, "Invalid limit.");
   return Math.min(n, MAX_LIMIT);
 };
 
@@ -304,7 +304,7 @@ export function createImages({
       new Set(requested).size !== requested.length ||
       requested.some((id) => typeof id !== "string" || !id || !allowedSet.has(id))
     )
-      throw failure(403, "Corpus non autorisé.");
+      throw failure(403, "Corpus not allowed.");
     return requested;
   }
 
@@ -393,7 +393,7 @@ export function createImages({
     );
     if (response.status === 404 || response.status === 403) return null;
     if (response.status !== 200)
-      throw failure(503, "Les images sont momentanément indisponibles. Réessayez.");
+      throw failure(503, "Images are temporarily unavailable. Try again.");
     signal?.throwIfAborted();
     rememberVersion(recordId, versionId, response.data);
     return response.data;
@@ -414,7 +414,7 @@ export function createImages({
       return null;
     }
     if (response.status !== 200)
-      throw failure(503, "Les images sont momentanément indisponibles. Réessayez.");
+      throw failure(503, "Images are temporarily unavailable. Try again.");
     signal?.throwIfAborted();
     rememberSource(recordId, response.data.source);
     return response.data.source;
@@ -665,7 +665,7 @@ export function createImages({
         if (page === 0)
           throw failure(
             503,
-            "Les images sont momentanément indisponibles. Réessayez.",
+            "Images are temporarily unavailable. Try again.",
           );
         break;
       }
@@ -920,7 +920,7 @@ export function createImages({
           }
         }
         if (handled === 0)
-          throw failure(503, "Les images sont momentanément indisponibles. Réessayez.");
+          throw failure(503, "Images are temporarily unavailable. Try again.");
         if (!records.length && excluded.length === ids.length) {
           const scanned = await scanUnfilteredImages(timed.call, ids, limit, signal);
           return {
@@ -934,7 +934,7 @@ export function createImages({
           };
         }
       } else {
-        throw failure(503, "Les images sont momentanément indisponibles. Réessayez.");
+        throw failure(503, "Images are temporarily unavailable. Try again.");
       }
 
       // Count only corpora the image listing actually returned so huge
@@ -986,7 +986,7 @@ export function createImages({
             ).flat()
           : [];
       if (!primaryItems.length && !excludedItems.length && !broadItems.length && failedCount > 0)
-        throw failure(503, "Les images sont momentanément indisponibles. Réessayez.");
+        throw failure(503, "Images are temporarily unavailable. Try again.");
 
       signal.throwIfAborted();
       let merged = primaryItems;
@@ -1026,13 +1026,13 @@ export function createImages({
       const metadata = Array.isArray(options.metadata) ? options.metadata : [];
       const started = performance.now();
       if (!body || typeof body !== "object" || Array.isArray(body))
-        throw failure(400, "Requête invalide.");
+        throw failure(400, "Invalid request.");
       if (body.query !== undefined && typeof body.query !== "string")
-        throw failure(400, "Requête invalide.");
+        throw failure(400, "Invalid request.");
       if (body.query_blob_id !== undefined && typeof body.query_blob_id !== "string")
-        throw failure(400, "Requête invalide.");
+        throw failure(400, "Invalid request.");
       if (body.corpora !== undefined && !Array.isArray(body.corpora))
-        throw failure(400, "Requête invalide.");
+        throw failure(400, "Invalid request.");
 
       const query = typeof body.query === "string" ? body.query.trim() : "";
       const queryBlobId =
@@ -1041,17 +1041,17 @@ export function createImages({
       if (!query && !queryBlobId)
         throw failure(
           400,
-          "Saisissez un texte ou choisissez une image pour rechercher.",
+          "Enter text or choose an image to search.",
         );
       if (query && queryBlobId)
         throw failure(
           400,
-          "Indiquez soit un texte, soit une image, mais pas les deux.",
+          "Give either text or an image, not both.",
         );
       if (query.length > QUERY_CHARS)
-        throw failure(422, "Cette recherche est trop longue.");
+        throw failure(422, "This search is too long.");
       if (queryBlobId && !BLOB_ID_RE.test(queryBlobId))
-        throw failure(400, "Identifiant d’image invalide.");
+        throw failure(400, "Invalid image identifier.");
 
       const ids = await resolveCorpora(body.corpora);
       signal = recordReads.signal(ids, signal);
@@ -1186,7 +1186,7 @@ export function createImages({
         const code = response.data?.code;
         if (query) {
           if (response.status === 422 && code === "query_too_long")
-            throw failure(422, "Cette recherche est trop longue.");
+            throw failure(422, "This search is too long.");
           if (
             response.status === 422 &&
             (code === "metadata_filter_unavailable" ||
@@ -1194,20 +1194,20 @@ export function createImages({
           )
             throw failure(
               422,
-              "Un corpus choisi doit être reconstruit avant de filtrer ses images.",
+              "A selected corpus must be rebuilt before its images can be filtered.",
               code,
             );
           if (response.status === 422 && code === "unsupported_search")
             throw failure(
               422,
-              "La recherche d’images n’est pas disponible sur ces corpus.",
+              "Image search is not available on these corpora.",
               "unsupported_search",
             );
           if (response.status === 422)
-            throw failure(422, "Cette recherche n’est pas valide.");
+            throw failure(422, "This search is not valid.");
           throw failure(
             503,
-            "La recherche d’images est momentanément indisponible. Réessayez.",
+            "Image search is temporarily unavailable. Try again.",
           );
         }
         if (
@@ -1217,18 +1217,18 @@ export function createImages({
         )
           throw failure(
             503,
-            "Aucun espace vectoriel image n’est actif pour la recherche par image. Réessayez plus tard.",
+            "No image vector space is active for search by image. Try again later.",
             code || "image_vectors_unavailable",
           );
         if (response.status === 422 || response.status === 400)
           throw failure(
             422,
-            "La recherche par image similaire n’est pas prise en charge sur ces corpus (espace vectoriel image inactif).",
+            "Search by similar image is not supported on these corpora (inactive image vector space).",
             code || "unsupported_image_search",
           );
         throw failure(
           503,
-          "La recherche par image est momentanément indisponible. Réessayez.",
+          "Search by image is temporarily unavailable. Try again.",
         );
       }
 

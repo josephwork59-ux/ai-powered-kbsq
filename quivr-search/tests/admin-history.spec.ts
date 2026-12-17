@@ -23,8 +23,8 @@ test("le total, aujourd’hui et chaque jour, un jour vide compté zéro", async
 }, info) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/?view=admin");
-  await page.getByRole("tab", { name: "En base" }).click();
-  const panel = page.getByRole("region", { name: "Documents en base" });
+  await page.getByRole("tab", { name: "Stored" }).click();
+  const panel = page.getByRole("region", { name: "Stored documents" });
   await expect(panel.locator(".usage-figure").nth(0)).toHaveText(
     /^136\sdocuments en base depuis le .+, retirés compris$/,
   );
@@ -46,7 +46,7 @@ test("le total, aujourd’hui et chaque jour, un jour vide compté zéro", async
   const empty = columns.nth(9);
   await expect(empty.locator(".history-zero")).toBeVisible();
   await empty.hover();
-  await expect(panel.locator(".usage-tip")).toContainText("Aucun document");
+  await expect(panel.locator(".usage-tip")).toContainText("No documents");
   await columns.nth(20).hover();
   await expect(panel.locator(".usage-tip")).toContainText(/12\sdocuments$/);
   await page.screenshot({ path: info.outputPath("history-light.png") });

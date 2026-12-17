@@ -408,10 +408,10 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       );
 
       // Sign in through the real login form.
-      await page.getByLabel("Mot de passe").fill(password);
-      await page.getByRole("button", { name: "Ouvrir la démo" }).click();
+      await page.getByLabel("Password").fill(password);
+      await page.getByRole("button", { name: "Open the demo" }).click();
 
-      const gallery = page.getByRole("region", { name: "Images trouvées" });
+      const gallery = page.getByRole("region", { name: "Images found" });
       const seedCard = gallery.locator(".photo-card").filter({ hasText: "Seed harbor photo" });
       await expect(seedCard).toBeVisible();
 
@@ -618,10 +618,10 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
       );
 
-      await page.getByLabel("Mot de passe").fill(password);
-      await page.getByRole("button", { name: "Ouvrir la démo" }).click();
+      await page.getByLabel("Password").fill(password);
+      await page.getByRole("button", { name: "Open the demo" }).click();
 
-      const gallery = page.getByRole("region", { name: "Images trouvées" });
+      const gallery = page.getByRole("region", { name: "Images found" });
       const card = gallery.locator(".photo-card").filter({ hasText: "Default CSP photo" });
       await expect(card).toBeVisible();
       await card.hover();

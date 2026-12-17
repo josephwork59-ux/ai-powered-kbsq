@@ -15,36 +15,36 @@ test("ajouter du texte, le retrouver et lire la source exacte", async ({
   // Verification always sets a password, so the page asks for it.
   const password = process.env.QUIVR_DEMO_PASSWORD;
   if (password) {
-    await page.getByLabel("Mot de passe").fill(password);
-    await page.getByRole("button", { name: "Ouvrir la démo" }).click();
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Open the demo" }).click();
   }
   await expect(
-    page.getByRole("button", { name: "Ajouter du texte", exact: true }),
+    page.getByRole("button", { name: "Add text", exact: true }),
   ).toBeVisible();
   await page.screenshot({
     path: info.outputPath("desktop-home.png"),
     fullPage: true,
   });
   await page
-    .getByRole("button", { name: "Ajouter du texte", exact: true })
+    .getByRole("button", { name: "Add text", exact: true })
     .first()
     .click();
-  const dialog = page.getByRole("dialog", { name: "Ajouter du texte" });
+  const dialog = page.getByRole("dialog", { name: "Add text" });
   await expect(
-    dialog.getByRole("button", { name: "Ajouter à la démo" }),
+    dialog.getByRole("button", { name: "Add to the demo" }),
   ).toBeDisabled();
-  await dialog.getByLabel("Votre texte").fill(source);
-  await dialog.getByRole("button", { name: "Ajouter à la démo" }).click();
+  await dialog.getByLabel("Your text").fill(source);
+  await dialog.getByRole("button", { name: "Add to the demo" }).click();
   await expect(
-    dialog.getByText("Disponible pour la recherche", { exact: true }),
+    dialog.getByText("Available for search", { exact: true }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "Lire le document" }).click();
+  await dialog.getByRole("button", { name: "Read the document" }).click();
   await expect(page.getByTestId("canonical-text")).toHaveText(source);
   expect(await page.getByTestId("canonical-text").textContent()).toBe(source);
   await page.keyboard.press("Escape");
   // Search is typed in the top bar; results replace the feed.
   await page
-    .getByRole("searchbox", { name: "Rechercher dans le fil" })
+    .getByRole("searchbox", { name: "Search the feed" })
     .fill("ferries Corse");
   await expect(
     page.getByRole("heading", { name: /^[1-9]\d*\+? articles? sur « ferries Corse »$/ }),

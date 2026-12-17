@@ -243,18 +243,18 @@ const unavailable = (status) =>
   status === 403
     ? failure(
         403,
-        "La veille n’est pas activée : la clé du moteur n’a pas accès aux changements.",
+        "The feed is not enabled: the engine key has no access to changes.",
       )
-    : failure(503, "La veille est momentanément indisponible. Réessayez.");
+    : failure(503, "The feed is temporarily unavailable. Try again.");
 // What a browser is told when a day cannot be listed or counted.
 export const unlisted = (status) =>
   status === 409
-    ? failure(409, "La liste de ce jour a changé. Choisissez-le à nouveau.")
+    ? failure(409, "The list for this day has changed. Choose the day again.")
     : failure(
         status === 422 ? 422 : 503,
         status === 422
-          ? "Cette période n’est pas valide."
-          : "Les articles de ce jour sont momentanément indisponibles. Réessayez.",
+          ? "This period is not valid."
+          : "The articles for this day are temporarily unavailable. Try again.",
       );
 
 export function createFeed({ core, key, corpus, upstream, index, onVersion, records = createRecordReads() }) {
@@ -504,7 +504,7 @@ export function createFeed({ core, key, corpus, upstream, index, onVersion, reco
                     ![408, 429].includes(error.status));
                 if (!final) throw error;
                 console.warn(
-                  `Veille: Record ${change.resource.id} skipped (HTTP ${error.status})`,
+                  `Feed: Record ${change.resource.id} skipped (HTTP ${error.status})`,
                 );
               });
           }
@@ -517,7 +517,7 @@ export function createFeed({ core, key, corpus, upstream, index, onVersion, reco
         if (stopped) break;
         // Reconnect below from the last cursor.
         const reason = error.status ? `HTTP ${error.status}` : error.message;
-        console.warn(`Veille: change stream interrupted (${reason})`);
+        console.warn(`Feed: change stream interrupted (${reason})`);
       } finally {
         clearTimeout(idle);
       }

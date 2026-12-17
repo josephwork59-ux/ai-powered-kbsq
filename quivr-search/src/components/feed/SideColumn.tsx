@@ -70,12 +70,12 @@ export const SideColumn = memo(function SideColumn({
   const total = bars.reduce((sum, n) => sum + n, 0);
   const most = Math.max(1, ...bars);
   return (
-    <aside className="side" aria-label="Tendances">
+    <aside className="side" aria-label="Trends">
       {subjects.length > 0 && (
         <section className="side-card" aria-labelledby="side-topics">
           <div className="side-head">
-            <h2 id="side-topics">Sujets du moment</h2>
-            <span className="side-total">{day ? dayLabel(day, now) : "7 derniers jours"}</span>
+            <h2 id="side-topics">Current topics</h2>
+            <span className="side-total">{day ? dayLabel(day, now) : "Last 7 days"}</span>
           </div>
           <ol className="topics">
             {subjects.map((t, index) => {
@@ -86,7 +86,7 @@ export const SideColumn = memo(function SideColumn({
                     type="button"
                     className="topic"
                     aria-pressed={active}
-                    title={active ? "Effacer la recherche" : `Chercher « ${t.label} »`}
+                    title={active ? "Clear the search" : `Search for “${t.label}”`}
                     onClick={() => onSearch(active ? "" : t.label)}
                   >
                     <span className="topic-rank" aria-hidden="true">
@@ -111,10 +111,10 @@ export const SideColumn = memo(function SideColumn({
       )}
       <section className="side-card" aria-labelledby="side-days">
         <div className="side-head">
-          <h2 id="side-days">{day ? `${dayLabel(day, now)}, heure par heure` : "7 derniers jours"}</h2>
+          <h2 id="side-days">{day ? `${dayLabel(day, now)}, hour by hour` : "Last 7 days"}</h2>
           {day ? (
             <button type="button" className="link-button" onClick={() => onDay("")}>
-              7 jours
+              7 days
             </button>
           ) : (
             <span className="side-total">{plural(total, "article")}</span>
@@ -127,7 +127,7 @@ export const SideColumn = memo(function SideColumn({
               role="img"
               tabIndex={0}
               data-tips
-              aria-label={`${plural(total, "article")} ${today ? "depuis minuit" : "ce jour-là"}`}
+              aria-label={`${plural(total, "article")} ${today ? "since midnight" : "that day"}`}
             >
               {hours.map((count, hour) => (
                 <span
@@ -136,26 +136,26 @@ export const SideColumn = memo(function SideColumn({
                   data-now={(today && hour === hours.length - 1) || undefined}
                   data-empty={count === 0 || undefined}
                   style={count ? { height: `${Math.max(8, (count / most) * 100)}%` } : undefined}
-                  data-tip={`${hour} h – ${today && hour === hours.length - 1 ? "maintenant" : `${hour + 1} h`} · ${plural(count, "article")}`}
+                  data-tip={`${hour} h – ${today && hour === hours.length - 1 ? "now" : `${hour + 1} h`} · ${plural(count, "article")}`}
                 />
               ))}
             </div>
             <div className="pulse-axis" aria-hidden="true">
               <span>0 h</span>
               {hours.length > 6 && <span>{Math.round((hours.length - 1) / 2)} h</span>}
-              <span>{today ? "maintenant" : "23 h"}</span>
+              <span>{today ? "now" : "23 h"}</span>
             </div>
           </>
         ) : (
           <>
-            <div className="pulse" role="group" data-tips aria-label="Articles des 7 derniers jours">
+            <div className="pulse" role="group" data-tips aria-label="Articles from the last 7 days">
               {week.map(({ day: d, count }) => (
                 <button
                   key={d}
                   type="button"
                   className="pulse-column"
                   data-tip={`${dayLabel(d, now)} · ${plural(count, "article")}`}
-                  aria-label={`${dayLabel(d, now)} : ${plural(count, "article")}`}
+                  aria-label={`${dayLabel(d, now)}: ${plural(count, "article")}`}
                   disabled={count === 0}
                   onClick={() => onDay(d)}
                 >

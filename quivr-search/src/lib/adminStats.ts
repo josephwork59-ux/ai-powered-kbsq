@@ -307,7 +307,7 @@ export function useAdminStats<K extends keyof StatsKinds>(
             clearAdminStats();
             return refused.current();
           }
-          setError(e instanceof Error ? e.message : "Chiffres indisponibles.");
+          setError(e instanceof Error ? e.message : "Figures unavailable.");
           if (e instanceof APIError && e.status === 403) {
             // Not enabled on this deployment: polling will not change that.
             clearInterval(timer);

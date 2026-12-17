@@ -294,7 +294,7 @@ export class FacetCountsEngine {
             this.onChange();
             return;
           }
-          const message = e instanceof APIError ? e.message : "Les filtres ne s’affichent pas.";
+          const message = e instanceof APIError ? e.message : "The filters cannot be shown.";
           for (const s of batch) this.errors.set(s.key, message);
         })
         .finally(() => {

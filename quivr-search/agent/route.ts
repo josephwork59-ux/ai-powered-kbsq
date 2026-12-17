@@ -66,8 +66,8 @@ export function createResearchAgent(options: AgentOptions): AgentRoute {
     sessionFields: () => sessionFields(config),
 
     async stream(req, res, body, ctx) {
-      if (!config.enabled) return refuse(res, 503, "L’agent n’est pas activé.");
-      if (draining) return refuse(res, 503, "Le serveur redémarre. Réessayez dans un instant.", { "Retry-After": "5", Connection: "close" });
+      if (!config.enabled) return refuse(res, 503, "The agent is not enabled.");
+      if (draining) return refuse(res, 503, "The server is restarting. Try again in a moment.", { "Retry-After": "5", Connection: "close" });
       let request;
       try {
         request = parseAgentRequest(body, config, ctx);
@@ -76,7 +76,7 @@ export function createResearchAgent(options: AgentOptions): AgentRoute {
         throw error;
       }
       // A technical guard on simultaneous turns of this instance, not a limit on any user.
-      if (running.size >= config.maxConcurrent) return refuse(res, 429, "L’agent est occupé. Réessayez dans un instant.", { "Retry-After": "2" });
+      if (running.size >= config.maxConcurrent) return refuse(res, 429, "The agent is busy. Try again in a moment.", { "Retry-After": "2" });
 
       const controller = new AbortController();
       running.add(controller);

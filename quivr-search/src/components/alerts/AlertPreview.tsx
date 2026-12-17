@@ -26,7 +26,7 @@ const DEBOUNCE_MS = 600;
 export const PREVIEW_CACHE_MAX = 16;
 export const PREVIEW_CACHE_TTL_MS = 30_000;
 
-const decimal = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+const decimal = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
 
 export interface PreviewCache {
   get(key: string): Preview | undefined;
@@ -189,9 +189,9 @@ export const AlertPreview = memo(function AlertPreview({
         if (error instanceof APIError && error.status === 401) onUnauthorized();
         let message: string;
         if (error instanceof APIError && (error.code === "preview_deadline_exceeded" || error.status === 504)) {
-          message = "Le test de l’alerte a pris trop de temps. Réessayez dans un instant.";
+          message = "Testing the alert took too long. Try again in a moment.";
         } else if (error instanceof APIError && error.code === "storage_unavailable") {
-          message = "Les articles sont temporairement indisponibles. Réessayez dans un instant.";
+          message = "Articles are temporarily unavailable. Try again in a moment.";
         } else {
           message = alertMessage(error, target.kind);
         }
@@ -214,12 +214,12 @@ export const AlertPreview = memo(function AlertPreview({
     <div className="alert-preview" aria-live="polite" aria-busy={status.state === "loading"}>
       {status.state === "idle" && onDemand && (
         <button type="button" className="button small" onClick={() => run(expression)}>
-          Tester sur les derniers articles
+          Test on the latest articles
         </button>
       )}
       {status.state === "loading" && (
         <p className="alert-preview-title" data-empty="true">
-          Quivr cherche parmi les derniers articles…
+          Quivr is searching the latest articles…
         </p>
       )}
       {status.state === "error" && (
@@ -259,8 +259,8 @@ function Result({
     return (
       <p className="alert-preview-title" data-empty="true">
         {complete
-          ? "Aucun article récent pour tester l’alerte."
-          : "Le moteur n’a pas pu terminer le test à temps. Réessayez dans un instant."}
+          ? "No recent articles to test the alert on."
+          : "The engine could not finish the test in time. Try again in a moment."}
       </p>
     );
   return (
@@ -269,17 +269,17 @@ function Result({
         <p className="alert-preview-title" data-empty={!matched || undefined}>
           {matched ? (
             <b>
-              {matched} article{matched > 1 ? "s" : ""}
+              {matched} article{matched === 1 ? "" : "s"}
             </b>
           ) : (
-            <b>Aucun</b>
+            <b>None</b>
           )}{" "}
-          sur les {evaluated} derniers
+          of the last {evaluated}
         </p>
-        {perDay !== null && <span className="alert-preview-rate">≈ {decimal.format(perDay)} par jour</span>}
+        {perDay !== null && <span className="alert-preview-rate">≈ {decimal.format(perDay)} per day</span>}
       </div>
       {items.length > 0 && (
-        <ul className="alert-preview-list" aria-label="Articles qui auraient été attrapés">
+        <ul className="alert-preview-list" aria-label="Articles that would have been caught">
           {items.map((item) => {
             const arrived = byRecord.get(item.record_id);
             const when = arrived && arrivedAt(arrived);
@@ -288,7 +288,7 @@ function Result({
                 <SourceLogo namespace={item.source} connectorId={logoOf.get(item.source)} size="small" />
                 <span className="alert-preview-body">
                   <span className="alert-preview-article">
-                    <Highlight text={item.title || "Article sans titre"} terms={highlighted} />
+                    <Highlight text={item.title || "Untitled article"} terms={highlighted} />
                   </span>
                   <span className="alert-preview-source">
                     {sourceLabel(item.source)}
@@ -300,7 +300,7 @@ function Result({
           })}
         </ul>
       )}
-      {!complete && <p className="form-help">Le moteur a manqué de temps : seuls ces articles ont été jugés.</p>}
+      {!complete && <p className="form-help">The engine ran out of time: only these articles were judged.</p>}
     </>
   );
 }

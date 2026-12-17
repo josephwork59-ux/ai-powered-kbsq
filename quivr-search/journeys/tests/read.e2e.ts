@@ -7,14 +7,14 @@ import { expect } from 'e2e';
 // source.
 test('an article opens in the reader, and Escape closes it', { session: 'demo', tags: ['live'] }, async ({ app, screen }) => {
   await app.open('/');
-  const first = screen.getByRole('list', 'Derniers éléments').getByRole('listitem').first();
+  const first = screen.getByRole('list', 'Latest items').getByRole('listitem').first();
   await expect(first).toBeVisible({ timeout: 15_000 });
   const headline = first.getByRole('heading').getByRole('link');
   const title = (await headline.textContent()) ?? '';
   await headline.tap();
   const reader = screen.getByRole('complementary', title);
   await expect(reader).toBeVisible();
-  if (!(await first.getByText('Ajouté à la main').isVisible()))
+  if (!(await first.getByText('Added manually').isVisible()))
     await expect(reader.getByRole('link', { name: /^Ouvrir l’original/ })).toBeVisible();
   await app.screenshot('reader');
   await reader.getByRole('heading').first().press('Escape');

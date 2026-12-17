@@ -9,6 +9,6 @@ test('the Explorer counts documents and opens one with its versions', { session:
   const count = screen.getByRole('status').filter({ hasText: 'document' });
   await expect(count).toHaveText(/^[1-9][\d\s\u00a0\u202f]* documents?$/, { timeout: 15_000 });
   await screen.getByRole('listbox', 'Documents').getByRole('option').first().tap();
-  await expect(screen.getByRole('complementary', 'Aperçu').getByRole('region', { name: /^Versions/ })).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('complementary', 'Preview').getByRole('region', { name: /^Versions/ })).toBeVisible({ timeout: 15_000 });
   await app.screenshot('explorer');
 });

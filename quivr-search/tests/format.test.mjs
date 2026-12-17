@@ -7,11 +7,11 @@ process.env.TZ = "Europe/Paris";
 
 const { longTime, shortTime } = await import("../src/lib/format.ts");
 
-const clock = new Intl.DateTimeFormat("fr-FR", {
+const clock = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
 });
-const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
+const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 
 const MINUTE = 60000;
 const HOUR = 60 * MINUTE;
@@ -22,7 +22,7 @@ const DAY = 24 * HOUR;
 function referenceShortTime(value, now) {
   const at = new Date(value);
   const minutes = Math.floor((now - at.getTime()) / MINUTE);
-  if (minutes < 1) return "maint.";
+  if (minutes < 1) return "now";
   if (minutes < 60) return `${minutes} min`;
   return at.toDateString() === new Date(now).toDateString()
     ? clock.format(at)
@@ -31,10 +31,10 @@ function referenceShortTime(value, now) {
 
 function referenceLongTime(value, now) {
   const minutes = Math.floor((now - new Date(value).getTime()) / MINUTE);
-  if (minutes < 1) return "à l’instant";
-  if (minutes < 60) return `il y a ${minutes} min`;
-  if (minutes < 24 * 60) return `il y a ${Math.floor(minutes / 60)} h`;
-  return `le ${day.format(new Date(value))}`;
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h ago`;
+  return `on ${day.format(new Date(value))}`;
 }
 
 function outcome(fn) {
@@ -106,7 +106,7 @@ test("refreshes the cached bounds when now crosses local midnight", () => {
 
   // Exactly 60 minutes old and on the previous local day: a day label, not a clock.
   assertParity(previousDay, before);
-  assert.equal(shortTime(previousDay, before), "30 avr.");
+  assert.equal(shortTime(previousDay, before), "30 Apr");
   assertParity(sameDay, before);
   assert.equal(shortTime(sameDay, before), "15 min");
 
@@ -119,7 +119,7 @@ test("refreshes the cached bounds when now crosses local midnight", () => {
 
   const afterMidnight = Date.parse("2026-05-02T00:30:00+02:00");
   assertParity(value, afterMidnight);
-  assert.equal(shortTime(value, afterMidnight), "1 mai");
+  assert.equal(shortTime(value, afterMidnight), "1 May");
 });
 
 test("keeps one local day identity across 23- and 25-hour DST days", () => {
@@ -130,7 +130,7 @@ test("keeps one local day identity across 23- and 25-hour DST days", () => {
   assertParity(springSameDay, springNow);
   assert.equal(shortTime(springSameDay, springNow), "00:30");
   assertParity(springPreviousDay, springNow);
-  assert.equal(shortTime(springPreviousDay, springNow), "28 mars");
+  assert.equal(shortTime(springPreviousDay, springNow), "28 Mar");
 
   // Fall back: 25 October 2026 is 25 hours long in Paris.
   const fallNow = Date.parse("2026-10-25T12:00:00+01:00");
@@ -139,7 +139,7 @@ test("keeps one local day identity across 23- and 25-hour DST days", () => {
   assertParity(fallSameDay, fallNow);
   assert.equal(shortTime(fallSameDay, fallNow), "02:30");
   assertParity(fallPreviousDay, fallNow);
-  assert.equal(shortTime(fallPreviousDay, fallNow), "24 oct.");
+  assert.equal(shortTime(fallPreviousDay, fallNow), "24 Oct");
 });
 
 test("throws exactly like the reference for invalid dates and now values", () => {

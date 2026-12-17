@@ -96,7 +96,7 @@ test("the demo reports the agent in its session and keeps the stream behind its 
   const session = await (await fetch(`${base}/demo/session`, { headers: { cookie } })).json();
   assert.deepEqual(session, {
     corpus_id: "crp_a",
-    name: "Espace démo",
+    name: "Demo space",
     agent_enabled: true,
     agent_models: ["model-a", "model-b"],
     agent_default_model: "model-a",
@@ -105,7 +105,7 @@ test("the demo reports the agent in its session and keeps the stream behind its 
   const crossOrigin = await postJson(`${base}/demo/agent/stream`, question("Quoi ?"), { cookie, origin: "https://elsewhere.example" });
   assert.equal(crossOrigin.status, 403);
   const refusedModel = await postJson(`${base}/demo/agent/stream`, { ...question("Quoi ?"), model: "model-z" }, { cookie, origin: base });
-  assert.deepEqual([refusedModel.status, (await refusedModel.json()).error], [400, "Modèle non autorisé."]);
+  assert.deepEqual([refusedModel.status, (await refusedModel.json()).error], [400, "Model not allowed."]);
 
   // The whole path through the bundle, with the corpora the server found: the demo's and the configured one.
   const stream = await postJson(`${base}/demo/agent/stream`, { ...question("Quand le pont à haubans a-t-il ouvert ?"), model: "model-b" }, { cookie, origin: base });
@@ -183,7 +183,7 @@ test("a turn that outlasts the drain period is ended with the fixed failure sent
   await reached.promise;
   child.kill("SIGTERM");
   const sse = await (await turn).text();
-  assert.match(sse, /"type":"error","errorText":"L’agent n’a pas pu terminer la recherche\. Réessayez dans un instant\."/u);
+  assert.match(sse, /"type":"error","errorText":"The agent could not finish the search\. Try again in a moment\."/u);
   assert.ok(!/"type":"data-citation"/u.test(sse));
   const [code, signal] = await once(child, "exit");
   assert.ok(code === 0 || signal === "SIGTERM", `exit ${code} ${signal}`);
@@ -202,7 +202,7 @@ test("a drain ends a turn still connecting to the engine, instead of waiting on 
   // The turn is aborted after the grace period, which cancels the pending handshake: the response
   // ends with the fixed failure sentence, the engine's request is closed, and the process leaves.
   const sse = await (await turn).text();
-  assert.match(sse, /"type":"error","errorText":"L’agent n’a pas pu terminer la recherche\. Réessayez dans un instant\."/u);
+  assert.match(sse, /"type":"error","errorText":"The agent could not finish the search\. Try again in a moment\."/u);
   await engineClosed;
   const [code, signal] = await once(child, "exit");
   assert.ok(code === 0 || signal === "SIGTERM", `exit ${code} ${signal}`);

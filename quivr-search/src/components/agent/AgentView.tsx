@@ -28,20 +28,20 @@ import "../../agent.css";
 /** Neutral starters: they read any corpus of news, documents or recordings. */
 const STARTERS: Array<{ title: string; prompt: string }> = [
   {
-    title: "Faire le point",
-    prompt: "Quels sont les faits marquants de la semaine dans mes sources, avec leurs dates ?",
+    title: "Get an overview",
+    prompt: "What were the main events of the week in my sources, with their dates?",
   },
   {
-    title: "Retracer une chronologie",
-    prompt: "Retrace la chronologie des intempéries signalées récemment, source par source.",
+    title: "Build a timeline",
+    prompt: "Build a timeline of the severe weather reported recently, source by source.",
   },
   {
-    title: "Comparer des versions",
-    prompt: "Quels documents ont été corrigés depuis leur première publication, et qu’est-ce qui a changé ?",
+    title: "Compare versions",
+    prompt: "Which documents have been corrected since they were first published, and what changed?",
   },
   {
-    title: "Vérifier une affirmation",
-    prompt: "Trouve les passages qui confirment ou contredisent : « les transports ont été interrompus ».",
+    title: "Check a statement",
+    prompt: "Find the passages that confirm or contradict: “transport was disrupted”.",
   },
 ];
 
@@ -54,10 +54,10 @@ async function refusal(response: Response) {
   } catch {
     said = "";
   }
-  if (response.status === 400 && said.includes("model")) return "Ce modèle n’est plus proposé. Choisissez-en un autre.";
-  if (response.status === 503) return "L’agent est indisponible pour le moment.";
-  if (response.status === 429) return "L’agent est très demandé. Réessayez dans un instant.";
-  return "La recherche n’a pas pu aboutir. Réessayez.";
+  if (response.status === 400 && said.includes("model")) return "This model is no longer offered. Choose another one.";
+  if (response.status === 503) return "The agent is unavailable right now.";
+  if (response.status === 429) return "The agent is in high demand. Try again in a moment.";
+  return "The search could not be completed. Try again.";
 }
 
 export function AgentView({
@@ -132,7 +132,7 @@ export function AgentView({
           const response = await fetch(input, init);
           if (response.status === 401) {
             unauthorized.current();
-            throw new Error("Votre session a expiré.");
+            throw new Error("Your session has expired.");
           }
           if (!response.ok) throw new Error(await refusal(response));
           return response;
@@ -216,22 +216,21 @@ export function AgentView({
 
   return (
     <main className="board agent-board" data-empty={!messages.length || undefined}>
-      <h1 className="visually-hidden">Agent de recherche</h1>
+      <h1 className="visually-hidden">Research agent</h1>
       {!messages.length ? (
         <section className="agent-welcome" aria-labelledby="agent-welcome-title">
           <p className="agent-eyebrow">
             <span className="agent-eyebrow-dot" aria-hidden="true" />
-            Recherche documentaire
+            Document research
           </p>
           <h2 id="agent-welcome-title" className="agent-hero">
-            Posez une question, l’agent cherche et cite ses sources.
+            Ask a question, and the agent searches and cites its sources.
           </h2>
           <p className="agent-lede">
-            Il interroge vos corpus, lit les passages utiles et ne garde que les citations vérifiées dans le texte
-            d’origine.
+            It searches your corpora, reads the useful passages and keeps only citations verified in the original text.
           </p>
           {composer}
-          <ul className="agent-starters" aria-label="Exemples de questions">
+          <ul className="agent-starters" aria-label="Example questions">
             {STARTERS.map((s) => (
               <li key={s.title}>
                 <button
@@ -270,7 +269,7 @@ export function AgentView({
               <li className="agent-turn" data-role="assistant" aria-busy="true">
                 <p className="agent-pending" role="status">
                   <span className="agent-spinner" aria-hidden="true" />
-                  L’agent prépare sa recherche…
+                  The agent is preparing its search…
                 </p>
               </li>
             )}
@@ -278,10 +277,10 @@ export function AgentView({
           {error && (
             <div className="agent-error" role="alert">
               <p>
-                <strong>La recherche s’est interrompue.</strong> {error.message}
+                <strong>The search was interrupted.</strong> {error.message}
               </p>
               <button type="button" className="button small" onClick={retry}>
-                Réessayer
+                Try again
               </button>
             </div>
           )}

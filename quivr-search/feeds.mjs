@@ -88,14 +88,14 @@ export class FeedError extends Error {
 }
 
 const MESSAGES = {
-  invalid_url: "Saisissez une adresse web complète, par exemple https://exemple.org.",
+  invalid_url: "Enter a full web address, for example https://example.org.",
   private_address:
-    "Cette adresse pointe vers un réseau privé ou local : elle ne peut pas être collectée.",
-  not_found: "Cette page n’existe pas (erreur 404).",
-  unreachable: "Ce site ne répond pas. Vérifiez l’adresse puis réessayez.",
+    "This address points to a private or local network: it cannot be collected.",
+  not_found: "This page does not exist (error 404).",
+  unreachable: "This site is not responding. Check the address and try again.",
   no_feed:
-    "Aucun flux RSS ou Atom n’a été trouvé à cette adresse. Essayez l’adresse du flux lui-même.",
-  too_large: "Cette page est trop volumineuse pour y chercher un flux.",
+    "No RSS or Atom feed was found at this address. Try the address of the feed itself.",
+  too_large: "This page is too large to look for a feed in it.",
 };
 const feedError = (code, detail) =>
   new FeedError(code, detail ? `${MESSAGES[code]} ${detail}` : MESSAGES[code]);
@@ -293,7 +293,7 @@ export function feedGuard({ privateOrigins = [], resolve = dnsLookup } = {}) {
     const url = response.url;
     if (response.status === 404 || response.status === 410) throw feedError("not_found");
     if (response.status >= 400)
-      throw feedError("unreachable", `(erreur ${response.status})`);
+      throw feedError("unreachable", `(error ${response.status})`);
     const feed = asFeed(response.body, response.type);
     if (feed) return { feeds: [{ url: url.href, title: feed.title || url.hostname }] };
     const feeds = advertisedFeeds(response.body, url);

@@ -64,7 +64,7 @@ export function Dialog({
           onClick={onClose}
           aria-label={
             closeLabel ||
-            `Fermer ${title === "Ajouter du texte" ? "l’ajout de texte" : "le document"}`
+            `Close ${title === "Add text" ? "add text" : "the document"}`
           }
         >
           <X size={19} aria-hidden="true" />

@@ -14,15 +14,15 @@ import {
 
 const referenceScore = (score) => {
   if (typeof score !== "number" || !Number.isFinite(score)) return "";
-  if (score >= 0 && score <= 1) return `${Math.round(score * 100)} %`;
-  return score.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  if (score >= 0 && score <= 1) return `${Math.round(score * 100)}%`;
+  return score.toLocaleString("en-GB", { maximumFractionDigits: 2 });
 };
 
 const referenceDate = (iso) => {
   if (!iso) return "";
   const ts = Date.parse(iso);
   if (Number.isNaN(ts)) return "";
-  return new Date(ts).toLocaleDateString("fr-FR", {
+  return new Date(ts).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -66,14 +66,14 @@ test("formatImageDate matches the former locale date string", () => {
 });
 
 test("formatImageTiming keeps its labels and rounded milliseconds", () => {
-  assert.equal(formatImageTiming(undefined, "text_to_image"), "Texte → Image");
+  assert.equal(formatImageTiming(undefined, "text_to_image"), "Text → Image");
   assert.equal(formatImageTiming(undefined, "image_to_image"), "Image → Image");
-  assert.equal(formatImageTiming({ total_ms: 41.6 }, "text_to_image"), "42 ms · Texte → Image");
+  assert.equal(formatImageTiming({ total_ms: 41.6 }, "text_to_image"), "42 ms · Text → Image");
   assert.equal(
     formatImageTiming({ total_ms: 90, core_ms: 12.4 }, "image_to_image"),
     "12 ms · Image → Image",
   );
-  assert.equal(formatImageTiming({ total_ms: Number.NaN }, "text_to_image"), "Texte → Image");
+  assert.equal(formatImageTiming({ total_ms: Number.NaN }, "text_to_image"), "Text → Image");
 });
 
 test("thumbnailUrlOf prefers safe direct/same-origin thumbnail_url and falls back to proxy URL otherwise", () => {

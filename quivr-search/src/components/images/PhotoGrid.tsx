@@ -157,7 +157,7 @@ const PhotoTile = memo(function PhotoTile({
         onPointerLeave={onCancelWarm}
         onFocus={() => onWarm(item)}
         onBlur={onCancelWarm}
-        aria-label={`Ouvrir l’image : ${item.headline}`}
+        aria-label={`Open the image: ${item.headline}`}
       >
         <img
           src={src}
@@ -176,7 +176,7 @@ const PhotoTile = memo(function PhotoTile({
         <span className="photo-tags">
           {corpus && <span className="photo-tag">{corpus}</span>}
           {score && (
-            <span className="photo-tag photo-score" title="Score de similarité">
+            <span className="photo-tag photo-score" title="Similarity score">
               {score}
             </span>
           )}
@@ -186,10 +186,10 @@ const PhotoTile = memo(function PhotoTile({
             type="button"
             className="photo-similar"
             onClick={() => onSimilar(item, blobId)}
-            aria-label={`Trouver des images similaires à ${item.headline}`}
+            aria-label={`Find images similar to ${item.headline}`}
           >
             <Sparkle size={13} aria-hidden="true" />
-            Similaires
+            Similar
           </button>
         )}
       </div>
@@ -208,7 +208,7 @@ export function PhotoSkeleton({ count = 10 }: { count?: number }) {
   return (
     <div className="photo-grid" aria-busy="true">
       <p role="status" className="visually-hidden">
-        Chargement des images…
+        Loading images…
       </p>
       {Array.from({ length: count }, (_, i) => {
         const shape = [1.5, 0.75, 1.33, 1, 1.78, 0.8][i % 6];

@@ -994,7 +994,7 @@ async function runBrowserPhase(opts, discovered) {
           const current = await filTab.getAttribute("aria-current");
           if (current !== "page") throw new Error(`Expected Fil tab aria-current="page", got "${current}"`);
           await waitForPageSettled(page, opts.timeoutMs);
-          await assertCleanLayout("Fil");
+          await assertCleanLayout("Feed");
           return "Fil rendered cleanly, zero overflow";
         });
 
@@ -1064,7 +1064,7 @@ async function runBrowserPhase(opts, discovered) {
               const preview = page.locator('aside.explorer-preview');
               await preview.locator("h2, .preview-title, article, a, button").first().waitFor({ state: "visible", timeout: opts.timeoutMs });
               const previewText = (await preview.textContent()) || "";
-              if (!previewText.trim() || previewText.includes("Choisissez un document pour le lire ici.")) {
+              if (!previewText.trim() || previewText.includes("Choose a document to read it here.")) {
                 throw new Error("Desktop preview did not update after clicking a result row");
               }
               previewInfo = `${optionCount} row(s), desktop preview loaded`;
@@ -1152,7 +1152,7 @@ async function runBrowserPhase(opts, discovered) {
             // Trigger "Similaires" via Lightbox button (accessible on both desktop and mobile)
             await cards.first().locator("button.photo-open").click();
             await lightbox.waitFor({ state: "visible" });
-            const similarBtn = lightbox.getByRole("button", { name: "Similaires" });
+            const similarBtn = lightbox.getByRole("button", { name: "Similar" });
             if ((await similarBtn.count()) > 0) {
               const simResp = page.waitForResponse(
                 (res) => {
@@ -1168,7 +1168,7 @@ async function runBrowserPhase(opts, discovered) {
               await simResp;
               await waitForPageSettled(page, opts.timeoutMs);
               await assertCleanLayout("Explorer Similaires");
-              const clearVisual = page.getByRole("button", { name: "Effacer la recherche par image" });
+              const clearVisual = page.getByRole("button", { name: "Clear the image search" });
               if ((await clearVisual.count()) > 0) {
                 await clearVisual.first().click();
                 await waitForPageSettled(page, opts.timeoutMs);
@@ -1239,9 +1239,9 @@ async function runBrowserPhase(opts, discovered) {
         // Step 8: Rail tabs sweep (Fil, Explorer, Alertes, Sources, Admin)
         await runStep("rail_tabs_sweep", async () => {
           const tabs = [
-            ["feed", "Fil", "main.feed-board"],
+            ["feed", "Feed", "main.feed-board"],
             ["explorer", "Explorer", "main.explorer-board"],
-            ["alerts", "Alertes", "main.alerts-board"],
+            ["alerts", "Alerts", "main.alerts-board"],
             ["sources", "Sources", "main.sources-board"],
             ["admin", "Admin", "main.admin-board"],
           ];

@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   });
   await page.goto("/");
   await expect(
-    page.getByRole("button", { name: "Ajouter du texte", exact: true }),
+    page.getByRole("button", { name: "Add text", exact: true }),
   ).toBeVisible();
 });
 
@@ -27,23 +27,23 @@ test("mobile sombre, clavier et brouillon", async ({
   await page.keyboard.press("/");
   await expect(page.getByRole("searchbox")).toBeFocused();
   await page
-    .getByRole("button", { name: "Ajouter du texte", exact: true })
+    .getByRole("button", { name: "Add text", exact: true })
     .click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Votre texte").fill("Brouillon à conserver 🌟");
+  await dialog.getByLabel("Your text").fill("Brouillon à conserver 🌟");
   await page.screenshot({
     path: info.outputPath("mobile-add.png"),
     fullPage: true,
   });
   await page.keyboard.press("Escape");
   await expect(
-    page.getByRole("button", { name: "Ajouter du texte", exact: true }),
+    page.getByRole("button", { name: "Add text", exact: true }),
   ).toBeFocused();
   await page.reload();
   await page
-    .getByRole("button", { name: "Ajouter du texte", exact: true })
+    .getByRole("button", { name: "Add text", exact: true })
     .click();
-  await expect(dialog.getByLabel("Votre texte")).toHaveValue(
+  await expect(dialog.getByLabel("Your text")).toHaveValue(
     "Brouillon à conserver 🌟",
   );
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
@@ -56,8 +56,8 @@ test("recherche vide, panne réseau et reprise explicite", async ({
 }, info) => {
   // Exact words only: "Idées proches" off.
   await page.getByRole("searchbox").fill("motintrouvable" + Date.now());
-  await page.getByRole("switch", { name: "Idées proches" }).click();
-  await expect(page.getByText("Aucun article ne parle de ça.")).toBeVisible();
+  await page.getByRole("switch", { name: "Similar ideas" }).click();
+  await expect(page.getByText("No articles mention this.")).toBeVisible();
   await page.route("**/v0/search", (route) => route.abort());
   await page.getByRole("searchbox").fill("ferries");
   await expect(page.getByRole("alert")).toBeVisible();
@@ -66,7 +66,7 @@ test("recherche vide, panne réseau et reprise explicite", async ({
     fullPage: true,
   });
   await page.unroute("**/v0/search");
-  await page.getByRole("button", { name: "Réessayer", exact: true }).click();
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: /articles? sur « ferries »/ }),
@@ -77,10 +77,10 @@ test("un envoi dont la réponse est perdue se rejoue sans nouvel ajout", async (
   page,
 }) => {
   await page
-    .getByRole("button", { name: "Ajouter du texte", exact: true })
+    .getByRole("button", { name: "Add text", exact: true })
     .click();
   await page
-    .getByLabel("Votre texte")
+    .getByLabel("Your text")
     .fill("Une réponse réseau perdue ne doit pas dupliquer ce texte.");
   const ids: string[] = [];
   let first = true;
@@ -92,10 +92,10 @@ test("un envoi dont la réponse est perdue se rejoue sans nouvel ajout", async (
       await route.abort();
     } else await route.continue();
   });
-  await page.getByRole("button", { name: "Ajouter à la démo" }).click();
+  await page.getByRole("button", { name: "Add to the demo" }).click();
   await expect(page.getByRole("alert")).toBeVisible();
-  await page.getByRole("button", { name: "Ajouter à la démo" }).click();
-  await expect(page.getByText("Texte enregistré")).toBeVisible();
+  await page.getByRole("button", { name: "Add to the demo" }).click();
+  await expect(page.getByText("Text saved")).toBeVisible();
   expect(ids).toHaveLength(2);
   expect(ids[0]).toBe(ids[1]);
 });
@@ -109,14 +109,14 @@ test("le stockage de brouillon indisponible ne bloque pas un ajout", async ({
     };
   });
   await page
-    .getByRole("button", { name: "Ajouter du texte", exact: true })
+    .getByRole("button", { name: "Add text", exact: true })
     .click();
   await page
-    .getByLabel("Votre texte")
+    .getByLabel("Your text")
     .fill("Un navigateur sans stockage local peut ajouter ce texte.");
   await expect(page.getByRole("status").filter({ hasText: "ne conserve pas ce brouillon" })).toBeVisible();
-  await page.getByRole("button", { name: "Ajouter à la démo" }).click();
-  await expect(page.getByText("Texte enregistré")).toBeVisible();
+  await page.getByRole("button", { name: "Add to the demo" }).click();
+  await expect(page.getByText("Text saved")).toBeVisible();
 });
 
 test("un enrichissement bloqué conserve la recherche lexicale sans annoncer une attente", async ({
@@ -139,18 +139,18 @@ test("un enrichissement bloqué conserve la recherche lexicale sans annoncer une
     }),
   );
   await page
-    .getByRole("button", { name: "Ajouter du texte", exact: true })
+    .getByRole("button", { name: "Add text", exact: true })
     .click();
   await page
-    .getByLabel("Votre texte")
+    .getByLabel("Your text")
     .fill("Texte dont la recherche par sens est bloquée.");
-  await page.getByRole("button", { name: "Ajouter à la démo" }).click();
+  await page.getByRole("button", { name: "Add to the demo" }).click();
   await expect(
-    page.getByText("Disponible pour la recherche", { exact: true }),
+    page.getByText("Available for search", { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText(
-      "La recherche par mots-clés reste disponible. La recherche par sens n’a pas pu être préparée.",
+      "Keyword search is still available. Search by meaning could not be prepared.",
     ),
   ).toBeVisible();
   await expect(page.getByText(/se prépare encore/)).toHaveCount(0);

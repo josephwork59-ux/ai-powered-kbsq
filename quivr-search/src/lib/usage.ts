@@ -172,7 +172,7 @@ export function sourceSeries(
   if (others.total > 0)
     series.push({
       id: "",
-      label: "Autres sources",
+      label: "Other sources",
       slot: 0,
       values: countsIn(
         bins,
@@ -184,9 +184,9 @@ export function sourceSeries(
 }
 
 export const MODES = [
-  { mode: "hybrid", label: "Idées proches", hint: "hybride", slot: 1 },
-  { mode: "lexical", label: "Mots exacts", hint: "lexicale", slot: 2 },
-  { mode: "semantic", label: "Sens", hint: "sémantique", slot: 3 },
+  { mode: "hybrid", label: "Similar ideas", hint: "hybrid", slot: 1 },
+  { mode: "lexical", label: "Exact words", hint: "keyword", slot: 2 },
+  { mode: "semantic", label: "Meaning", hint: "semantic", slot: 3 },
 ] as const;
 
 export interface ModeRow {
@@ -264,21 +264,21 @@ export const matchValues = (list: MatchStatsList, bins: Bin[]) =>
     list.items.flatMap((i): CountPoint[] => i.points),
   );
 
-const number = new Intl.NumberFormat("fr-FR");
+const number = new Intl.NumberFormat("en-GB");
 /** 1 284, with a narrow no-break space. */
 export const count = (n: number) => number.format(n);
 export const plural = (n: number, one: string, many = one + "s") =>
-  `${count(n)} ${n > 1 ? many : one}`;
+  `${count(n)} ${n === 1 ? one : many}`;
 
-const time = new Intl.DateTimeFormat("fr-FR", {
+const time = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
 });
-const day = new Intl.DateTimeFormat("fr-FR", {
+const day = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
   day: "numeric",
 });
-const dayTime = new Intl.DateTimeFormat("fr-FR", {
+const dayTime = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
   day: "numeric",
   hour: "2-digit",
@@ -315,5 +315,5 @@ export function ticksOf(bins: Bin[], window: UsageWindow) {
 
 export const WINDOW_LABELS: Record<UsageWindow, string> = {
   "24h": "24 h",
-  "7d": "7 jours",
+  "7d": "7 days",
 };

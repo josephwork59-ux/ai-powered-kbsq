@@ -120,7 +120,7 @@ export function useExplorerResults(options: Options) {
       onInvalidate();
       if (e instanceof APIError && e.status === 401) return onUnauthorized();
     }
-    setError(e instanceof APIError ? e.message : "Les documents ne s’affichent pas.");
+    setError(e instanceof APIError ? e.message : "The documents cannot be shown.");
     setStatus("error");
   }, [listKey, onInvalidate, onUnauthorized]);
 
@@ -155,7 +155,7 @@ export function useExplorerResults(options: Options) {
         if (signal.aborted) return;
         if (invalidatesExplorer(e)) clearExplorerCache();
         if (e instanceof APIError && e.status === 401) return onUnauthorized();
-        setMatches({ blobId, scope, attempt, error: e instanceof APIError ? e.message : "Les images ne s’affichent pas." });
+        setMatches({ blobId, scope, attempt, error: e instanceof APIError ? e.message : "The images cannot be shown." });
       });
     return () => controller.abort();
   }, [blobId, scope, attempt, onUnauthorized, readable]);

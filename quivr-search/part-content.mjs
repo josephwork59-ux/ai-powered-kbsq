@@ -142,10 +142,10 @@ function withPrefix(chunks, reader) {
 }
 
 function contentError(status) {
-  if (status === 404 || status === 403) return failure(404, "Contenu introuvable.");
-  if (status === 400 || status === 422) return failure(status, "Requête de contenu invalide.");
-  if (status === 429) return failure(429, "Trop de requêtes. Réessayez.");
-  return failure(503, "Ce contenu est momentanément indisponible. Réessayez.");
+  if (status === 404 || status === 403) return failure(404, "Content not found.");
+  if (status === 400 || status === 422) return failure(status, "Invalid content request.");
+  if (status === 429) return failure(429, "Too many requests. Try again.");
+  return failure(503, "This content is temporarily unavailable. Try again.");
 }
 
 function notModified(res, etag) {
@@ -256,7 +256,7 @@ export function createPartContent({ principal, previewTtlMs, upstreamStream, joi
         signal,
       );
       if (shared.entry) {
-        if (scope.aborted) throw failure(404, "Document introuvable.");
+        if (scope.aborted) throw failure(404, "Document not found.");
         const { head, bytes } = shared.entry;
         if (ifNoneMatch?.trim() === "*" || fresh(req, head.ETag)) return notModified(res, head.ETag);
         res.writeHead(200, head);
@@ -265,7 +265,7 @@ export function createPartContent({ principal, previewTtlMs, upstreamStream, joi
       }
       response = shared.takeStream ? shared.takeStream() : shared.response;
       if (thumbnail && response && response.status !== 200) {
-        if (scope.aborted) throw failure(404, "Document introuvable.");
+        if (scope.aborted) throw failure(404, "Document not found.");
         if (response.status === 304) return notModified(res, response.headers.get("etag"));
         throw contentError(response.status);
       }
@@ -283,7 +283,7 @@ export function createPartContent({ principal, previewTtlMs, upstreamStream, joi
     const { status, headers, body } = response;
     if (status === 304) {
       await body?.cancel();
-      if (scope.aborted) throw failure(404, "Document introuvable.");
+      if (scope.aborted) throw failure(404, "Document not found.");
       if (cached) {
         thumbnails.confirm(key, cached);
         if (ifNoneMatch?.trim() !== "*" && !fresh(req, cached.head.ETag)) {
@@ -296,7 +296,7 @@ export function createPartContent({ principal, previewTtlMs, upstreamStream, joi
     }
     if (status === 416 && range) {
       await body?.cancel();
-      if (scope.aborted) throw failure(404, "Document introuvable.");
+      if (scope.aborted) throw failure(404, "Document not found.");
       const unsatisfied = headers.get("content-range") || "";
       res.writeHead(416, {
         ...CONTENT_HEADERS,
@@ -318,7 +318,7 @@ export function createPartContent({ principal, previewTtlMs, upstreamStream, joi
     }
     if (scope.aborted) {
       await body?.cancel();
-      throw failure(404, "Document introuvable.");
+      throw failure(404, "Document not found.");
     }
 
     const part = partContentHead(response);

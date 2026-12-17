@@ -70,14 +70,14 @@ const PhotoGrid = memo(ImageGrid);
 // The modes of the switcher: texts and images together, images alone in the
 // gallery, texts alone, recordings with their transcripts.
 const MODALITIES = [
-  ["all", "Tout", "Textes et images en parallèle"],
-  ["image", "Images", "Images seules, en galerie"],
-  ["text", "Textes", "Textes seuls"],
-  ["audio", "Audio", "Enregistrements, cherchables dans leur transcription"],
+  ["all", "All", "Texts and images side by side"],
+  ["image", "Images", "Images only, as a gallery"],
+  ["text", "Texts", "Texts only"],
+  ["audio", "Audio", "Recordings, searchable through their transcript"],
 ] as const;
 const SEARCH_PROFILES = [
-  ["fast", "Rapide", "Recherche hybride sans reclassement"],
-  ["deep", "Approfondie", "Recherche avec reclassement des résultats"],
+  ["fast", "Fast", "Hybrid search without re-ranking"],
+  ["deep", "Deep", "Search with re-ranked results"],
 ] as const;
 const EMPTY_ITEMS: ExploreItem[] = [];
 // The common fields after the first ones, offered under "Autres champs".
@@ -90,7 +90,7 @@ const asImage = (item: ExploreItem): ImageItem | null =>
         record_id: item.record_id,
         version_id: item.version_id,
         corpus_id: item.corpus_id || "",
-        headline: item.title || "Sans titre",
+        headline: item.title || "Untitled",
         caption: item.excerpt || "",
         source: String(item.metadata?.["metadata.source"]?.[0] || ""),
         created_at: dateOf(item) || null,
@@ -457,31 +457,31 @@ export function ExplorerView({
     ? formatTimingDetail(found!.timing?.phases)
     : parallel && timingMs !== undefined
       ? [
-          "Durée des recherches en parallèle",
-          ...([["Textes", page], ["Images", currentStrip?.page]] as const).flatMap(([label, result]) => {
+          "Duration of the parallel searches",
+          ...([["Texts", page], ["Images", currentStrip?.page]] as const).flatMap(([label, result]) => {
             const detail = formatTimingDetail(result?.timing);
-            return detail ? [`${label} : ${detail}`] : [];
+            return detail ? [`${label}: ${detail}`] : [];
           }),
         ].join("\n")
     : timingMs !== undefined ? formatTimingDetail(page?.timing) : "";
-  const noun = (n: number, word: string) => `${word}${n > 1 ? "s" : ""}`;
+  const noun = (n: number, word: string) => `${word}${n === 1 ? "" : "s"}`;
   const shown = gallery ? photos.length : items.length;
-  const unit = gallery ? "image" : audioMode ? "enregistrement" : "document";
+  const unit = gallery ? "image" : audioMode ? "recording" : "document";
   const count = visual
     ? visualReady
-      ? `${countLabel(found!.total)} ${noun(found!.total, "image")} ${noun(found!.total, "similaire")}`
+      ? `${countLabel(found!.total)} similar ${noun(found!.total, "image")}`
       : ""
     : state.q
       ? status === "ready" && page
         ? page.bounded
-          ? `${countLabel(shown)} ${noun(shown, "premier")} ${noun(shown, "résultat")}`
-          : `${countLabel(shown)} ${noun(shown, "résultat")}`
+          ? `first ${countLabel(shown)} ${noun(shown, "result")}`
+          : `${countLabel(shown)} ${noun(shown, "result")}`
         : ""
       : !predicates.length && modality === "all" && documents !== undefined
         ? `${countLabel(documents)} ${noun(documents, "document")}`
         : fresh?.total !== undefined && !gallery && modality === "all"
           ? // Counts go by publication date: without a range, undated documents are not counted.
-            `${estimateLabel(fresh.total, fresh.approximate)} ${noun(fresh.total, "document")}${state.range ? "" : fresh.total > 1 ? " datés" : " daté"}${fresh.as_of && ageLabel(fresh.as_of, now) ? `, comptés ${ageLabel(fresh.as_of, now)}` : ""}`
+            `${estimateLabel(fresh.total, fresh.approximate)} ${noun(fresh.total, "document")}${state.range ? "" : " with a date"}${fresh.as_of && ageLabel(fresh.as_of, now) ? `, counted ${ageLabel(fresh.as_of, now)}` : ""}`
           : status === "ready" && page
             ? // What is loaded, and more to come.
               `${countLabel(shown)}${nextCursor ? "+" : ""} ${noun(shown, unit)}`
@@ -494,7 +494,7 @@ export function ExplorerView({
     ? galleryExcluded.every((e) =>
         e.fields.length ? e.fields.every((f) => f === "modality") : !e.reason || e.reason === "modality_filter_unavailable",
       )
-      ? `${galleryExcluded.length > 1 ? "Sans images ici" : "Sans image ici"} : ${corpusNames(galleryExcluded.map((e) => e.corpus_id), corpora)}.`
+      ? `${galleryExcluded.length > 1 ? "No images here" : "No image here"}: ${corpusNames(galleryExcluded.map((e) => e.corpus_id), corpora)}.`
       : exclusionNotice(galleryExcluded, corpora)
     : "";
 
@@ -516,34 +516,34 @@ export function ExplorerView({
   );
 
   const filtered = !!state.q || active > 0;
-  const importLabel = audioMode ? "Importer un fichier audio" : "Importer une image";
+  const importLabel = audioMode ? "Import an audio file" : "Import an image";
   const openImport = () => audioMode ? setImportingAudio(true) : setImporting(true);
   const empty = shown === 0 && (
     <EmptyResults mode={pageMode} filtered={filtered} imagesAbove={parallel && photos.length > 0}>
       {visual ? (
         <button type="button" className="button" onClick={clearVisual}>
-          Effacer la recherche par image
+          Clear the image search
         </button>
       ) : (
         <>
           {state.range && (
             <button type="button" className="button" onClick={() => filter(() => ({ range: undefined, window: undefined }))}>
-              Élargir la période
+              Widen the period
             </button>
           )}
           {picks.length > 0 && (
             <button type="button" className="button" onClick={() => filter(() => ({ selection: {} }))}>
-              Retirer les filtres
+              Remove the filters
             </button>
           )}
           {modality !== "all" && (
             <button type="button" className="button" onClick={() => setModality("all")}>
-              Tous les types
+              All types
             </button>
           )}
           {state.q && (
             <button type="button" className="button" onClick={dropText}>
-              Effacer la recherche
+              Clear the search
             </button>
           )}
           {(gallery || audioMode) && !filtered && (
@@ -569,7 +569,7 @@ export function ExplorerView({
       {gallery ? (
         <PhotoGrid
           items={photos}
-          label={visual ? "Images similaires" : state.q ? "Images trouvées" : "Galerie d’images"}
+          label={visual ? "Similar images" : state.q ? "Images found" : "Image gallery"}
           corpusName={nameOf}
           onOpen={setViewer}
           onSimilar={image.similar}
@@ -601,15 +601,15 @@ export function ExplorerView({
 
   const sort = state.q && !visual && (
     <label className="explorer-sort">
-      <span className="visually-hidden">Trier</span>
+      <span className="visually-hidden">Sort</span>
       <select
         value={state.sort}
         onChange={(event) =>
           setState((s) => ({ ...s, sort: event.target.value === "recent" ? "recent" : "relevance" }))
         }
       >
-        <option value="relevance">Pertinence</option>
-        <option value="recent">Plus récentes</option>
+        <option value="relevance">Relevance</option>
+        <option value="recent">Newest</option>
       </select>
     </label>
   );
@@ -638,8 +638,8 @@ export function ExplorerView({
         <div className="explorer-drop" aria-hidden="true">
           <div className="explorer-drop-card">
             <Camera size={28} aria-hidden="true" />
-            <p>Déposez une image pour trouver des visuels similaires</p>
-            <span>JPEG, PNG ou WebP · 10 Mo max</span>
+            <p>Drop an image to find similar visuals</p>
+            <span>JPEG, PNG or WebP · 10 MB max</span>
           </div>
         </div>
       )}
@@ -670,16 +670,16 @@ export function ExplorerView({
                     predicates,
                     explorerParams: writeState(state, defaultMode).toString(),
                     labels: predicates.map((p) => {
-                      if (p.field === TIMELINE_FIELD && state.range) return `Période : ${rangeLabel(state.range)}`;
+                      if (p.field === TIMELINE_FIELD && state.range) return `Period: ${rangeLabel(state.range)}`;
                       const values = state.selection[p.field] || [];
-                      if (!p.any_of) return `${fieldLabel(p.field)} : ${rangeLabel({ from: String(values[0]), to: String(values[0]) })}`;
-                      return `${fieldLabel(p.field)} : ${p.any_of.map((v) => valueLabel(v, types.get(p.field), p.field)).join(", ")}`;
+                      if (!p.any_of) return `${fieldLabel(p.field)}: ${rangeLabel({ from: String(values[0]), to: String(values[0]) })}`;
+                      return `${fieldLabel(p.field)}: ${p.any_of.map((v) => valueLabel(v, types.get(p.field), p.field)).join(", ")}`;
                     }),
                   })
                 }
               >
                 <AgentIcon size={16} />
-                <span>Demander à l’agent</span>
+                <span>Ask the agent</span>
               </button>
             )}
             <button type="button" className="button explorer-import" onClick={openImport}>
@@ -690,15 +690,15 @@ export function ExplorerView({
           {image.error && (
             <p className="explorer-note" data-tone="error" role="alert">
               <span>
-                <strong>Impossible d’analyser cette image.</strong> {image.error}
+                <strong>Could not analyse this image.</strong> {image.error}
               </span>
               <button type="button" className="link-button" onClick={image.dismissError}>
-                Fermer
+                Close
               </button>
             </p>
           )}
           <div className="explorer-controls">
-            <div className="explorer-modality" role="group" aria-label="Type de contenu">
+            <div className="explorer-modality" role="group" aria-label="Content type">
               {MODALITIES.map(([value, label, tip]) => (
                 <button
                   key={value}
@@ -712,7 +712,7 @@ export function ExplorerView({
               ))}
             </div>
             {!visual && !image.uploading && profileModes && (
-              <div className="explorer-modality" role="group" aria-label="Mode de recherche">
+              <div className="explorer-modality" role="group" aria-label="Search mode">
                 {SEARCH_PROFILES.map(([value, label, tip]) => (
                   <button
                     key={value}
@@ -740,7 +740,7 @@ export function ExplorerView({
                 onClick={() => setTimelineOpen((open) => !open)}
               >
                 <ChartBar size={14} aria-hidden="true" />
-                Chronologie
+                Timeline
               </button>
             )}
           </div>
@@ -765,10 +765,10 @@ export function ExplorerView({
           </div>
         )}
         <div className="explorer-toolbar">
-          <div className="explorer-picks" role="group" aria-label="Filtres actifs">
+          <div className="explorer-picks" role="group" aria-label="Active filters">
             <span className="explorer-count" role="status">
               {count}
-              {state.q && count && <span className="explorer-query"> pour « {state.q} »</span>}
+              {state.q && count && <span className="explorer-query"> for “{state.q}”</span>}
             </span>
             {timingText && (
               <span className="explorer-timing" title={timingDetail || undefined}>
@@ -778,14 +778,14 @@ export function ExplorerView({
             {refining && (
               <span className="explorer-refining" aria-live="polite">
                 <span className="explorer-refining-dot" aria-hidden="true" />
-                Affinage…
+                Refining…
               </span>
             )}
             {!visual && state.range && (
               <button type="button" className="pick-chip" onClick={() => filter(() => ({ range: undefined }))}>
-                <span className="pick-field">Période</span> {rangeLabel(state.range)}
+                <span className="pick-field">Period</span> {rangeLabel(state.range)}
                 <X size={12} aria-hidden="true" />
-                <span className="visually-hidden">, retirer ce filtre</span>
+                <span className="visually-hidden">, remove this filter</span>
               </button>
             )}
             {!visual &&
@@ -793,12 +793,12 @@ export function ExplorerView({
                 <button key={`${field}:${value}`} type="button" className="pick-chip" onClick={() => toggle(field, value)}>
                   <span className="pick-field">{fieldLabel(field)}</span> {valueLabel(value, types.get(field), field)}
                   <X size={12} aria-hidden="true" />
-                  <span className="visually-hidden">, retirer ce filtre</span>
+                  <span className="visually-hidden">, remove this filter</span>
                 </button>
               ))}
             {!visual && active > 0 && (
               <button type="button" className="link-button explorer-clear" onClick={clearAll}>
-                Tout effacer
+                Clear all
               </button>
             )}
           </div>
@@ -810,7 +810,7 @@ export function ExplorerView({
               aria-expanded={facetsOpen}
               onClick={() => setFacetsOpen((open) => !open)}
             >
-              {facetsOpen ? "Masquer les filtres" : `Afficher les filtres${active ? ` (${active})` : ""}`}
+              {facetsOpen ? "Hide filters" : `Show filters${active ? ` (${active})` : ""}`}
             </button>
           )}
         </div>
@@ -820,7 +820,7 @@ export function ExplorerView({
           </p>
         )}
         {parallel && (photos.length > 0 || stripLoading) && (
-          <section className="explorer-image-strip" aria-label="Images trouvées">
+          <section className="explorer-image-strip" aria-label="Images found">
             <header className="explorer-image-strip-head">
               <h2>Images</h2>
               {photos.length > 0 && (
@@ -829,45 +829,45 @@ export function ExplorerView({
                     {countLabel(photos.length)}{currentStrip?.page?.bounded ? "+" : ""} {noun(photos.length, "image")}
                   </span>
                   <button type="button" className="link-button" onClick={() => setModality("image")}>
-                    Voir toutes les images
+                    See all images
                   </button>
                 </>
               )}
             </header>
             {stripLoading ? <PhotoSkeleton count={6} /> : (
-              <PhotoGrid items={photos} label="Miniatures" corpusName={nameOf} onOpen={setViewer} onSimilar={image.similar} onUnauthorized={onUnauthorized} />
+              <PhotoGrid items={photos} label="Thumbnails" corpusName={nameOf} onOpen={setViewer} onSimilar={image.similar} onUnauthorized={onUnauthorized} />
             )}
           </section>
         )}
         {gallery ? (
-          <section className="explorer-gallery" aria-label="Images trouvées" ref={listBox}>
+          <section className="explorer-gallery" aria-label="Images found" ref={listBox}>
             {resultPage}
           </section>
         ) : audioMode ? (
-          <section className="explorer-audio" aria-label="Enregistrements trouvés" ref={listBox}>
+          <section className="explorer-audio" aria-label="Recordings found" ref={listBox}>
             {resultPage}
           </section>
         ) : (
           <div className="explorer-columns" data-facets={narrow || facetsOpen ? undefined : "closed"}>
             {narrow ? (
               <details className="facets-drawer">
-                <summary>Filtres{active ? ` (${active})` : ""}</summary>
+                <summary>Filters{active ? ` (${active})` : ""}</summary>
                 {facetColumn}
               </details>
             ) : (
               facetsOpen && facetColumn
             )}
-            <section className="explorer-list" aria-label="Documents trouvés" ref={listBox}>
-              {status !== "error" && (sort || <span className="explorer-sort explorer-sort-fixed">Plus récentes</span>)}
+            <section className="explorer-list" aria-label="Documents found" ref={listBox}>
+              {status !== "error" && (sort || <span className="explorer-sort explorer-sort-fixed">Newest</span>)}
               <div className="explorer-scroll" ref={scroller}>
                 {state.q && status === "ready" && page?.retrieval_profile?.degraded?.some((d) => d.reason === "vectors_unavailable") && (
-                  <Notice tone="info" title="Recherche par sens indisponible pendant la reconstruction, résultats par mots-clés pour les corpus concernés" />
+                  <Notice tone="info" title="Search by meaning is unavailable during the rebuild; the affected corpora show keyword results" />
                 )}
                 {resultPage}
               </div>
             </section>
             {!narrow && (
-              <aside className="explorer-preview" aria-label="Aperçu">
+              <aside className="explorer-preview" aria-label="Preview">
                 {previewed ? (
                   <Preview
                     key={`${previewed}:${previewItem?.version_id || ""}`}
@@ -878,7 +878,7 @@ export function ExplorerView({
                   />
                 ) : (
                   <p className="facets-note">
-                    {status === "ready" ? "Choisissez un document pour le lire ici." : ""}
+                    {status === "ready" ? "Choose a document to read it here." : ""}
                   </p>
                 )}
               </aside>
@@ -913,7 +913,7 @@ export function ExplorerView({
             track={{
               record_id: listening.item.record_id,
               version_id: listening.item.version_id,
-              title: listening.item.title || "Enregistrement sans titre",
+              title: listening.item.title || "Untitled recording",
               audio: listening.item.audio,
             }}
             startMs={listening.startMs}
@@ -931,7 +931,7 @@ export function ExplorerView({
         <Suspense
           fallback={
             <div className="toast-region" role="status">
-              <p className="toast">Chargement…</p>
+              <p className="toast">Loading…</p>
             </div>
           }
         >
@@ -940,7 +940,7 @@ export function ExplorerView({
             onClose={() => setImportingAudio(false)}
             onAdded={() => {
               retryList();
-              notify("Fichier audio importé. Il apparaît dans l’Explorer dès qu’il est transcrit.");
+              notify("Audio file imported. It appears in Explorer once it is transcribed.");
             }}
             onOpen={(id) => {
               setImportingAudio(false);
@@ -954,7 +954,7 @@ export function ExplorerView({
         <Suspense
           fallback={
             <div className="toast-region" role="status">
-              <p className="toast">Chargement…</p>
+              <p className="toast">Loading…</p>
             </div>
           }
         >
@@ -964,7 +964,7 @@ export function ExplorerView({
             onAdded={() => {
               if (visual) recentExplore.clear();
               else retryList();
-              notify("Image importée. Elle apparaît dans l’Explorer dès qu’elle est indexée.");
+              notify("Image imported. It appears in Explorer once it is indexed.");
             }}
             onOpen={(id) => {
               setImporting(false);

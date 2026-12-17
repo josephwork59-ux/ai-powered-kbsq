@@ -114,9 +114,9 @@ function LightboxMedia({ item, headline }: { item: ImageItem; headline: string }
   if (preview === "failed" && thumbnailFailed) {
     return (
       <div className="img-lightbox-fallback">
-        <span>Aperçu indisponible</span>
+        <span>Preview unavailable</span>
         <a href={imageUrl(item, "original")} target="_blank" rel="noopener noreferrer" className="button">
-          Ouvrir l’original <ArrowSquareOut size={15} aria-hidden="true" />
+          Open the original <ArrowSquareOut size={15} aria-hidden="true" />
         </a>
       </div>
     );
@@ -305,7 +305,7 @@ export function ImageLightbox({
     <dialog
       ref={dialogRef}
       className="img-lightbox"
-      aria-label={headline || "Aperçu de l’image"}
+      aria-label={headline || "Image preview"}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -321,7 +321,7 @@ export function ImageLightbox({
               {index + 1} / {items.length}
             </span>
             <span className="visually-hidden" aria-live="polite" aria-atomic="true">
-              Image {index + 1} sur {items.length}
+              Image {index + 1} of {items.length}
             </span>
             {item.corpus_id && (
               <span className="img-pill">{corpusName(item.corpus_id)}</span>
@@ -334,7 +334,7 @@ export function ImageLightbox({
             type="button"
             className="icon-button"
             onClick={onClose}
-            aria-label="Fermer la visionneuse"
+            aria-label="Close the viewer"
             aria-keyshortcuts="Escape"
           >
             <X size={20} aria-hidden="true" />
@@ -348,9 +348,9 @@ export function ImageLightbox({
               className="img-lightbox-nav img-lightbox-prev"
               onClick={() => onIndex(index - 1)}
               disabled={!hasPrev}
-              aria-label="Image précédente"
+              aria-label="Previous image"
               aria-keyshortcuts="ArrowLeft"
-              title="Image précédente (←)"
+              title="Previous image (←)"
             >
               <ArrowLeft size={20} aria-hidden="true" />
             </button>
@@ -362,9 +362,9 @@ export function ImageLightbox({
               className="img-lightbox-nav img-lightbox-next"
               onClick={() => onIndex(index + 1)}
               disabled={!hasNext}
-              aria-label="Image suivante"
+              aria-label="Next image"
               aria-keyshortcuts="ArrowRight"
-              title="Image suivante (→)"
+              title="Next image (→)"
             >
               <ArrowRight size={20} aria-hidden="true" />
             </button>
@@ -391,7 +391,7 @@ export function ImageLightbox({
                   onClick={() => onSimilar(item, resolvedBlobId)}
                 >
                   <Sparkle size={16} aria-hidden="true" />
-                  Similaires
+                  Similar
                 </button>
               )}
               <a
@@ -400,7 +400,7 @@ export function ImageLightbox({
                 rel="noopener noreferrer"
                 className="button"
               >
-                Ouvrir l’original{" "}
+                Open the original{" "}
                 <ArrowSquareOut size={15} aria-hidden="true" />
               </a>
               <a
@@ -420,7 +420,7 @@ export function ImageLightbox({
                 }}
               >
                 <Compass size={16} aria-hidden="true" />
-                Ouvrir la fiche
+                Open the record
               </a>
             </div>
 
@@ -428,10 +428,10 @@ export function ImageLightbox({
               className="img-lightbox-facts"
               aria-label="EXIF / IPTC"
             >
-              <h3>Métadonnées &amp; EXIF / IPTC</h3>
+              <h3>Metadata &amp; EXIF / IPTC</h3>
               {loadingDetail && !factRows.length ? (
                 <p className="img-lightbox-note">
-                  Chargement des métadonnées…
+                  Loading metadata…
                 </p>
               ) : factRows.length ? (
                 <dl className="img-facts">
@@ -444,7 +444,7 @@ export function ImageLightbox({
                 </dl>
               ) : (
                 <p className="img-lightbox-note">
-                  Aucune métadonnée EXIF/IPTC détaillée sur cette image.
+                  No detailed EXIF/IPTC metadata on this image.
                 </p>
               )}
             </section>

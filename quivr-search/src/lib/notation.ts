@@ -73,7 +73,7 @@ function phrase(query: string, start: number): [string, number] {
     }
   }
   throw new NotationError(
-    "Il manque le guillemet fermant d’une expression.",
+    "The closing quotation mark of a phrase is missing.",
     start,
     query.length,
   );
@@ -82,13 +82,13 @@ function phrase(query: string, start: number): [string, number] {
 function checked(text: string, what: string, at: number, end: number): string {
   if (length(text) > MAX_TEXT)
     throw new NotationError(
-      `${what} « ${text.slice(0, 40)}… » dépasse ${MAX_TEXT} caractères.`,
+      `${what} “${text.slice(0, 40)}…” is longer than ${MAX_TEXT} characters.`,
       at,
       end,
     );
   if (!hasWord(text))
     throw new NotationError(
-      `${what} « ${text} » ne contient ni lettre ni chiffre.`,
+      `${what} “${text}” contains no letters or digits.`,
       at,
       end,
     );
@@ -108,7 +108,7 @@ function tokens(query: string): Token[] {
       const at = i;
       const [text, next] = phrase(query, i);
       i = next;
-      out.push({ kind: "term", text: checked(text, "L’expression", at, i), at, end: i });
+      out.push({ kind: "term", text: checked(text, "The phrase", at, i), at, end: i });
     } else {
       const start = i;
       while (
@@ -124,14 +124,14 @@ function tokens(query: string): Token[] {
       }
       if (word.startsWith("-"))
         throw new NotationError(
-          `« ${word} » : écrivez NOT pour exclure un mot, par exemple NOT ${word.replace(/^-+/, "")}.`,
+          `“${word}”: write NOT to exclude a word, for example NOT ${word.replace(/^-+/, "")}.`,
           start,
           i,
         );
       const field = FIELD.exec(word);
       if (!field || field[2].startsWith("/")) {
         // A URL such as https://example.com is text, not a field filter.
-        out.push({ kind: "term", text: checked(word, "Le mot", start, i), at: start, end: i });
+        out.push({ kind: "term", text: checked(word, "The word", start, i), at: start, end: i });
         continue;
       }
       const name = field[1];
@@ -139,13 +139,13 @@ function tokens(query: string): Token[] {
       if (!value && query[i] === '"') [value, i] = phrase(query, i);
       if (!value)
         throw new NotationError(
-          `${name}: attend une valeur, par exemple ${name}:valeur ou ${name}:"deux mots".`,
+          `${name}: needs a value, for example ${name}:value or ${name}:"two words".`,
           start,
           i,
         );
       if (length(value) > MAX_TEXT)
         throw new NotationError(
-          `La valeur de ${name}: dépasse ${MAX_TEXT} caractères.`,
+          `The value of ${name}: is longer than ${MAX_TEXT} characters.`,
           start,
           i,
         );
@@ -157,15 +157,15 @@ function tokens(query: string): Token[] {
 }
 
 function describe(token: Token): string {
-  if (token.kind === "end") return "la fin de la requête";
+  if (token.kind === "end") return "the end of the query";
   if (token.kind === "term" || token.kind === "field")
-    return `« ${token.text} »`;
+    return `“${token.text}”`;
   return token.kind === "(" || token.kind === ")"
-    ? `la parenthèse « ${token.kind} »`
+    ? `the parenthesis “${token.kind}”`
     : token.kind;
 }
 
-const TOO_DEEP = `Les groupes et les NOT s’imbriquent sur plus de ${MAX_DEPTH} niveaux : simplifiez la requête.`;
+const TOO_DEEP = `Groups and NOTs are nested more than ${MAX_DEPTH} levels deep: simplify the query.`;
 
 function group(
   operator: "all" | "any",
@@ -180,7 +180,7 @@ function group(
     else flat.push(item);
   if (flat.length > MAX_ITEMS)
     throw new NotationError(
-      `Un groupe compte ${flat.length} éléments ; ${MAX_ITEMS} au plus sont acceptés.`,
+      `A group has ${flat.length} items; ${MAX_ITEMS} at most are allowed.`,
       span.at,
       span.end,
     );
@@ -247,7 +247,7 @@ class Parser {
       // The parenthesis left open is the one to close.
       if (this.take().kind !== ")")
         throw new NotationError(
-          "Il manque une parenthèse fermante.",
+          "A closing parenthesis is missing.",
           token.at,
           token.end,
         );
@@ -260,14 +260,14 @@ class Parser {
       const previous = this.at >= 2 ? this.items[this.at - 2] : null;
       throw previous
         ? new NotationError(
-            `La requête s’arrête après ${previous.kind} : ajoutez un mot.`,
+            `The query stops after ${previous.kind}: add a word.`,
             previous.at,
             previous.end,
           )
-        : new NotationError("La requête est vide.");
+        : new NotationError("The query is empty.");
     }
     throw new NotationError(
-      `${capital(describe(token))} est inattendu ici.`,
+      `${capital(describe(token))} is not expected here.`,
       token.at,
       token.end,
     );
@@ -280,12 +280,12 @@ const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 export function parse(query: string): KeywordExpression {
   const parser = new Parser(tokens(query));
   if (parser.peek().kind === "end")
-    throw new NotationError("La requête est vide.");
+    throw new NotationError("The query is empty.");
   const node = parser.or();
   const extra = parser.peek();
   if (extra.kind !== "end")
     throw new NotationError(
-      `${capital(describe(extra))} est inattendu ici.`,
+      `${capital(describe(extra))} is not expected here.`,
       extra.at,
       extra.end,
     );

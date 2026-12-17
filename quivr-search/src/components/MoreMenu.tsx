@@ -56,14 +56,14 @@ export function MoreMenu({
         type="button"
         className="icon-button"
         aria-expanded={open}
-        aria-label={`Plus d’actions pour ${name}`}
-        data-tip="Plus d’actions"
+        aria-label={`More actions for ${name}`}
+        data-tip="More actions"
         onClick={() => setOpen(!open)}
       >
         <DotsIcon />
       </button>
       {open && (
-        <div className="menu-panel" role="menu" aria-label={`Actions de ${name}`}>
+        <div className="menu-panel" role="menu" aria-label={`Actions for ${name}`}>
           {children(() => setOpen(false))}
         </div>
       )}

@@ -297,7 +297,7 @@ for (const { name, model, path } of ADAPTERS) {
       assert.deepEqual(parts(message, "data-citation").map((p) => p.data.handle), [1], where);
       // The citation follows the text that carries its marker, and only then does the failure come.
       assert.ok(citedWithText(chunks), `${where}: ${chunks.map((c) => c.type).join()}`);
-      assert.equal(chunks.find((c) => c.type === "error").errorText, "L’agent n’a pas pu terminer la recherche. Réessayez dans un instant.");
+      assert.equal(chunks.find((c) => c.type === "error").errorText, "The agent could not finish the search. Try again in a moment.");
       assert.equal(logs[0].outcome, "error");
     }
   });
@@ -364,7 +364,7 @@ test("a deployment that cannot call tools on Chat Completions fails as the live 
   assert.ok(!JSON.stringify(logs).includes(echo));
   assert.ok(!JSON.stringify(errors.mock.calls.map((c) => c.arguments.map(String))).includes(echo), "the provider's text is not printed to the server console");
   const sse = await (await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: "model-b", messages: [{ role: "user", parts: [{ type: "text", text: "Quoi ?" }] }] }) })).text();
-  assert.match(sse, /"type":"error","errorText":"L’agent n’a pas pu terminer la recherche\. Réessayez dans un instant\."/u);
+  assert.match(sse, /"type":"error","errorText":"The agent could not finish the search\. Try again in a moment\."/u);
   assert.ok(!sse.includes(echo));
 });
 

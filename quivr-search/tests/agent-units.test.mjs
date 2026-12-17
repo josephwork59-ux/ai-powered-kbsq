@@ -132,19 +132,19 @@ test("a request is read from text parts only, from verified roles, within limits
     return "accepted";
   };
   const ask = [text("user", "Q")];
-  assert.deepEqual(refused({ messages: ask, model: "gamma" }), [400, "Modèle non autorisé."]);
-  assert.deepEqual(refused({ messages: ask, model: 7 }), [400, "Modèle non autorisé."]);
-  assert.deepEqual(refused({ messages: ask, mode: "slow" }), [400, "Mode inconnu."]);
-  assert.deepEqual(refused({ messages: [] }), [400, "Conversation invalide."]);
-  assert.deepEqual(refused({ messages: Array(25).fill(text("user", "Q")) }), [400, "Conversation invalide."]);
-  assert.deepEqual(refused({ messages: [text("user", "Q"), text("assistant", "R")] }), [400, "La dernière question est absente."]);
-  assert.deepEqual(refused({ messages: [text("user", "é".repeat(8001))] }), [400, "Le message est trop long."]);
-  assert.deepEqual(refused({ messages: ask, corpora: ["zz"] }), [400, "Aucun corpus lisible dans la sélection."]);
-  assert.deepEqual(refused({ messages: ask, corpora: "c1" }), [400, "Corpus invalides."]);
+  assert.deepEqual(refused({ messages: ask, model: "gamma" }), [400, "Model not allowed."]);
+  assert.deepEqual(refused({ messages: ask, model: 7 }), [400, "Model not allowed."]);
+  assert.deepEqual(refused({ messages: ask, mode: "slow" }), [400, "Unknown mode."]);
+  assert.deepEqual(refused({ messages: [] }), [400, "Invalid conversation."]);
+  assert.deepEqual(refused({ messages: Array(25).fill(text("user", "Q")) }), [400, "Invalid conversation."]);
+  assert.deepEqual(refused({ messages: [text("user", "Q"), text("assistant", "R")] }), [400, "The last question is missing."]);
+  assert.deepEqual(refused({ messages: [text("user", "é".repeat(8001))] }), [400, "The message is too long."]);
+  assert.deepEqual(refused({ messages: ask, corpora: ["zz"] }), [400, "No readable corpus in the selection."]);
+  assert.deepEqual(refused({ messages: ask, corpora: "c1" }), [400, "Invalid corpora."]);
   assert.deepEqual(parseAgentRequest({ messages: ask, corpora: ["c2", "zz"] }, config, deps).corpora, ["c2"]);
   // A validator's answer that is not a list of predicates is refused, not passed on.
-  assert.deepEqual(refused({ messages: ask, predicates: "x" }), [400, "Ce filtre n’est pas valide."]);
-  assert.deepEqual(refused(null), [400, "Requête invalide."]);
+  assert.deepEqual(refused({ messages: ask, predicates: "x" }), [400, "This filter is not valid."]);
+  assert.deepEqual(refused(null), [400, "Invalid request."]);
   // Emoji count as one character each: 8000 of them fit, though they are 16000 UTF-16 units.
   assert.equal(refused({ messages: [text("user", "🌉".repeat(8000))] }), "accepted");
 });
@@ -225,7 +225,7 @@ test("the model can narrow the turn's predicates but never widen them", () => {
     [{ field: "metadata.published_at", gte: "2025-01-01T00:00:00Z", lte: "2025-06-30T23:59:59.999Z" }],
   );
   assert.deepEqual(mergePredicates([], [fr]), [{ field: "metadata.language", any_of: ["fr"] }]);
-  assert.deepEqual([dateBound("2025-03-01", false), dateBound("2025-03-01", true), dateBound("2025-03-01T10:00:00+02:00", false), dateBound("hier", false)], [
+  assert.deepEqual([dateBound("2025-03-01", false), dateBound("2025-03-01", true), dateBound("2025-03-01T10:00:00+02:00", false), dateBound("yest.", false)], [
     "2025-03-01T00:00:00Z", "2025-03-01T23:59:59.999Z", "2025-03-01T10:00:00+02:00", undefined,
   ]);
 });
@@ -313,13 +313,13 @@ test("filters are labelled in the interface's words", () => {
       { field: "metadata.rubrique_locale", any_of: ["x"] },
     ]),
     [
-      "Langue : français ou anglais",
-      "Date de publication : du 2025-01-01 au 2025-12-31",
-      "Date de publication : depuis le 2025-03-01",
-      "Date de publication : jusqu’au 2025-03-31",
-      "Type de source : wire",
-      "Exclusive : oui",
-      "Rubrique locale : x",
+      "Language: French or English",
+      "Publication date: from 2025-01-01 to 2025-12-31",
+      "Publication date: since 2025-03-01",
+      "Publication date: until 2025-03-31",
+      "Source type: wire",
+      "Exclusive: yes",
+      "Rubrique locale: x",
     ],
   );
 });
@@ -332,7 +332,7 @@ test("a request may narrow the modalities to text or to audio and may not name a
   assert.deepEqual(modalities(["audio"]), ["audio"]);
   assert.deepEqual(modalities(["audio", "text", "audio"]), ["text", "audio"]);
   for (const bad of [["image"], ["text", "image"], ["video"], [], "text", [1], null]) {
-    assert.throws(() => modalities(bad), (error) => error instanceof AgentHttpError && error.status === 400 && error.message === "Modalité non prise en charge.", JSON.stringify(bad));
+    assert.throws(() => modalities(bad), (error) => error instanceof AgentHttpError && error.status === 400 && error.message === "Content type not supported.", JSON.stringify(bad));
   }
   // The scope narrows what the fence admits: an audio hit is out of a text-only turn, a photo is out of every turn.
   assert.deepEqual([admitHit({ modality: "audio" }, ["text"]), admitHit({ modality: "text" }, ["text"]), admitHit({ modality: "image" }, ["text", "audio"])], [false, true, false]);
@@ -376,7 +376,7 @@ test("a mandatory bound is compared as an instant, and only real dates are accep
   assert.equal(at({ mandatory: { gte: "2025-03-01T10:00:00Z" }, asked: { gte: "not a date" } }).gte, "2025-03-01T10:00:00Z");
   // A bound on the other side is kept, and both bounds survive together.
   assert.deepEqual(at({ mandatory: { gte: "2025-01-01T00:00:00Z" }, asked: { lte: "2025-06-30T23:59:59.999Z" } }), { field: "metadata.published_at", gte: "2025-01-01T00:00:00Z", lte: "2025-06-30T23:59:59.999Z" });
-  assert.deepEqual(["2025-02-31", "2025-13-01", "2025-02-29", "hier"].map((d) => dateBound(d, true)), [undefined, undefined, undefined, undefined]);
+  assert.deepEqual(["2025-02-31", "2025-13-01", "2025-02-29", "yest."].map((d) => dateBound(d, true)), [undefined, undefined, undefined, undefined]);
   assert.deepEqual(["2024-02-29", "2025-02-28"].map((d) => dateBound(d, true)), ["2024-02-29T23:59:59.999Z", "2025-02-28T23:59:59.999Z"]);
 });
 
@@ -626,8 +626,8 @@ test("a found document reads with a source a person names and a title even when 
     ["imports/2025/rapport-annuel_du-port.pdf", {}, "Rapport annuel du port"],
     ["https://news.example/2025/03/la-crue-de-mars.html?ref=x", {}, "La crue de mars"],
     ["a1b2c3d4e5f6a7b8c9d0e1", { source: "chronique-locale", published_at: "2025-03-01T08:00:00Z" }, "Chronique locale, 2025-03-01"],
-    ["ABC-PH-20250301-0042", { source: "wireprovider:ABC-PH", published_at: "2025-03-01T08:00:00Z" }, "Document du 2025-03-01"],
-    [undefined, {}, "Document sans titre"],
+    ["ABC-PH-20250301-0042", { source: "wireprovider:ABC-PH", published_at: "2025-03-01T08:00:00Z" }, "Document from 2025-03-01"],
+    [undefined, {}, "Untitled document"],
   ];
   for (const [key, meta, want] of titles) assert.equal(fallbackTitle(key, meta), want, String(key));
 });

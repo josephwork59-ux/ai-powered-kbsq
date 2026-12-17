@@ -101,7 +101,7 @@ test("la phrase repère une série de jours et le moment où les articles arrive
   const hours = new Array(24).fill(0);
   hours[19] = 3;
   hours[20] = 2;
-  expect(busiestPeriod(hours)).toBe("le soir");
+  expect(busiestPeriod(hours)).toBe("in the evening");
   hours[8] = 5;
   expect(busiestPeriod(hours)).toBeNull();
   expect(busiestPeriod(new Array(24).fill(0))).toBeNull();

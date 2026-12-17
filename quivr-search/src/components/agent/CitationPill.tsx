@@ -2,7 +2,7 @@ import { useId, useRef, useState } from "react";
 import { clockLabel, type CitationData } from "../../lib/agent";
 import { formatAbsolute } from "../../lib/connectors";
 
-const MODALITY_LABELS = { text: "Texte", audio: "Audio" } as const;
+const MODALITY_LABELS = { text: "Text", audio: "Audio" } as const;
 
 const when = (iso?: string) => {
   if (!iso) return "";
@@ -45,7 +45,7 @@ export function CitationPill({
         className="agent-cite-pill"
         data-modality={citation.modality}
         aria-describedby={shown ? id : undefined}
-        aria-label={`Source ${citation.handle} : ${citation.title}`}
+        aria-label={`Source ${citation.handle}: ${citation.title}`}
         onFocus={show}
         onBlur={hide}
         onKeyDown={(event) => {
@@ -105,7 +105,7 @@ export function SourceCard({ citation, onOpen }: { citation: CitationData; onOpe
       </span>
       <span className="agent-source-body">
         <span className="agent-source-title" dir="auto">
-          <span className="visually-hidden">Source {citation.handle} : </span>
+          <span className="visually-hidden">Source {citation.handle}: </span>
           {citation.title}
         </span>
         <span className="agent-source-meta">
@@ -117,10 +117,10 @@ export function SourceCard({ citation, onOpen }: { citation: CitationData; onOpe
 }
 
 export const VerifiedBadge = () => (
-  <span className="agent-verified" title="Passage vérifié dans la version en vigueur">
+  <span className="agent-verified" title="Passage verified in the current version">
     <svg width={12} height={12} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="m5 12 5 5L20 7" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
-    Vérifié
+    Verified
   </span>
 );

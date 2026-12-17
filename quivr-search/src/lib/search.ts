@@ -37,12 +37,12 @@ export function responseError(
   return new APIError(
     status,
     data?.code === "query_too_long"
-      ? "Cette requête est trop longue. Raccourcissez-la."
+      ? "This query is too long. Shorten it."
       : data?.code === "unsupported_search"
-        ? "La recherche par sens est indisponible. Réessayez par mots-clés."
+        ? "Search by meaning is unavailable. Try again with keywords."
         : typeof data?.message === "string" && data.message
           ? data.message
-          : "La demande a échoué.",
+          : "The request failed.",
     data?.retryable === true,
     typeof data?.code === "string" ? data.code : "",
     typeof data?.field === "string" ? data.field : "",
@@ -106,7 +106,7 @@ export async function request<T>(
     const retryable = status === 408 || status === 429 || status >= 500;
     throw new APIError(
       status,
-      retryable ? "Connexion interrompue. Réessayez dans un instant." : "La demande a échoué.",
+      retryable ? "Connection interrupted. Try again in a moment." : "The request failed.",
       retryable,
     );
   } finally {

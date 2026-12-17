@@ -57,7 +57,7 @@ export function AdminSection({
       {status === "loading" ? (
         <div className="admin-section-loading" aria-busy="true">
           <p role="status" className="visually-hidden">
-            Chargement…
+            Loading…
           </p>
           <span aria-hidden="true" />
           <span aria-hidden="true" />
@@ -65,14 +65,14 @@ export function AdminSection({
         </div>
       ) : status === "unavailable" ? (
         <p className="admin-section-note">
-          Ces chiffres ne sont pas activés sur ce déploiement.
+          These figures are not enabled on this deployment.
         </p>
       ) : status === "error" ? (
         <p className="admin-section-note" role="alert">
-          {error || "Chiffres indisponibles."}{" "}
+          {error || "Figures unavailable."}{" "}
           {onRetry && (
             <button type="button" className="link-button" onClick={onRetry}>
-              <ArrowClockwise size={13} aria-hidden="true" /> Réessayer
+              <ArrowClockwise size={13} aria-hidden="true" /> Try again
             </button>
           )}
         </p>
@@ -86,7 +86,7 @@ export function AdminSection({
 const WINDOWS: { value: StatsWindow; label: string }[] = [
   { value: "1h", label: "1 h" },
   { value: "24h", label: "24 h" },
-  { value: "7d", label: "7 j" },
+  { value: "7d", label: "7 d" },
 ];
 
 /** Which window a section reads: 1 h, 24 h or 7 days, or only some of them. */

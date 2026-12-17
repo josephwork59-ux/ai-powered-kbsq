@@ -4,19 +4,19 @@ import { QueryPreview, type Parsed } from "./QueryPreview";
 // The syntax the alerts plugin reads (lib/notation.ts), as buttons that write
 // it at the caret: [what is written, what it means]. A pair wraps the selection.
 const HINTS: [string, string][] = [
-  ['"…"', "phrase exacte"],
-  ["AND", "tous"],
-  ["OR", "l’un ou l’autre"],
-  ["NOT", "sans"],
-  ["( )", "grouper"],
-  ["source:", "une source"],
+  ['"…"', "exact phrase"],
+  ["AND", "all"],
+  ["OR", "either one"],
+  ["NOT", "without"],
+  ["( )", "group"],
+  ["source:", "a source"],
 ];
 
 // Neutral examples that each show a part of the syntax.
 const EXAMPLES = [
-  "orage AND (grêle OR vent) NOT football",
-  '"marché aux fleurs" OR brocante',
-  "grève (port OR aéroport) NOT sondage",
+  "storm AND (hail OR wind) NOT football",
+  '"flower market" OR bazaar',
+  "strike (port OR airport) NOT poll",
 ];
 
 /** The query once a hint is written over the selection, and where the caret goes. */
@@ -100,7 +100,7 @@ export function QueryEditor({
 
   return (
     <div className="form-field query-editor">
-      <label htmlFor="alert-query">Requête avancée</label>
+      <label htmlFor="alert-query">Advanced query</label>
       <input
         ref={field}
         id="alert-query"
@@ -110,7 +110,7 @@ export function QueryEditor({
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
-        placeholder="orage AND (grêle OR vent) NOT football"
+        placeholder="storm AND (hail OR wind) NOT football"
         aria-invalid={parsed.state === "invalid" || undefined}
         aria-describedby="alert-query-preview alert-query-help"
         onChange={(event) => onChange(event.target.value)}
@@ -119,7 +119,7 @@ export function QueryEditor({
         id="alert-query-preview"
         parsed={parsed}
         query={value}
-        empty="Des mots, une phrase entre guillemets, AND, OR, NOT et des parenthèses."
+        empty="Words, a phrase in quotation marks, AND, OR, NOT and parentheses."
         onLocate={(at, end) => {
           field.current?.focus();
           field.current?.setSelectionRange(at, end);
@@ -128,7 +128,7 @@ export function QueryEditor({
       <p className="visually-hidden" aria-live="polite">
         {spoken}
       </p>
-      <div className="query-hints" role="group" aria-label="Insérer dans la requête" id="alert-query-help">
+      <div className="query-hints" role="group" aria-label="Insert into the query" id="alert-query-help">
         {HINTS.map(([hint, meaning]) => (
           <button
             key={hint}
@@ -148,14 +148,14 @@ export function QueryEditor({
         ))}
       </div>
       <div className="query-examples">
-        <span id="alert-query-examples">Exemples</span>
+        <span id="alert-query-examples">Examples</span>
         <ul aria-labelledby="alert-query-examples">
           {EXAMPLES.map((example) => (
             <li key={example}>
               <button
                 type="button"
                 className="query-example"
-                aria-label={`Utiliser l’exemple ${example}`}
+                aria-label={`Use the example ${example}`}
                 onClick={() => write(example, example.length, example.length)}
               >
                 <code>{example}</code>

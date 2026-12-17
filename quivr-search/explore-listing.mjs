@@ -28,14 +28,14 @@ function listRefusal(response) {
   if (response?.status === 422 && code === "metadata_filter_unavailable")
     return failure(
       422,
-      "Un corpus choisi ne peut pas encore être filtré par métadonnées : il doit être reconstruit.",
+      "A selected corpus cannot be filtered by metadata yet: it must be rebuilt.",
       "metadata_filter_unavailable",
     );
   if (response?.status === 422 && code === "filter_too_broad")
-    return failure(422, "Ce filtre couvre trop de documents : précisez-le, par exemple avec une période.", "filter_too_broad");
-  if (response?.status === 409) return failure(409, "La liste a changé. Rechargez-la.");
-  if (response?.status === 422) return failure(422, "Ce filtre n’est pas valide.");
-  return failure(503, "Ces documents sont momentanément indisponibles. Réessayez.");
+    return failure(422, "This filter covers too many documents: narrow it down, for example with a period.", "filter_too_broad");
+  if (response?.status === 409) return failure(409, "The list has changed. Reload it.");
+  if (response?.status === 422) return failure(422, "This filter is not valid.");
+  return failure(503, "These documents are temporarily unavailable. Try again.");
 }
 
 function recordsPath(ids, predicates, limit, cursor, modality = "all") {
@@ -72,7 +72,7 @@ function writeSplit(lanes, excluded, done, modality, predicates) {
 // A split cursor read back; one for other corpora or filters, or not one
 // of ours, is a list that changed, as the engine says of its own cursors.
 function readSplit(cursor, ids, predicates, modality) {
-  const changed = () => failure(409, "La liste a changé. Rechargez-la.");
+  const changed = () => failure(409, "The list has changed. Reload it.");
   let state;
   try {
     state = JSON.parse(Buffer.from(cursor.slice(SPLIT_CURSOR.length), "base64url").toString("utf8"));
@@ -167,14 +167,14 @@ export function createListing({ upstream, records, rememberSources, hydrate, ver
     for (let page = 0; page < maxPages && collected.length < limit; page++) {
       const timeout = budget(READ_TIMEOUT_MS);
       if (timeout <= 0) {
-        if (page === 0) throw failure(503, "Ces documents sont momentanément indisponibles. Réessayez.");
+        if (page === 0) throw failure(503, "These documents are temporarily unavailable. Try again.");
         bounded = true;
         break;
       }
       const path = recordsPath(ids, [], pageLimit, cursor);
       const response = await upstream(path, "GET", undefined, timeout, signal);
       if (response.status !== 200) {
-        if (page === 0) throw failure(503, "Ces documents sont momentanément indisponibles. Réessayez.");
+        if (page === 0) throw failure(503, "These documents are temporarily unavailable. Try again.");
         bounded = true;
         break;
       }
@@ -351,7 +351,7 @@ export function createListing({ upstream, records, rememberSources, hydrate, ver
       }
     }
     if (budgetExhausted && items.length === 0)
-      throw failure(503, "Ces documents sont momentanément indisponibles. Réessayez.");
+      throw failure(503, "These documents are temporarily unavailable. Try again.");
     return { items, heads };
   }
 
@@ -384,7 +384,7 @@ export function createListing({ upstream, records, rememberSources, hydrate, ver
     }
     if (!ok.length) {
       // None answers: a refusal other than the filter's breadth says why, else that one.
-      if (!failed.length || deferred.length) throw failure(503, "Ces documents sont momentanément indisponibles. Réessayez.");
+      if (!failed.length || deferred.length) throw failure(503, "These documents are temporarily unavailable. Try again.");
       const other = failed.find((r) => !(r.response?.status === 422 && isolatedCodes.has(r.response.data?.code)));
       throw listRefusal(other ? other.response : failed[0].response);
     }
@@ -501,7 +501,7 @@ export function createListing({ upstream, records, rememberSources, hydrate, ver
             ...(scanned.bounded ? { bounded: true } : {}),
           };
         }
-        if (scanned.failedIds.size > 0) throw failure(503, "Ces documents sont momentanément indisponibles. Réessayez.");
+        if (scanned.failedIds.size > 0) throw failure(503, "These documents are temporarily unavailable. Try again.");
         return { items: [] };
       }
       throw error;

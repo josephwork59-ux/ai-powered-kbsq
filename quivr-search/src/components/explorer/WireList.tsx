@@ -187,7 +187,7 @@ const WireRow = memo(function WireRow({
         {!byDay && <span className="wire-date">{date}</span>}
         {time}
       </time>
-      <span className="wire-lang" title={language ? `Langue : ${language}` : undefined}>
+      <span className="wire-lang" title={language ? `Language: ${language}` : undefined}>
         {language.slice(0, 3).toUpperCase()}
       </span>
       <span className="wire-text">
@@ -198,7 +198,7 @@ const WireRow = memo(function WireRow({
             </span>
           )}
           <span className="wire-title" dir="auto">
-            {item.title || "Sans titre"}
+            {item.title || "Untitled"}
           </span>
         </span>
         {(subjects.length > 0 || corpus || thumb) && (
@@ -234,7 +234,7 @@ export function WireSkeleton({ rows = 12 }: { rows?: number }) {
   return (
     <div className="wire-skeleton">
       <p role="status" className="visually-hidden">
-        Chargement des documents…
+        Loading documents…
       </p>
       <div aria-hidden="true">
         <div className="wire-day">

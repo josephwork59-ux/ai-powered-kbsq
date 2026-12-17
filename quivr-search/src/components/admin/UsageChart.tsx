@@ -48,10 +48,10 @@ export function Columns({
     };
   }, [bins, series]);
   const noun = (n: number) =>
-    n ? `${count(n)} ${n > 1 ? unit[1] : unit[0]}` : `Aucun ${unit[0]}`;
+    n ? `${count(n)} ${n === 1 ? unit[0] : unit[1]}` : `No ${unit[1]}`;
   const summary = sum
-    ? `${label} : ${noun(sum)}, au plus ${noun(totals[peak])} (${binRange(bins[peak], window)}).`
-    : `${label} : aucun.`;
+    ? `${label}: ${noun(sum)}, at most ${noun(totals[peak])} (${binRange(bins[peak], window)}).`
+    : `${label}: none.`;
   const shown = point === null ? null : point;
   const describe = (i: number) =>
     [
@@ -114,7 +114,7 @@ export function Columns({
         <caption>{label}</caption>
         <thead>
           <tr>
-            <th scope="col">Période</th>
+            <th scope="col">Period</th>
             {series.length > 1 &&
               series.map((s) => (
                 <th key={s.id} scope="col">

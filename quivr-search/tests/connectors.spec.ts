@@ -17,8 +17,8 @@ async function openConnectors(page: Page, { add = true } = {}) {
   ).toBeVisible();
   if (!add) return;
   // Other kinds are offered from the dialog that adds a source.
-  await page.getByRole("button", { name: "Ajouter une source", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Ajouter un connecteur" })).toBeVisible();
+  await page.getByRole("button", { name: "Add a source", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Add a connector" })).toBeVisible();
 }
 
 /** The secret must be gone from markup, form values and storage. */
@@ -48,10 +48,10 @@ async function healthReaches(page: Page, id: string, state: string) {
 }
 
 async function startFixture(page: Page, namespace: string, script: string) {
-  await page.getByRole("button", { name: "Ajouter un connecteur" }).click();
-  const dialog = page.getByRole("dialog", { name: "Ajouter un connecteur" });
+  await page.getByRole("button", { name: "Add a connector" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add a connector" });
   await dialog.getByRole("button", { name: /^Test fixture/ }).click();
-  await dialog.getByLabel("Espace de noms").fill(namespace);
+  await dialog.getByLabel("Namespace").fill(namespace);
   await dialog.getByLabel(/^Script/).fill(script);
   return dialog;
 }
@@ -71,8 +71,8 @@ test("créer, suivre la santé, remplacer l’identifiant, changer l’intervall
     ]),
   );
   await dialog.getByLabel("Requires a credential").check();
-  await dialog.getByLabel("Intervalle de collecte (secondes)").fill("2");
-  await dialog.getByLabel("Cette source demande un identifiant").check();
+  await dialog.getByLabel("Collection interval (seconds)").fill("2");
+  await dialog.getByLabel("This source needs a credential").check();
   await dialog.getByLabel("Token").fill(revoked);
   await page.screenshot({
     path: info.outputPath("connector-create.png"),
@@ -81,7 +81,7 @@ test("créer, suivre la santé, remplacer l’identifiant, changer l’intervall
   const created = page.waitForResponse(
     (r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/v0/connectors",
   );
-  await dialog.getByRole("button", { name: "Créer le connecteur" }).click();
+  await dialog.getByRole("button", { name: "Create the connector" }).click();
   const { connector_id: id } = await (await created).json();
 
   // The new instance opens in its settings; the secret is gone.
@@ -102,10 +102,10 @@ test("créer, suivre la santé, remplacer l’identifiant, changer l’intervall
   });
 
   // Rotation: write-only field, metadata only afterwards.
-  await detail.getByRole("button", { name: "Remplacer l’identifiant" }).click();
+  await detail.getByRole("button", { name: "Replace the credential" }).click();
   await detail.getByLabel("Token").fill(valid);
   await detail
-    .getByRole("button", { name: "Déposer le nouvel identifiant" })
+    .getByRole("button", { name: "Add the new credential" })
     .click();
   await expect(
     detail.getByText("Identifiant remplacé.", { exact: false }),
@@ -117,10 +117,10 @@ test("créer, suivre la santé, remplacer l’identifiant, changer l’intervall
 
   // Interval change through the schedule route; saving closes the settings.
   await detail
-    .getByRole("group", { name: "Vérifier les nouveautés toutes les…" })
+    .getByRole("group", { name: "Check for new items every…" })
     .getByRole("button", { name: "5 min", exact: true })
     .click();
-  await detail.getByRole("button", { name: "Enregistrer" }).click();
+  await detail.getByRole("button", { name: "Save" }).click();
   await expect(detail).toHaveCount(0);
   const row = page
     .getByRole("list", { name: "Sources" })
@@ -137,12 +137,12 @@ test("créer, suivre la santé, remplacer l’identifiant, changer l’intervall
   await expect(row.locator('[data-state="paused"]')).toBeVisible();
   await expect(row.getByRole("button", { name: /^Reprendre/ })).toHaveCount(0);
   await row.getByRole("button", { name: `Plus d’actions pour wire-${run}` }).click();
-  await row.getByRole("menuitem", { name: "Réglages" }).click();
+  await row.getByRole("menuitem", { name: "Settings" }).click();
   await expect(detail.locator('[data-state="paused"]')).toBeVisible();
   await expect(
-    detail.getByRole("button", { name: "Remplacer l’identifiant" }),
+    detail.getByRole("button", { name: "Replace the credential" }),
   ).toHaveCount(0);
-  await detail.getByRole("button", { name: "Fermer les réglages" }).click();
+  await detail.getByRole("button", { name: "Close settings" }).click();
   await expectNoSecret(page, revoked);
   await expectNoSecret(page, valid);
   await page.screenshot({
@@ -161,7 +161,7 @@ test("les refus de validation désignent le champ fautif, au clavier", async ({
     `invalid-${run}-${test.info().repeatEachIndex}`,
     '[{"items":"not a list"}]',
   );
-  await dialog.getByRole("button", { name: "Créer le connecteur" }).focus();
+  await dialog.getByRole("button", { name: "Create the connector" }).focus();
   await page.keyboard.press("Enter");
   // The core answers 422 invalid_config at /config/script/0/items; the form
   // maps it onto the Script field and focuses the summary.
@@ -178,7 +178,7 @@ test("les refus de validation désignent le champ fautif, au clavier", async ({
   // A second, keyboard-only correction goes through.
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("[]");
-  await dialog.getByRole("button", { name: "Créer le connecteur" }).focus();
+  await dialog.getByRole("button", { name: "Create the connector" }).focus();
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("dialog", { name: /^Réglages de invalid-/ }),
@@ -237,8 +237,8 @@ test("sans dépôt d’identifiants, un type inconnu s’affiche depuis son seul
       exact: false,
     }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Ajouter un connecteur" }).click();
-  const dialog = page.getByRole("dialog", { name: "Ajouter un connecteur" });
+  await page.getByRole("button", { name: "Add a connector" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add a connector" });
   await expect(
     dialog.getByRole("button", { name: /^Example private source/ }),
   ).toBeDisabled();
@@ -248,9 +248,9 @@ test("sans dépôt d’identifiants, un type inconnu s’affiche depuis son seul
       dialog.getByLabel(label, { exact: false }).first(),
     ).toBeVisible();
   await expect(
-    dialog.getByLabel("Intervalle de collecte (secondes)"),
+    dialog.getByLabel("Collection interval (seconds)"),
   ).toHaveValue("600");
-  await expect(dialog.getByText("Identifiant", { exact: true })).toHaveCount(0);
+  await expect(dialog.getByText("Credential", { exact: true })).toHaveCount(0);
   await expect(
     dialog.getByText("ce connecteur sera créé sans identifiant", {
       exact: false,
@@ -270,10 +270,10 @@ test("un déploiement sans permission connecteurs l’annonce", async ({
   );
   await openConnectors(page, { add: false });
   await expect(
-    page.getByText("Les connecteurs ne sont pas activés sur ce déploiement."),
+    page.getByText("Connectors are not enabled on this deployment."),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Ajouter un connecteur" }),
+    page.getByRole("button", { name: "Add a connector" }),
   ).toHaveCount(0);
 });
 
@@ -286,7 +286,7 @@ test("mobile sombre : créer, ouvrir et fermer les réglages, puis retrouver le 
     path: info.outputPath("mobile-dark-create.png"),
     fullPage: true,
   });
-  await dialog.getByRole("button", { name: "Créer le connecteur" }).click();
+  await dialog.getByRole("button", { name: "Create the connector" }).click();
   const detail = page.getByRole("dialog", { name: `Réglages de mobile-${run}` });
   await expect(
     detail.getByRole("heading", { name: `mobile-${run}`, level: 1 }),
@@ -295,7 +295,7 @@ test("mobile sombre : créer, ouvrir et fermer les réglages, puis retrouver le 
     path: info.outputPath("mobile-dark-detail.png"),
     fullPage: true,
   });
-  await detail.getByRole("button", { name: "Fermer les réglages" }).click();
+  await detail.getByRole("button", { name: "Close settings" }).click();
   await expect(
     page.getByRole("button", { name: `mobile-${run}`, exact: true }),
   ).toBeVisible();

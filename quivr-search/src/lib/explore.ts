@@ -417,12 +417,12 @@ export async function streamExplore(
     const retryable = response.status === 408 || response.status === 429 || response.status >= 500;
     throw new APIError(
       response.status,
-      retryable ? "Connexion interrompue. Réessayez dans un instant." : "La demande a échoué.",
+      retryable ? "Connection interrupted. Try again in a moment." : "The request failed.",
       retryable,
     );
   } catch (error) {
     if (signal?.aborted || error instanceof APIError) throw error;
-    throw new APIError(503, "Connexion interrompue. Réessayez dans un instant.", true);
+    throw new APIError(503, "Connection interrupted. Try again in a moment.", true);
   } finally {
     detach();
   }
@@ -512,7 +512,7 @@ async function readExploreStream(
     if (signal?.aborted) throw error;
     // If fast results were already painted, keep them cleanly instead of wiping the view.
     if (latest) return latest;
-    throw new APIError(503, "Connexion interrompue. Réessayez dans un instant.", true);
+    throw new APIError(503, "Connection interrupted. Try again in a moment.", true);
   } finally {
     void reader.cancel().catch(() => {});
     reader.releaseLock();
@@ -521,7 +521,7 @@ async function readExploreStream(
   if (signal?.aborted) signal.throwIfAborted();
   if (streamError && (!latest || invalidatesExplorer(streamError))) throw streamError;
   if (latest) return latest;
-  throw new APIError(503, "Connexion interrompue. Réessayez dans un instant.", true);
+  throw new APIError(503, "Connection interrupted. Try again in a moment.", true);
 }
 
 function sameScalarList(a: Scalar[] | undefined, b: Scalar[] | undefined): boolean {
@@ -681,19 +681,19 @@ export const fetchFacets = (
 
 // Reusable French locale formatters hoisted to module scope so hot render
 // paths avoid allocating Intl formatters on every call.
-const periodMonthFormat = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
-const periodDayFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const shortMonthYearFormat = new Intl.DateTimeFormat("fr-FR", { month: "short", year: "numeric", timeZone: "UTC" });
-const shortMonthFormat = new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" });
-const shortDayYearFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const shortDayFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
-const shortFallbackYearFormat = new Intl.DateTimeFormat("fr-FR", { year: "numeric", timeZone: "UTC" });
-const shortFallbackFormat = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC" });
-const ageDateFormat = new Intl.DateTimeFormat("fr-FR");
-const dateTimeFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short" });
-const countFormat = new Intl.NumberFormat("fr-FR");
-const decimal1Format = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
-const decimal4Format = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 4 });
+const periodMonthFormat = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const periodDayFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const shortMonthYearFormat = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+const shortMonthFormat = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
+const shortDayYearFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const shortDayFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const shortFallbackYearFormat = new Intl.DateTimeFormat("en-GB", { year: "numeric", timeZone: "UTC" });
+const shortFallbackFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC" });
+const ageDateFormat = new Intl.DateTimeFormat("en-GB");
+const dateTimeFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeStyle: "short" });
+const countFormat = new Intl.NumberFormat("en-GB");
+const decimal1Format = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
+const decimal4Format = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 4 });
 
 const formatUtcPeriod = (period: string, formatter: Intl.DateTimeFormat) => {
   const at = Date.parse(`${period.length === 7 ? `${period}-01` : period}T00:00:00Z`);
@@ -748,17 +748,17 @@ export function ageLabel(asOf: string, now = Date.now()) {
   const taken = Date.parse(asOf);
   if (Number.isNaN(taken)) return "";
   const minutes = Math.floor((now - taken) / 60000);
-  if (minutes < 1) return "à l’instant";
-  if (minutes < 60) return `il y a ${minutes} min`;
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
   const hours = Math.floor(minutes / 60);
-  return hours < 24 ? `il y a ${hours} h` : `le ${ageDateFormat.format(taken)}`;
+  return hours < 24 ? `${hours} h ago` : `on ${ageDateFormat.format(taken)}`;
 }
 
-const languages = new Intl.DisplayNames(["fr"], { type: "language", fallback: "code" });
+const languages = new Intl.DisplayNames(["en"], { type: "language", fallback: "code" });
 
 /** A value as a facet or the metadata table shows it: a language by its name. */
 export function valueLabel(value: Scalar, type?: Field["type"], field?: string) {
-  if (typeof value === "boolean") return value ? "Oui" : "Non";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
   if (field === "metadata.language" && typeof value === "string")
     try {
       return languages.of(value) || value;
@@ -775,8 +775,8 @@ export function valueLabel(value: Scalar, type?: Field["type"], field?: string) 
 
 /** "12,4 Ko" for a size in bytes. */
 export function sizeLabel(bytes: number) {
-  if (bytes < 1024) return `${bytes} o`;
-  const units = ["Ko", "Mo", "Go"];
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB"];
   let n = bytes / 1024;
   let i = 0;
   while (n >= 1024 && i < units.length - 1) {
@@ -981,7 +981,7 @@ export function imageFactRows(meta: ImageMetadata, { includeKeywords = false } =
           : `${make} ${model}`
         : model || make || "";
     const cameraText = [body, lens].filter(Boolean).join(" · ");
-    if (cameraText) rows.push(["Appareil", cameraText]);
+    if (cameraText) rows.push(["Device", cameraText]);
   }
   if (meta.exposure) {
     const { focal_length_mm, f_number, exposure_time_s, iso } = meta.exposure;
@@ -992,22 +992,22 @@ export function imageFactRows(meta: ImageMetadata, { includeKeywords = false } =
       parts.push(formatExposureTime(exposure_time_s));
     }
     if (iso !== undefined) parts.push(`ISO ${iso}`);
-    if (parts.length) rows.push(["Exposition", parts.join(" · ")]);
+    if (parts.length) rows.push(["Exposure", parts.join(" · ")]);
   }
   if (meta.captured_at) {
-    rows.push(["Prise de vue", valueLabel(meta.captured_at, "datetime")]);
+    rows.push(["Date taken", valueLabel(meta.captured_at, "datetime")]);
   }
   if (meta.location) {
     const loc = [meta.location.sublocation, meta.location.city, meta.location.state, meta.location.country]
       .filter(Boolean)
       .join(", ");
-    if (loc) rows.push(["Lieu", loc]);
+    if (loc) rows.push(["Place", loc]);
   }
-  if (meta.creator?.length) rows.push(["Auteur", meta.creator.join(", ")]);
-  if (meta.credit) rows.push(["Crédit", meta.credit]);
+  if (meta.creator?.length) rows.push(["Author", meta.creator.join(", ")]);
+  if (meta.credit) rows.push(["Credit", meta.credit]);
   if (meta.source) rows.push(["Source", meta.source]);
-  if (meta.copyright) rows.push(["Droits", meta.copyright]);
-  if (includeKeywords && meta.keywords?.length) rows.push(["Mots-clés", meta.keywords.join(", ")]);
+  if (meta.copyright) rows.push(["Rights", meta.copyright]);
+  if (includeKeywords && meta.keywords?.length) rows.push(["Keywords", meta.keywords.join(", ")]);
   return rows;
 }
 
@@ -1056,7 +1056,7 @@ export function commonMetadataFactRows(meta: CommonMetadata): [string, string][]
     rows.push(["Publication", valueLabel(meta.published_at, "datetime")]);
   }
   if (meta.author?.length) {
-    rows.push(["Auteur", meta.author.join(", ")]);
+    rows.push(["Author", meta.author.join(", ")]);
   }
   const locationParts: string[] = [];
   const seenLocation = new Set<string>();
@@ -1068,19 +1068,19 @@ export function commonMetadataFactRows(meta: CommonMetadata): [string, string][]
     }
   }
   if (locationParts.length) {
-    rows.push(["Lieu", locationParts.join(", ")]);
+    rows.push(["Place", locationParts.join(", ")]);
   }
   if (meta.language) {
-    rows.push(["Langue", valueLabel(meta.language, undefined, "metadata.language")]);
+    rows.push(["Language", valueLabel(meta.language, undefined, "metadata.language")]);
   }
   if (meta.source) {
     rows.push(["Source", meta.source]);
   }
   if (meta.subjects?.length) {
-    rows.push(["Sujets", meta.subjects.join(", ")]);
+    rows.push(["Topics", meta.subjects.join(", ")]);
   }
   if (meta.tags?.length) {
-    rows.push(["Mots-clés", meta.tags.join(", ")]);
+    rows.push(["Keywords", meta.tags.join(", ")]);
   }
   return rows;
 }
@@ -1114,7 +1114,7 @@ export function formatTimingDetail(timing?: Record<string, number>): string {
   if (!timing) return "";
   return Object.entries(timing)
     .filter(([, ms]) => typeof ms === "number" && Number.isFinite(ms) && ms >= 0)
-    .map(([phase, ms]) => `${phase} : ${decimal1Format.format(ms)} ms`)
+    .map(([phase, ms]) => `${phase}: ${decimal1Format.format(ms)} ms`)
     .join(" · ");
 }
 
@@ -1161,7 +1161,7 @@ export function changeSummary(before: VersionDetail, after: VersionDetail) {
   const bodyA = [...a.captions, ...a.texts];
   const bodyB = [...b.captions, ...b.texts];
   const out: string[] = [];
-  if (a.title.trim() !== b.title.trim()) out.push("titre corrigé");
+  if (a.title.trim() !== b.title.trim()) out.push("title corrected");
   const paragraphs = bodyB.length - bodyA.length;
   if (paragraphs) out.push(`${paragraphs > 0 ? "+" : "−"}${Math.abs(paragraphs)} §`);
   else {
@@ -1170,9 +1170,9 @@ export function changeSummary(before: VersionDetail, after: VersionDetail) {
     const words = (kind: string) =>
       changes.filter((c) => c.kind === kind).reduce((n, c) => n + c.text.split(/\s+/).filter(Boolean).length, 0);
     const changed = Math.max(words("added"), words("removed"));
-    if (changed) out.push(`texte retouché (${changed} mot${changed > 1 ? "s" : ""})`);
+    if (changed) out.push(`text edited (${changed} word${changed === 1 ? "" : "s"})`);
   }
-  return out.join(" · ") || "sans changement de texte";
+  return out.join(" · ") || "no text changes";
 }
 
 const PERIOD_LENGTH: Record<Interval, number> = { year: 4, month: 7, day: 10 };

@@ -52,7 +52,7 @@ export function readableSource(raw: string | undefined): string | undefined {
   if (!/\p{Ll}/u.test(text) && /[\d_-]/u.test(text)) return undefined;
   if (/^[\p{Ll}\p{N}]+(?:[-_][\p{Ll}\p{N}]+)+$/u.test(text)) {
     const words = text.replace(/[-_]+/gu, " ");
-    text = words.charAt(0).toLocaleUpperCase("fr") + words.slice(1);
+    text = words.charAt(0).toLocaleUpperCase("en") + words.slice(1);
   }
   return (text.match(/\p{L}/gu) ?? []).length >= 2 ? sliceCodePoints(text, 0, 60) : undefined;
 }
@@ -72,12 +72,12 @@ export function fallbackTitle(recordKey: string | undefined, meta: { published_a
     const words = last.replace(/\.[a-z0-9]{1,5}$/iu, "").replace(/[-_.+]+/gu, " ").replace(CONTROL, " ").replace(/\s+/gu, " ").trim();
     const letters = (words.match(/\p{L}/gu) ?? []).length;
     if (letters >= 4 && !idLike(words) && /\p{Ll}{3,}/u.test(words))
-      return sliceCodePoints(words.charAt(0).toLocaleUpperCase("fr") + words.slice(1), 0, 120);
+      return sliceCodePoints(words.charAt(0).toLocaleUpperCase("en") + words.slice(1), 0, 120);
   }
   const source = readableSource(meta.source);
   const day = meta.published_at?.slice(0, 10);
   if (source && day) return `${source}, ${day}`;
   if (source) return `Document ${source}`;
-  if (day) return `Document du ${day}`;
-  return "Document sans titre";
+  if (day) return `Document from ${day}`;
+  return "Untitled document";
 }

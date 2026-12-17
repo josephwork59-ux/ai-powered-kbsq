@@ -103,7 +103,7 @@ function limiter(limit) {
 
 // What a browser may ask for. Times are RFC 3339 instants, as for day counts.
 const invalid = () =>
-  Object.assign(new Error("Cette période n’est pas valide."), { status: 422 });
+  Object.assign(new Error("This period is not valid."), { status: 422 });
 const time = (value) => {
   const t = instant(value);
   if (!t) throw invalid();

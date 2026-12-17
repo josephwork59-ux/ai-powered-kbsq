@@ -31,9 +31,9 @@ export const RECENT_MINUTES: Record<StatsWindow, number> = {
   "7d": 12 * 60,
 };
 const RECENT_LABEL: Record<StatsWindow, string> = {
-  "1h": "ces 10 dernières minutes",
-  "24h": "ces 2 dernières heures",
-  "7d": "ces 12 dernières heures",
+  "1h": "over the last 10 minutes",
+  "24h": "over the last 2 hours",
+  "7d": "over the last 12 hours",
 };
 
 /**
@@ -103,7 +103,7 @@ function weighted(points: StatsPoint[], field: "p50_ms" | "p95_ms") {
 }
 
 /** When a bucket of a plugin's spark starts, as its tooltip reads it. */
-const bucketTime = new Intl.DateTimeFormat("fr-FR", {
+const bucketTime = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
   hour: "2-digit",
   minute: "2-digit",
@@ -221,13 +221,13 @@ export interface Verdict {
   text: string;
 }
 
-const number = new Intl.NumberFormat("fr-FR");
+const number = new Intl.NumberFormat("en-GB");
 const docs = (n: number) =>
-  `${number.format(n)} document${n > 1 ? "s" : ""}`;
+  `${number.format(n)} document${n === 1 ? "" : "s"}`;
 const since = (at: string | undefined, now: number) => {
   if (!at) return "";
   const ms = Math.max(0, now - Date.parse(at));
-  return ms < MINUTE ? "moins d’une minute" : short(ms);
+  return ms < MINUTE ? "less than a minute" : short(ms);
 };
 
 /**
@@ -249,12 +249,12 @@ export function bottleneck(
     )[0];
   if (slow) {
     const wait = slow.waiting.count
-      ? ` ${docs(slow.waiting.count)} ${slow.waiting.count > 1 ? "attendent" : "attend"} à cette étape.`
+      ? ` ${docs(slow.waiting.count)} ${slow.waiting.count > 1 ? "are" : "is"} waiting at this step.`
       : "";
     return {
       tone: "warn",
       step: slow.key,
-      text: `L’étape « ${slow.label} » ralentit tout : ${short(slow.recent!)} au p95 ${RECENT_LABEL[window]}, contre ${short(slow.usual!)} d’habitude.${wait}`,
+      text: `The step “${slow.label}” is slowing everything down: ${short(slow.recent!)} at p95 ${RECENT_LABEL[window]}, versus ${short(slow.usual!)} usually.${wait}`,
     };
   }
   const queued = rows
@@ -276,20 +276,20 @@ export function bottleneck(
       step: queued.key,
       text:
         queued.waiting.count > 1
-          ? `Des documents s’accumulent à l’étape « ${queued.label} » : ${docs(queued.waiting.count)} en attente, le plus ancien depuis ${since(queued.waiting.oldest_since, now)}.`
-          : `Un document attend à l’étape « ${queued.label} » depuis ${since(queued.waiting.oldest_since, now)}, plus longtemps que d’habitude.`,
+          ? `Documents are piling up at the step “${queued.label}”: ${docs(queued.waiting.count)} waiting, the oldest for ${since(queued.waiting.oldest_since, now)}.`
+          : `A document has been waiting at the step “${queued.label}” for ${since(queued.waiting.oldest_since, now)}, longer than usual.`,
     };
   const timed = rows.filter((r) => r.p95 !== undefined && !r.calls);
   if (!timed.length)
     return {
       tone: "quiet",
-      text: "Pas encore de document traité sur cette période : les durées de chaque étape apparaîtront au premier.",
+      text: "No documents processed in this period yet: the duration of each step will appear with the first one.",
     };
   const longest = timed.reduce((a, b) => (b.p95! > a.p95! ? b : a));
   return {
     tone: "ok",
     step: longest.key,
-    text: `Tout s’écoule normalement. L’étape la plus longue est « ${longest.label} », ${short(longest.p95!)} au p95${longest.usual === undefined ? "" : ", comme d’habitude"}.`,
+    text: `Everything is flowing normally. The longest step is “${longest.label}”, ${short(longest.p95!)} at p95${longest.usual === undefined ? "" : ", as usual"}.`,
   };
 }
 
@@ -351,7 +351,7 @@ const latest = <T extends { last_error_at?: string }>(items: T[]) =>
     .sort((a, b) => b.last_error_at!.localeCompare(a.last_error_at!))[0];
 
 const calls = (n: number) =>
-  `${number.format(n)} appel${n > 1 ? "s" : ""}`;
+  `${number.format(n)} call${n === 1 ? "" : "s"}`;
 
 /**
  * The state of one plugin now, from its minutes with calls among the last
@@ -370,7 +370,7 @@ function pluginState(
     (p) => Date.parse(p.start) >= cut && p.count > 0,
   );
   if (!recent.length)
-    return { state: "idle", reason: `Aucun appel depuis ${NOW_MINUTES} min.` };
+    return { state: "idle", reason: `No calls for ${NOW_MINUTES} min.` };
   const sum = (points: StatsPoint[]) => ({
     count: points.reduce((n, p) => n + p.count, 0),
     errors: points.reduce((n, p) => n + p.errors, 0),
@@ -378,7 +378,7 @@ function pluginState(
   const all = sum(recent);
   const latest = sum(recent.slice(-2));
   const last = recent[recent.length - 1];
-  const failing = `${calls(latest.errors)} sur ${number.format(latest.count)} en échec ces dernières minutes.`;
+  const failing = `${calls(latest.errors)} of ${number.format(latest.count)} failed in the last few minutes.`;
   // One failed call of a rarely called plugin is not an outage: down needs
   // a few failed calls over the latest two minutes.
   if (
@@ -392,8 +392,8 @@ function pluginState(
   return {
     state: "ok",
     reason: all.errors
-      ? `Rétabli : les appels réussissent de nouveau, après ${calls(all.errors)} en échec ces ${NOW_MINUTES} dernières minutes.`
-      : `${calls(all.count)} réussi${all.count > 1 ? "s" : ""} ces ${NOW_MINUTES} dernières minutes.`,
+      ? `Recovered: calls are succeeding again, after ${calls(all.errors)} failed in the last ${NOW_MINUTES} minutes.`
+      : `${calls(all.count)} succeeded in the last ${NOW_MINUTES} minutes.`,
   };
 }
 
@@ -455,8 +455,8 @@ export function pluginRows(
       (p) =>
         `${bucketTime.format(new Date(p.start))} · ${
           p.count
-            ? `${calls(p.count)}, ${p.errors ? `${number.format(p.errors)} en erreur` : "aucune erreur"}`
-            : "aucun appel"
+            ? `${calls(p.count)}, ${p.errors ? `${number.format(p.errors)} with errors` : "no errors"}`
+            : "no calls"
         }`,
     );
     return {
@@ -502,37 +502,37 @@ export function roleLabel(roles: string[]) {
   const words = new Set<string>();
   for (const role of roles) {
     const [kind, detail] = role.split(":", 2);
-    if (kind === "ingestion") words.add("Découpage et vecteurs");
-    else if (kind === "retrieval") words.add("Recherche");
-    else if (kind === "normalizer") words.add("Lecture de fichiers");
-    else if (kind === "subscription") words.add("Alertes");
-    else if (kind === "connector") words.add(`Collecte ${detail || ""}`.trim());
+    if (kind === "ingestion") words.add("Splitting and vectors");
+    else if (kind === "retrieval") words.add("Search");
+    else if (kind === "normalizer") words.add("File reading");
+    else if (kind === "subscription") words.add("Alerts");
+    else if (kind === "connector") words.add(`Collection ${detail || ""}`.trim());
     else words.add(role);
   }
   return [...words].join(" · ");
 }
 
 export const OPERATIONS: Record<string, string> = {
-  normalize: "Lecture d’un fichier",
-  segment_and_embed: "Découpage et vecteurs",
-  embed_query: "Vecteurs d’une recherche",
-  search_round: "Recherche",
-  connector_fetch: "Relevé d’une source",
-  connector_receive: "Réception en direct",
-  check_credential: "Vérification d’un accès",
-  describe_attachment: "Pièce jointe",
-  upload_attachment: "Pièce jointe",
-  evaluate_subscription: "Décision d’alerte",
+  normalize: "Reading a file",
+  segment_and_embed: "Splitting and vectors",
+  embed_query: "Vectors for a search",
+  search_round: "Search",
+  connector_fetch: "Checking a source",
+  connector_receive: "Live reception",
+  check_credential: "Access check",
+  describe_attachment: "Attachment",
+  upload_attachment: "Attachment",
+  evaluate_subscription: "Alert decision",
 };
 
 /** What an error code means for the operator, when the engine names it. */
 export function errorMeaning(code: string) {
   switch (code) {
     case "plugin_unavailable":
-      return "Le plugin ne répond pas : il est arrêté, injoignable ou trop lent. Quivr réessaie tout seul.";
+      return "The plugin is not responding: it is stopped, unreachable or too slow. Quivr keeps retrying by itself.";
     case "invalid_output":
-      return "Le plugin a répondu, mais sa réponse ne respecte pas le contrat : Quivr l’a écartée.";
+      return "The plugin answered, but its answer does not follow the contract: Quivr discarded it.";
     default:
-      return "Code d’erreur renvoyé par le plugin lui-même : sa documentation l’explique.";
+      return "Error code returned by the plugin itself: its documentation explains it.";
   }
 }

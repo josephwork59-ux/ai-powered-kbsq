@@ -6,10 +6,10 @@ import { IMAGE_ACCEPT, type VisualQuery } from "../images/useVisualQuery";
 const SEARCH_DELAY_MS = 180;
 
 function placeholder(modality: Modality, documents?: number) {
-  if (modality === "image") return "Décrire l’image cherchée : un lieu, un objet, une scène…";
-  if (modality === "audio") return "Chercher un passage dans les enregistrements";
-  if (documents === undefined) return "Chercher dans les documents";
-  return `Chercher dans ${countLabel(documents)} document${documents > 1 ? "s" : ""}`;
+  if (modality === "image") return "Describe the image you want: a place, an object, a scene…";
+  if (modality === "audio") return "Search for a passage in the recordings";
+  if (documents === undefined) return "Search the documents";
+  return `Search ${countLabel(documents)} document${documents === 1 ? "" : "s"}`;
 }
 
 // Keep the draft and its timer local. Only a submitted or settled query
@@ -72,14 +72,14 @@ export const ExplorerSearchBar = memo(function ExplorerSearchBar({
           )}
           <span className="explorer-visual-label">
             <span className="explorer-visual-kind">
-              {uploading ? "Analyse de l’image…" : visual.kind === "similar" ? "Images similaires à" : "Recherche par image"}
+              {uploading ? "Analysing the image…" : visual.kind === "similar" ? "Images similar to" : "Search by image"}
             </span>{" "}
             <span className="explorer-visual-name">{visual.label}</span>
           </span>
           <button
             type="button"
             className="explorer-visual-clear"
-            aria-label="Effacer la recherche par image"
+            aria-label="Clear the image search"
             onClick={() => {
               clearImage();
               searchField.current?.focus();
@@ -93,8 +93,8 @@ export const ExplorerSearchBar = memo(function ExplorerSearchBar({
         id="explorer-search"
         ref={searchField}
         type="search"
-        aria-label="Chercher dans les documents"
-        placeholder={visual ? "Ou tapez des mots pour chercher par texte" : placeholder(modality, documents)}
+        aria-label="Search the documents"
+        placeholder={visual ? "Or type words to search by text" : placeholder(modality, documents)}
         value={input}
         maxLength={500}
         autoComplete="off"
@@ -115,7 +115,7 @@ export const ExplorerSearchBar = memo(function ExplorerSearchBar({
             searchField.current?.focus();
           }}
         >
-          Effacer
+          Clear
         </button>
       ) : (
         !visual && (
@@ -130,7 +130,7 @@ export const ExplorerSearchBar = memo(function ExplorerSearchBar({
         accept={IMAGE_ACCEPT}
         className="visually-hidden"
         tabIndex={-1}
-        aria-label="Rechercher par image"
+        aria-label="Search by image"
         onChange={(event) => {
           const chosen = event.target.files?.[0];
           event.target.value = "";
@@ -140,12 +140,12 @@ export const ExplorerSearchBar = memo(function ExplorerSearchBar({
       <button
         type="button"
         className="explorer-camera"
-        title="Rechercher par image : choisissez ou déposez une photo"
+        title="Search by image: choose or drop a photo"
         disabled={uploading}
         onClick={() => fileInput.current?.click()}
       >
         <Camera size={18} aria-hidden="true" />
-        <span className="visually-hidden">Rechercher par image</span>
+        <span className="visually-hidden">Search by image</span>
       </button>
     </form>
   );

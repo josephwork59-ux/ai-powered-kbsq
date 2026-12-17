@@ -38,9 +38,9 @@ test("text categories survive tab switches and clear after corpus removal or sig
       } });
     });
     await page.goto(demo.baseUrl + "/?view=explorer&modality=text");
-    const column = page.getByRole("complementary", { name: "Filtres" });
+    const column = page.getByRole("complementary", { name: "Filters" });
     const values = column.locator(".facet .facet-label");
-    const localized = page.getByText("Connexion interrompue. Réessayez dans un instant.", { exact: false });
+    const localized = page.getByText("Connection interrupted. Try again in a moment.", { exact: false });
     await expect(localized).toHaveCount(3);
     // The values are the corpora's: the mode shown is not asked.
     expect(requests).toEqual([{
@@ -85,14 +85,14 @@ test("text categories survive tab switches and clear after corpus removal or sig
     expect(requests).toHaveLength(settled + 2);
 
     signedOut = true;
-    await column.getByText("Autres champs", { exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Votre espace de démo." })).toBeVisible();
+    await column.getByText("Other fields", { exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Your demo space." })).toBeVisible();
     const beforeLogin = requests.length;
 
     signedOut = false;
     signedBackIn = true;
-    await page.getByLabel("Mot de passe").fill("fixture-password");
-    await page.getByRole("button", { name: "Ouvrir la démo" }).click();
+    await page.getByLabel("Password").fill("fixture-password");
+    await page.getByRole("button", { name: "Open the demo" }).click();
     await expect(values.filter({ hasText: /^revue$/ })).toHaveCount(3);
     expect(requests.slice(beforeLogin)).toEqual([{
       corpora: "*", modality: null, accuracy: "fast", fields: ["metadata.language", "metadata.subjects", "metadata.country"],

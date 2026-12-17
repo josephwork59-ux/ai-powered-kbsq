@@ -13,12 +13,12 @@ interface SearchPhases {
 }
 
 const LABELS: Record<string, string> = {
-  routing: "Aiguillage",
-  coverage: "Couverture",
-  plugin: "Plugin de recherche",
-  encode: "Encodage de la requête",
+  routing: "Routing",
+  coverage: "Coverage",
+  plugin: "Search plugin",
+  encode: "Query encoding",
   index: "Index",
-  hydrate: "Lecture des passages",
+  hydrate: "Reading passages",
 };
 const POLL_MS = 15000;
 
@@ -72,18 +72,18 @@ export function SearchPhases({ onUnauthorized, bare }: SectionProps) {
   return (
     <AdminSection
       id="search-phases"
-      title="Phases d’une recherche"
+      title="Phases of a search"
       bare={bare}
       status={status}
       onRetry={reload}
     >
       {!data?.searches ? (
-        <p className="admin-section-note">Aucune recherche mesurée depuis le démarrage.</p>
+        <p className="admin-section-note">No searches measured since startup.</p>
       ) : (
         <>
           <table className="search-phases">
             <caption className="visually-hidden">
-              Durée de chaque phase sur les {data.searches} dernières recherches
+              Duration of each phase over the last {data.searches} searches
             </caption>
             <thead>
               <tr>
@@ -91,7 +91,7 @@ export function SearchPhases({ onUnauthorized, bare }: SectionProps) {
                 <th scope="col">p50</th>
                 <th scope="col">p95</th>
                 <th scope="col">
-                  <span className="visually-hidden">Part du p95 le plus long</span>
+                  <span className="visually-hidden">Share of the longest p95</span>
                 </th>
               </tr>
             </thead>
@@ -109,7 +109,7 @@ export function SearchPhases({ onUnauthorized, bare }: SectionProps) {
             </tbody>
           </table>
           <p className="neck-legend">
-            Sur les {data.searches.toLocaleString("fr-FR")} dernières recherches.
+            Over the last {data.searches.toLocaleString("en-GB")} searches.
           </p>
         </>
       )}

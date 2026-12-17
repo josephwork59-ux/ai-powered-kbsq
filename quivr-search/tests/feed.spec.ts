@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 // The old ?view=veille address still opens the feed.
 async function openFeed(page: Page) {
   await page.goto("/?view=veille");
-  await expect(page.getByRole("heading", { name: "Fil", level: 1 })).toBeAttached();
+  await expect(page.getByRole("heading", { name: "Feed", level: 1 })).toBeAttached();
 }
 
 test("un texte ajouté à la main puis un article RSS arrivent en direct, filtrables et lisibles", async ({
@@ -31,7 +31,7 @@ test("un texte ajouté à la main puis un article RSS arrivent en direct, filtra
   await openFeed(page);
   // The badge reads "Reconnexion…" until the facade follows the change feed.
   try {
-    await expect(page.locator(".bar-live")).toHaveText("En direct");
+    await expect(page.locator(".bar-live")).toHaveText("Live");
   } catch (error) {
     await page.screenshot({
       path: info.outputPath("veille-not-live.png"),
@@ -44,23 +44,23 @@ test("un texte ajouté à la main puis un article RSS arrivent en direct, filtra
     throw error;
   }
   // Scoped to the list: the live region also announces new titles.
-  const list = page.getByRole("list", { name: "Derniers éléments" });
+  const list = page.getByRole("list", { name: "Latest items" });
   const items = list.locator(".row");
 
   // 1. A text added by hand appears at the top without reloading.
   await page
-    .getByRole("button", { name: "Ajouter du texte", exact: true })
+    .getByRole("button", { name: "Add text", exact: true })
     .first()
     .click();
-  const dialog = page.getByRole("dialog", { name: "Ajouter du texte" });
+  const dialog = page.getByRole("dialog", { name: "Add text" });
   await dialog
-    .getByLabel("Votre texte")
+    .getByLabel("Your text")
     .fill(`${handTitle}\nUn texte collé depuis la démo.`);
-  await dialog.getByRole("button", { name: "Ajouter à la démo" }).click();
-  await expect(dialog.getByText("Texte enregistré")).toBeVisible();
+  await dialog.getByRole("button", { name: "Add to the demo" }).click();
+  await expect(dialog.getByText("Text saved")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(items.first()).toContainText(handTitle);
-  await expect(items.first()).toContainText("Ajouté à la main");
+  await expect(items.first()).toContainText("Added manually");
 
   // 2. An RSS Connector Instance collects an item, which lands above it.
   const { corpus_id } = await (await page.request.get("/demo/session")).json();
@@ -91,7 +91,7 @@ test("un texte ajouté à la main puis un article RSS arrivent en direct, filtra
     // 3. A source picked in the Sources menu shows its articles only. The
     // menu rereads the sources as it opens, so one created behind the page's
     // back can be picked at once.
-    const filters = page.getByRole("group", { name: "Filtrer le fil" });
+    const filters = page.getByRole("group", { name: "Filter the feed" });
     await filters.getByRole("button", { name: /^Sources/ }).click();
     const sources = page.getByRole("dialog", { name: "Sources" });
     const rss = sources.getByRole("button", { name: new RegExp(`^${namespace}`) });
@@ -114,7 +114,7 @@ test("un texte ajouté à la main puis un article RSS arrivent en direct, filtra
     await expect(reader).toContainText(rssBody);
     await expect(reader).not.toContainText("<");
     await page.keyboard.press("Escape");
-    await filters.getByRole("button", { name: "Tout effacer" }).click();
+    await filters.getByRole("button", { name: "Clear all" }).click();
 
     await page.setViewportSize({ width: 375, height: 812 });
     expect(
@@ -143,7 +143,7 @@ test("le filtre Date compte et liste aujourd’hui depuis Quivr", async ({ page 
   const counted = page.waitForResponse((r) => new URL(r.url()).pathname === "/demo/feed/days");
   await openFeed(page);
   expect((await counted).status()).toBe(200);
-  const filters = page.getByRole("group", { name: "Filtrer le fil" });
+  const filters = page.getByRole("group", { name: "Filter the feed" });
   const dates = page.getByRole("dialog", { name: "Date" });
   const today = dates.getByRole("button", { name: /^Aujourd’hui/ });
   const todayCount = async () => Number(await today.locator(".menu-count").textContent());
@@ -152,13 +152,13 @@ test("le filtre Date compte et liste aujourd’hui depuis Quivr", async ({ page 
   const before = await todayCount();
   await page.keyboard.press("Escape");
   const title = `Note du jour ${run}`;
-  await page.getByRole("button", { name: "Ajouter du texte", exact: true }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Ajouter du texte" });
-  await dialog.getByLabel("Votre texte").fill(`${title}\nUn texte daté par Quivr.`);
-  await dialog.getByRole("button", { name: "Ajouter à la démo" }).click();
-  await expect(dialog.getByText("Texte enregistré")).toBeVisible();
+  await page.getByRole("button", { name: "Add text", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Add text" });
+  await dialog.getByLabel("Your text").fill(`${title}\nUn texte daté par Quivr.`);
+  await dialog.getByRole("button", { name: "Add to the demo" }).click();
+  await expect(dialog.getByText("Text saved")).toBeVisible();
   await page.keyboard.press("Escape");
-  const list = page.getByRole("list", { name: "Derniers éléments" });
+  const list = page.getByRole("list", { name: "Latest items" });
   await expect(list.getByText(title)).toBeVisible();
 
   await filters.getByRole("button", { name: /^Date/ }).click();
@@ -190,19 +190,19 @@ test("un fil vide explique comment ajouter une source ou un texte", async ({
   );
   await openFeed(page);
   await expect(
-    page.getByRole("heading", { name: "Rien n’est encore arrivé." }),
+    page.getByRole("heading", { name: "Nothing has arrived yet." }),
   ).toBeVisible();
   await expect(page.getByText(/un flux RSS, ou collez un texte/)).toBeVisible();
   await page.screenshot({
     path: info.outputPath("veille-empty.png"),
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Ajouter du texte" }).last().click();
+  await page.getByRole("button", { name: "Add text" }).last().click();
   await expect(
-    page.getByRole("dialog", { name: "Ajouter du texte" }),
+    page.getByRole("dialog", { name: "Add text" }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Ajouter une source" }).click();
+  await page.getByRole("button", { name: "Add a source" }).click();
   await expect(
     page.getByRole("heading", { name: "Sources", level: 1 }),
   ).toBeAttached();

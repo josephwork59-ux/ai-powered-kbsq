@@ -459,9 +459,9 @@ const unavailable = (status) =>
   status === 403
     ? failure(
         403,
-        "La clé du moteur de la démo n’a pas le droit observability:read. Sur Railway, activez QUIVR_DEMO_ADMIN=1 sur le service api.",
+        "The demo’s engine key does not have the observability:read permission. On Railway, set QUIVR_DEMO_ADMIN=1 on the api service.",
       )
-    : failure(503, "Le suivi est momentanément indisponible. Réessayez.");
+    : failure(503, "Monitoring is temporarily unavailable. Try again.");
 
 export function createAdmin({
   upstream,
@@ -576,12 +576,12 @@ export function createAdmin({
       else inFlight++;
       try {
         if (stop?.failed)
-          throw failure(503, "Le compte des documents est momentanément indisponible. Réessayez.");
+          throw failure(503, "The document count is temporarily unavailable. Try again.");
         const response = await upstream(path);
         if (response.status === 200) return response.data.count;
         throw response.status === 403
-          ? failure(403, "La clé du moteur de la démo ne peut pas lire les documents.")
-          : failure(503, "Le compte des documents est momentanément indisponible. Réessayez.");
+          ? failure(403, "The demo’s engine key cannot read documents.")
+          : failure(503, "The document count is temporarily unavailable. Try again.");
       } finally {
         // The slot passes to the longest-waiting count, if any, through an
         // index-head cursor rather than shifting the whole queue.
@@ -845,7 +845,7 @@ export function createAdmin({
       await start();
       if (req.socket.destroyed || res.destroyed) return;
       if (clients.size >= MAX_CLIENTS)
-        throw failure(503, "Trop de connexions au suivi. Réessayez.");
+        throw failure(503, "Too many monitoring connections. Try again.");
       res.writeHead(200, {
         "Content-Type": "text/event-stream; charset=utf-8",
         "Cache-Control": "no-store",
@@ -874,9 +874,9 @@ export function createAdmin({
     },
     // The engine's rollups for a section of the tab, read-only.
     async stats(kind, url) {
-      if (!STATS_KINDS.has(kind)) throw failure(404, "Page introuvable.");
+      if (!STATS_KINDS.has(kind)) throw failure(404, "Page not found.");
       const window = url.searchParams.get("window") || "1h";
-      if (!STATS_WINDOWS.has(window)) throw failure(422, "Période inconnue.");
+      if (!STATS_WINDOWS.has(window)) throw failure(422, "Unknown period.");
       const limit = Number(url.searchParams.get("limit"));
       const response = await rollup(
         kind,
@@ -905,7 +905,7 @@ export function createAdmin({
           timeZone: url.searchParams.get("tz") || "UTC",
         }).resolvedOptions().timeZone;
       } catch {
-        throw failure(422, "Fuseau horaire inconnu.");
+        throw failure(422, "Unknown time zone.");
       }
       const now = clock();
       for (const [key, entry] of counts)
@@ -917,7 +917,7 @@ export function createAdmin({
       for (const [key, entry] of firstDays)
         if (now - entry.at >= FIRST_DAY_MS) firstDays.delete(key);
       if (!zonesSeen.has(tz) && zonesSeen.size >= MAX_ZONES)
-        throw failure(503, "Trop de fuseaux horaires à la fois. Réessayez.");
+        throw failure(503, "Too many time zones at once. Try again.");
       zonesSeen.set(tz, now);
       const today = wall(now, tz).day;
       // Every Record, and every Record with a date: the difference has no
@@ -982,7 +982,7 @@ export function createAdmin({
         response.status !== 200 ||
         response.data.document?.corpus_id !== corpus
       )
-        throw failure(404, "Document introuvable.");
+        throw failure(404, "Document not found.");
       const { document } = response.data;
       return {
         ...response,

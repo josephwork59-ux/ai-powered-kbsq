@@ -159,11 +159,11 @@ export function speakerLabel(speaker: string): string {
   const cached = speakerLabels.get(key);
   if (cached !== undefined) return cached;
   const id = key.match(/^(?:speaker|spk)[_-]?(\d{1,4})$/i);
-  return rememberLabel(speakerLabels, key, id ? `Intervenant ${Number(id[1]) + 1}` : key);
+  return rememberLabel(speakerLabels, key, id ? `Speaker ${Number(id[1]) + 1}` : key);
 }
 
 /** "2 intervenants", for a recording's card. */
-export const speakerCountLabel = (count: number) => `${count} intervenant${count > 1 ? "s" : ""}`;
+export const speakerCountLabel = (count: number) => `${count} speaker${count === 1 ? "" : "s"}`;
 
 /** How many colours the speaker pills cycle through; a ninth speaker reuses the first, with its own label. */
 export const SPEAKER_TONES = 8;
@@ -190,21 +190,21 @@ export function spokenClock(ms: number): string {
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
   let words = "";
-  if (h) words = `${h} heure${h > 1 ? "s" : ""}`;
-  if (m) words += `${words ? " " : ""}${m} minute${m > 1 ? "s" : ""}`;
-  if (s) words += `${words ? " " : ""}${s} seconde${s > 1 ? "s" : ""}`;
-  return words || "0 seconde";
+  if (h) words = `${h} hour${h === 1 ? "" : "s"}`;
+  if (m) words += `${words ? " " : ""}${m} minute${m === 1 ? "" : "s"}`;
+  if (s) words += `${words ? " " : ""}${s} second${s === 1 ? "" : "s"}`;
+  return words || "0 seconds";
 }
 
 const languageNames = (() => {
   try {
-    return new Intl.DisplayNames(["fr"], { type: "language" });
+    return new Intl.DisplayNames(["en"], { type: "language" });
   } catch {
     return null;
   }
 })();
 
-/** "Français" for "fr"; a name the endpoint spelled out is kept, "auto" is no language. */
+/** "French" for "fr"; a name the endpoint spelled out is kept, "auto" is no language. */
 export function languageLabel(language?: string): string {
   const raw = (language || "").trim();
   const cached = languageLabels.get(raw);
@@ -236,7 +236,7 @@ export const formatLabel = (mediaType: string) =>
 
 /** The playback speeds the player offers. */
 export const SPEEDS = [0.75, 1, 1.25, 1.5, 2] as const;
-export const speedLabel = (speed: number) => `${String(speed).replace(".", ",")}×`;
+export const speedLabel = (speed: number) => `${speed}×`;
 
 // Upload --------------------------------------------------------------------
 
@@ -271,7 +271,7 @@ export const AUDIO_ACCEPT = [
   ...Object.keys(AUDIO_TYPES).map((ext) => `.${ext}`),
   ...new Set(Object.values(AUDIO_TYPES)),
 ].join(",");
-export const AUDIO_FORMATS_LABEL = "MP3, WAV, M4A, OGG, FLAC ou WebM";
+export const AUDIO_FORMATS_LABEL = "MP3, WAV, M4A, OGG, FLAC or WebM";
 
 /** The canonical media type of an audio file, from its declared type, else its extension; "" if refused. */
 export function inferAudioType(file: { name: string; type: string }): string {
@@ -283,9 +283,9 @@ export function inferAudioType(file: { name: string; type: string }): string {
 
 /** Why a file cannot be imported, or "" when it can. */
 export function audioFileProblem(file: { name: string; type: string; size: number }): string {
-  if (!inferAudioType(file)) return `Format non pris en charge. Choisissez un fichier ${AUDIO_FORMATS_LABEL}.`;
-  if (file.size === 0) return "Ce fichier est vide.";
-  if (file.size > MAX_AUDIO_BYTES) return "Ce fichier dépasse la taille maximale de 25 Mo.";
+  if (!inferAudioType(file)) return `Format not supported. Choose a file ${AUDIO_FORMATS_LABEL}.`;
+  if (file.size === 0) return "This file is empty.";
+  if (file.size > MAX_AUDIO_BYTES) return "This file is larger than the 25 MB limit.";
   return "";
 }
 
@@ -347,11 +347,11 @@ export function uploadAudio(
     };
     xhr.onerror = () => {
       settle();
-      reject(new AudioUploadError("Connexion interrompue. Réessayez dans un instant.", 503, true));
+      reject(new AudioUploadError("Connection interrupted. Try again in a moment.", 503, true));
     };
     xhr.ontimeout = () => {
       settle();
-      reject(new AudioUploadError("L’envoi a pris trop de temps. Réessayez.", 503, true));
+      reject(new AudioUploadError("Sending took too long. Try again.", 503, true));
     };
     xhr.onload = () => {
       settle();
@@ -365,7 +365,7 @@ export function uploadAudio(
         if (data.code === "demo_corpus_changed") location.reload();
         reject(
           new AudioUploadError(
-            typeof data.message === "string" && data.message ? data.message : "L’envoi du fichier audio a échoué.",
+            typeof data.message === "string" && data.message ? data.message : "Sending the audio file failed.",
             xhr.status,
             data.retryable === true,
           ),
@@ -373,7 +373,7 @@ export function uploadAudio(
         return;
       }
       if (!data.receipt || typeof data.receipt !== "object") {
-        reject(new AudioUploadError("Réponse du serveur incomplète.", 502, false));
+        reject(new AudioUploadError("Incomplete response from the server.", 502, false));
         return;
       }
       resolve(data as unknown as AudioUploadResult);

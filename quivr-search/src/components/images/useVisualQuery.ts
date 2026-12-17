@@ -82,9 +82,9 @@ export function useVisualQuery({
   const searchFile = useCallback(
     async (file: File | null | undefined) => {
       if (!file) return;
-      if (!inferImageType(file)) return setError("Format non pris en charge. Choisissez une image JPEG, PNG ou WebP.");
-      if (file.size === 0) return setError("Ce fichier est vide.");
-      if (file.size > MAX_IMAGE_BYTES) return setError("Cette image dépasse la taille maximale de 10 Mo.");
+      if (!inferImageType(file)) return setError("Format not supported. Choose a JPEG, PNG or WebP image.");
+      if (file.size === 0) return setError("This file is empty.");
+      if (file.size > MAX_IMAGE_BYTES) return setError("This image is larger than the 10 MB limit.");
       controllerRef.current?.abort();
       const controller = new AbortController();
       controllerRef.current = controller;
@@ -92,7 +92,7 @@ export function useVisualQuery({
       setError("");
       setUploading(true);
       start.current();
-      const label = file.name || "Image importée";
+      const label = file.name || "Image imported";
 
       // The preview is read in the browser while the image is being uploaded:
       // neither waits for the other, so the Base64 read never delays the send.
@@ -130,7 +130,7 @@ export function useVisualQuery({
             else {
               failed = true;
               setVisual(null);
-              setError(e instanceof Error ? e.message : "L’analyse de l’image a échoué. Réessayez.");
+              setError(e instanceof Error ? e.message : "The image analysis failed. Try again.");
             }
           }
           if (controllerRef.current === controller) setUploading(false);

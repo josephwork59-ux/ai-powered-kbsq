@@ -213,7 +213,7 @@ export function AddText({
         }
         if (Date.now() > deadline) {
           setError(
-            "Votre texte est enregistré. Le traitement continue ; vous pouvez vérifier son état à nouveau.",
+            "Your text is saved. Processing continues; you can check its status again.",
           );
           stop?.();
         }
@@ -222,7 +222,7 @@ export function AddText({
           setError(
             error instanceof Error
               ? error.message
-              : "Impossible de vérifier cet ajout.",
+              : "Could not check this addition.",
           );
           stop?.();
         }
@@ -251,7 +251,7 @@ export function AddText({
       setError(
         error instanceof Error
           ? error.message
-          : "L’envoi a échoué. Réessayez avec ce même texte.",
+          : "Sending failed. Try again with the same text.",
       );
     } finally {
       sendingRef.current = false;
@@ -259,12 +259,11 @@ export function AddText({
     }
   }
   return (
-    <Dialog title="Ajouter du texte" onClose={onClose}>
+    <Dialog title="Add text" onClose={onClose}>
       <div className="add-content">
         {storageUnavailable && (
           <p className="muted" role="status">
-            Votre navigateur ne conserve pas ce brouillon après un rechargement.
-            L’ajout reste possible.
+            Your browser will not keep this draft after a reload. You can still add it.
           </p>
         )}
         {!draft.receipt ? (
@@ -272,10 +271,9 @@ export function AddText({
             <div className="modal-icon">
               <FileText size={24} aria-hidden="true" />
             </div>
-            <h2>Vos textes, à portée de recherche.</h2>
+            <h2>Your texts, ready to search.</h2>
             <p className="muted">
-              Collez une note, un article ou quelques paragraphes. Retrouvez-les
-              ensuite avec vos propres mots.
+              Paste a note, an article or a few paragraphs. Then find them again in your own words.
             </p>
             <form
               onSubmit={(event) => {
@@ -284,7 +282,7 @@ export function AddText({
               }}
             >
               <label className="field-label" htmlFor="source-text">
-                Votre texte
+                Your text
               </label>
               <textarea
                 id="source-text"
@@ -295,18 +293,18 @@ export function AddText({
                 }}
                 disabled={sending}
                 autoFocus
-                placeholder="Collez votre texte ici…"
+                placeholder="Paste your text here…"
                 aria-describedby="text-help"
               />
               <div className="field-help" id="text-help">
-                <span>Texte brut · conservé à l’identique</span>
+                <span>Plain text · kept exactly as is</span>
                 <span className={bytes > 262144 ? "error-text" : ""}>
-                  {Math.ceil(bytes / 1024)} / 256 Ko
+                  {Math.ceil(bytes / 1024)} / 256 KB
                 </span>
               </div>
               {bytes > 262144 && (
                 <p className="error-text" role="alert">
-                  Ce texte est trop long. Gardez un maximum de 256 Ko.
+                  This text is too long. Keep it to 256 KB at most.
                 </p>
               )}
               {error && (
@@ -316,7 +314,7 @@ export function AddText({
               )}
               <div className="modal-actions">
                 <button className="button" type="button" onClick={onClose}>
-                  Fermer
+                  Close
                 </button>
                 <button
                   className="button primary"
@@ -324,7 +322,7 @@ export function AddText({
                   disabled={sending || !draft.text.trim() || bytes > 262144}
                 >
                   <Plus size={17} aria-hidden="true" />
-                  {sending ? "Envoi en cours…" : "Ajouter à la démo"}
+                  {sending ? "Sending…" : "Add to the demo"}
                 </button>
               </div>
             </form>
@@ -336,22 +334,22 @@ export function AddText({
             </div>
             <h2>
               {ready
-                ? "Votre texte est prêt."
+                ? "Your text is ready."
                 : blocked
-                  ? "Votre texte est conservé."
-                  : "Texte reçu."}
+                  ? "Your text is kept."
+                  : "Text received."}
             </h2>
             <p className="muted">
               {ready
-                ? "Il fait maintenant partie de votre espace de recherche."
+                ? "It is now part of your search space."
                 : blocked
-                  ? "Ce contenu ne peut pas être rendu disponible pour la recherche."
-                  : "Vous pouvez fermer cette fenêtre. Nous préparons votre texte pour la recherche."}
+                  ? "This content cannot be made available for search."
+                  : "You can close this window. We are preparing your text for search."}
             </p>
             <ol className="ingestion-steps" aria-live="polite">
               <li data-done="true">
                 <Check size={16} aria-hidden="true" />
-                <span>Texte enregistré</span>
+                <span>Text saved</span>
               </li>
               <li data-done={ready}>
                 <span className="step-indicator">
@@ -359,22 +357,20 @@ export function AddText({
                 </span>
                 <span>
                   {ready
-                    ? "Disponible pour la recherche"
+                    ? "Available for search"
                     : blocked
-                      ? "Traitement bloqué"
-                      : "Préparation de la recherche…"}
+                      ? "Processing blocked"
+                      : "Preparing search…"}
                 </span>
               </li>
               {ready && blocked && (
                 <li className="muted">
-                  La recherche par mots-clés reste disponible. La recherche par
-                  sens n’a pas pu être préparée.
+                  Keyword search is still available. Search by meaning could not be prepared.
                 </li>
               )}
               {semanticPending && (
                 <li className="muted">
-                  La recherche par mots-clés est prête. La recherche par sens se
-                  prépare encore.
+                  Keyword search is ready. Search by meaning is still being prepared.
                 </li>
               )}
             </ol>
@@ -388,7 +384,7 @@ export function AddText({
                     setPollAttempt((value) => value + 1);
                   }}
                 >
-                  Vérifier à nouveau
+                  Check again
                 </button>
               </div>
             )}
@@ -400,7 +396,7 @@ export function AddText({
                   setError("");
                 }}
               >
-                Ajouter un autre texte
+                Add another text
               </button>
               {draft.receipt.record_id && draft.receipt.version_id && (
                 <button
@@ -412,7 +408,7 @@ export function AddText({
                     )
                   }
                 >
-                  Lire le document <ArrowRight size={17} aria-hidden="true" />
+                  Read the document <ArrowRight size={17} aria-hidden="true" />
                 </button>
               )}
             </div>

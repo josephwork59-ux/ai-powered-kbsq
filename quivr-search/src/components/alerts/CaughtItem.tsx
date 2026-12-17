@@ -8,15 +8,15 @@ import {
 import { shortTime } from "../../lib/format";
 import { SourceLogo } from "../feed/SourceLogo";
 
-const FIELDS: Record<string, string> = { source: "source", author: "auteur" };
+const FIELDS: Record<string, string> = { source: "source", author: "author" };
 
 /** What a described alert's score means, in words. */
 const verdict = (value: number) =>
   value >= 0.85
-    ? { label: "Très pertinent", text: "Quivr a lu tout l’article : il est en plein dans votre sujet." }
+    ? { label: "Very relevant", text: "Quivr read the whole article: it is squarely about your topic." }
     : value >= 0.7
-      ? { label: "Pertinent", text: "Quivr a lu tout l’article : il parle bien de votre sujet." }
-      : { label: "Plutôt pertinent", text: "Quivr a lu tout l’article : il touche à votre sujet." };
+      ? { label: "Relevant", text: "Quivr read the whole article: it does cover your topic." }
+      : { label: "Somewhat relevant", text: "Quivr read the whole article: it touches on your topic." };
 
 /**
  * One article an alert caught, on one line like the feed: unread dot, the
@@ -46,7 +46,7 @@ export const CaughtItem = memo(function CaughtItem({
   onOpen: (record: string, version: string) => void;
 }) {
   const tip = useId();
-  const title = article.title || (article.available ? "Sans titre" : "Article retiré");
+  const title = article.title || (article.available ? "Untitled" : "Withdrawn article");
   const judged = article.score !== null ? verdict(article.score) : null;
   return (
     <li
@@ -59,7 +59,7 @@ export const CaughtItem = memo(function CaughtItem({
     >
       {unread && (
         <span className="caught-unread">
-          <span className="visually-hidden">Non lu</span>
+          <span className="visually-hidden">Unread</span>
         </span>
       )}
       <SourceLogo namespace={article.source} connectorId={connectorId} size="small" />
@@ -76,13 +76,13 @@ export const CaughtItem = memo(function CaughtItem({
         <div className="caught-meta">
           <span className="caught-source">{sourceLabel(article.source)}</span>
           {arrived && <span>{shortTime(arrived, now)}</span>}
-          {fresh && <span className="new-badge">Nouveau</span>}
+          {fresh && <span className="new-badge">New</span>}
           {article.score === null && (
-            <ul className="caught-why" aria-label="Mots trouvés">
+            <ul className="caught-why" aria-label="Words found">
               {article.terms.map((t) => (
                 <li key={t.term}>
                   <span className="keyword">{t.term}</span>
-                  {t.parts.length > 0 && <> dans {whereFound(t.parts)}</>}
+                  {t.parts.length > 0 && <> in {whereFound(t.parts)}</>}
                 </li>
               ))}
               {article.fields.map((f) => (
@@ -92,7 +92,7 @@ export const CaughtItem = memo(function CaughtItem({
                   </span>
                 </li>
               ))}
-              {article.terms.length === 0 && article.fields.length === 0 && <li>aucun des mots exclus</li>}
+              {article.terms.length === 0 && article.fields.length === 0 && <li>none of the excluded words</li>}
             </ul>
           )}
         </div>
@@ -107,7 +107,7 @@ export const CaughtItem = memo(function CaughtItem({
             <b>{judged.label}</b>
             {judged.text}
             {article.threshold !== null && (
-              <span className="score-tip-note">L’alerte retient tout ce qui dépasse {score(article.threshold)}.</span>
+              <span className="score-tip-note">The alert keeps everything above {score(article.threshold)}.</span>
             )}
           </span>
         </span>

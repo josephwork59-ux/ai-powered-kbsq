@@ -70,7 +70,7 @@ export function corporaPicker({ readable, demo }) {
     if (!asked.length) return [demo()];
     const allowed = new Set(await readable());
     if (asked.length > 16 || new Set(asked).size !== asked.length || asked.some((id) => !allowed.has(id)))
-      throw Object.assign(new Error("Corpus non autorisé."), { status: 403 });
+      throw Object.assign(new Error("Corpus not allowed."), { status: 403 });
     return asked;
   };
 }
@@ -144,7 +144,7 @@ export function createViews({ feedFor, indexFor, upstream }) {
     /** One SSE stream over the corpora: their items, removals and resets, live when all are. */
     async subscribe(req, res, corpora) {
       if (clients.size >= MAX_CLIENTS)
-        throw Object.assign(new Error("Trop de connexions au flux. Réessayez."), { status: 503 });
+        throw Object.assign(new Error("Too many feed connections. Try again."), { status: 503 });
       const feeds = corpora.map((id) => feedFor(id));
       const live = () => feeds.every((feed) => feed.live());
       // Followed from now on: what arrives during the first catalog scans

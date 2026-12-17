@@ -46,13 +46,13 @@ const UPLOAD_KINDS = {
     idempotency: "upload-image",
     deadlineMs: 12000,
     transferMs: 8000,
-    unsupported: "Format d’image non pris en charge (JPEG, PNG ou WebP attendu).",
-    tooLarge: "L’image dépasse la taille maximale de 10 Mo.",
-    empty: "Fichier image vide.",
-    mismatch: "Le contenu du fichier ne correspond pas au format d’image déclaré.",
-    slow: "La vérification de l’image a pris trop de temps. Réessayez.",
-    transferFailed: "Le transfert de l’image a échoué.",
-    rejected: "L’image a été refusée lors de la vérification.",
+    unsupported: "Image format not supported (JPEG, PNG or WebP expected).",
+    tooLarge: "The image is larger than the 10 MB limit.",
+    empty: "Empty image file.",
+    mismatch: "The file’s content does not match the declared image format.",
+    slow: "Checking the image took too long. Try again.",
+    transferFailed: "The image transfer failed.",
+    rejected: "The image was rejected during the check.",
   },
   audio: {
     extensions: {
@@ -71,13 +71,13 @@ const UPLOAD_KINDS = {
     idempotency: "upload-audio",
     deadlineMs: 60000,
     transferMs: 45000,
-    unsupported: "Format audio non pris en charge (MP3, WAV, M4A, OGG, FLAC ou WebM attendu).",
-    tooLarge: "Le fichier audio dépasse la taille maximale de 25 Mo.",
-    empty: "Fichier audio vide.",
-    mismatch: "Le contenu du fichier ne correspond pas au format audio déclaré.",
-    slow: "La vérification du fichier audio a pris trop de temps. Réessayez.",
-    transferFailed: "Le transfert du fichier audio a échoué.",
-    rejected: "Le fichier audio a été refusé lors de la vérification.",
+    unsupported: "Audio format not supported (MP3, WAV, M4A, OGG, FLAC or WebM expected).",
+    tooLarge: "The audio file is larger than the 25 MB limit.",
+    empty: "Empty audio file.",
+    mismatch: "The file’s content does not match the declared audio format.",
+    slow: "Checking the audio file took too long. Try again.",
+    transferFailed: "The audio file transfer failed.",
+    rejected: "The audio file was rejected during the check.",
   },
 };
 const UPLOAD_POLL_MAX = 25;
@@ -107,10 +107,10 @@ function sanitizeFilename(raw) {
 
 function uploadOptions(spec, params) {
   const mode = params.get("mode") || "ingest";
-  if (!spec.modes.has(mode)) throw failure(400, "Mode d’envoi invalide.");
+  if (!spec.modes.has(mode)) throw failure(400, "Invalid upload mode.");
   const key = params.get("idempotency_key");
   if (key && !/^[A-Za-z0-9:._-]{8,128}$/.test(key))
-    throw failure(400, "Clé d’idempotence invalide.");
+    throw failure(400, "Invalid idempotency key.");
   return { mode, key };
 }
 
@@ -156,7 +156,7 @@ function uploadTiming(spec) {
   };
 }
 
-const invalidSession = () => failure(502, "Réponse du moteur invalide.");
+const invalidSession = () => failure(502, "Invalid response from the engine.");
 const successful = (response) => response.status >= 200 && response.status < 300;
 
 function sessionData(response) {
@@ -212,7 +212,7 @@ async function transfer(session, media, spec, timing, signal) {
   }
   await response.body?.cancel();
   if (response.status === 429 || response.status === 503)
-    throw failure(503, "Le stockage est momentanément indisponible. Réessayez.");
+    throw failure(503, "Storage is temporarily unavailable. Try again.");
   if (!response.ok) throw failure(502, spec.transferFailed);
 }
 
@@ -270,7 +270,7 @@ export function createMediaUpload({ upstream, written, authorizeCorpus }) {
       const session = sessionData(response);
       if (session.state === "verified") break;
       if (session.state === "rejected") throw failure(422, session.error?.message || spec.rejected);
-      if (session.state === "expired") throw failure(503, "La session d’envoi a expiré. Réessayez.");
+      if (session.state === "expired") throw failure(503, "The upload session has expired. Try again.");
       const remaining = pollDeadline - Date.now();
       if (attempt >= UPLOAD_POLL_MAX || remaining <= 0) throw failure(503, spec.slow);
       const waitMs = Math.min(50 * 1.5 ** attempt, 500, remaining);

@@ -156,7 +156,7 @@ export function ConnectorsView({
     for (const c of list) {
       const before = states.current.get(c.connector_id);
       if (before && before !== c.health.state)
-        changes.push(`${nameOf(c)} : ${healthLabel(c.health.state)}`);
+        changes.push(`${nameOf(c)}: ${healthLabel(c.health.state)}`);
       states.current.set(c.connector_id, c.health.state);
     }
     if (changes.length) setAnnouncement(changes.join(". "));
@@ -323,7 +323,7 @@ export function ConnectorsView({
     (c: Connector) =>
       guarded(async () => {
         upsert(await disableConnector(c.connector_id, `pause:${c.connector_id}`));
-        notify(`« ${nameOf(c)} » en pause : plus de nouveaux articles jusqu’à la reprise.`);
+        notify(`“${nameOf(c)}” paused: no new articles until you resume it.`);
         onChanged();
       }),
     [guarded, upsert, notify, onChanged],
@@ -340,7 +340,7 @@ export function ConnectorsView({
         const controller = new AbortController();
         retryController.current = controller;
         const { run_at } = await requestRun(id, `retry:${id}:${Date.now()}`);
-        notify(`Nouvelle vérification de « ${nameOf(c)} » demandée.`);
+        notify(`Another check of “${nameOf(c)}” was requested.`);
         const deadline = Math.max(Date.parse(run_at), Date.now()) + 60_000;
         try {
           while (Date.now() < deadline) {
@@ -350,8 +350,8 @@ export function ConnectorsView({
             upsert(fresh);
             notify(
               displayState(fresh) === "active"
-                ? `« ${nameOf(c)} » répond de nouveau.`
-                : `« ${nameOf(c)} » ne répond toujours pas.`,
+                ? `“${nameOf(c)}” is responding again.`
+                : `“${nameOf(c)}” is still not responding.`,
             );
             return;
           }
@@ -378,7 +378,7 @@ export function ConnectorsView({
           schedule: c.schedule,
         });
         upsert({ ...next, display_name: next.display_name ?? c.display_name });
-        notify(`La collecte de « ${nameOf(c)} » reprend.`);
+        notify(`Collection for “${nameOf(c)}” has resumed.`);
         onChanged();
       }),
     [guarded, corpus, upsert, notify, onChanged],
@@ -388,7 +388,7 @@ export function ConnectorsView({
       guarded(async () => {
         const { removed } = await removeSource(c.connector_id);
         drop([...removed, c.connector_id]);
-        notify(`« ${nameOf(c)} » retirée. Les articles déjà reçus restent dans le fil.`);
+        notify(`“${nameOf(c)}” removed. Articles already received stay in the feed.`);
         onChanged();
         setRemovals((n) => n + 1);
       }),
@@ -405,8 +405,8 @@ export function ConnectorsView({
         );
         notify(
           display_name
-            ? `« ${nameOf(c)} » s’appelle maintenant « ${display_name} ».`
-            : `« ${nameOf(c)} » reprend son nom d’origine, « ${c.source_namespace} ».`,
+            ? `“${nameOf(c)}” is now called “${display_name}”.`
+            : `“${nameOf(c)}” is using its original name again, “${c.source_namespace}”.`,
         );
         onChanged();
       }),
@@ -474,29 +474,27 @@ export function ConnectorsView({
       {status !== "ready" && (
         <section className="panel panel-pad">
           {status === "loading" && (
-            <LoadingState label="Chargement des sources…" />
+            <LoadingState label="Loading sources…" />
           )}
           {status === "unavailable" && (
             <Notice
               tone="info"
-              title="Les connecteurs ne sont pas activés sur ce déploiement."
+              title="Connectors are not enabled on this deployment."
             >
-              L’administrateur peut les activer côté serveur. Le fil, la
-              recherche et l’ajout de textes restent disponibles. Vous pouvez
-              aussi{" "}
+              The administrator can enable them on the server. The feed, search and adding texts remain available. You can also{" "}
               <button
                 type="button"
                 className="link-button"
                 onClick={() => setUploadingImage(true)}
               >
-                importer une image
+                import an image
               </button>
               .
             </Notice>
           )}
           {status === "error" && (
             <Notice
-              title="Les sources n’ont pas pu être chargées."
+              title="The sources could not be loaded."
               onRetry={() => setAttempt((n) => n + 1)}
             >
               {error}
@@ -508,18 +506,18 @@ export function ConnectorsView({
         <section className="sources-page" aria-labelledby="sources-title" ref={sourcesPage}>
           {/* The counts and "Ajouter une source" sit in the top bar. */}
           <h2 id="sources-title" className="visually-hidden">
-            Vos sources
+            Your sources
           </h2>
           <InBar to={bar.meta}>
             {sources.length > 0 && (
               <span className="head-count">
                 {sources.length}
-                <span className="visually-hidden"> source{sources.length > 1 ? "s" : ""}</span>
+                <span className="visually-hidden"> source{sources.length === 1 ? "" : "s"}</span>
               </span>
             )}
             {toCheck > 0 && (
               <span className="list-count" data-tone="warn">
-                {toCheck} à vérifier
+                {toCheck} to check
               </span>
             )}
           </InBar>
@@ -527,29 +525,29 @@ export function ConnectorsView({
             {catalog.items.length > 0 ? (
               <button type="button" className="button alerts-new" ref={addButton} onClick={openAdd}>
                 <PlusIcon size={16} />
-                <span className="bar-action-label">Ajouter une source</span>
+                <span className="bar-action-label">Add a source</span>
               </button>
             ) : (
               <button type="button" className="button alerts-new" onClick={() => setUploadingImage(true)}>
                 <PlusIcon size={16} />
-                <span className="bar-action-label">Importer une image</span>
+                <span className="bar-action-label">Import an image</span>
               </button>
             )}
           </InBar>
           {error && (
-            <Notice title="Les sources n’ont pas pu être relues." onRetry={() => setAttempt((n) => n + 1)}>
-              {error} Les sources affichées sont celles de la dernière lecture.
+            <Notice title="The sources could not be refreshed." onRetry={() => setAttempt((n) => n + 1)}>
+              {error} The sources shown are from the last successful read.
             </Notice>
           )}
           {sources.length === 0 && !catalog.items.length ? (
             <p className="list-empty">
-              Aucun type de source n’est disponible sur ce déploiement. Vous pouvez tout de même{" "}
+              No source type is available on this deployment. You can still{" "}
               <button
                 type="button"
                 className="link-button"
                 onClick={() => setUploadingImage(true)}
               >
-                importer une image
+                import an image
               </button>
               .
             </p>
@@ -573,13 +571,13 @@ export function ConnectorsView({
                     <span className="add-plus" aria-hidden="true">
                       <PlusIcon size={22} />
                     </span>
-                    <span className="add-label">Ajouter une source</span>
+                    <span className="add-label">Add a source</span>
                     <span className="add-hint">
                       {catalog.items.some((k) => k.kind === "rss")
-                        ? "Un site, un journal ou un flux RSS"
+                        ? "A site, a newspaper or an RSS feed"
                         : catalog.items.length
-                          ? "Un texte ou un connecteur d’un autre type"
-                          : "Un texte ajouté à la main"}
+                          ? "A text or a connector of another type"
+                          : "A text added manually"}
                     </span>
                   </button>
                 </div>
@@ -592,15 +590,15 @@ export function ConnectorsView({
         <Suspense
           fallback={
             <Dialog
-              title="Ajouter une source"
-              closeLabel="Fermer l’ajout de source"
+              title="Add a source"
+              closeLabel="Close adding a source"
               onClose={() => setAdding(false)}
             >
-              <LoadingState label="Chargement de l’ajout de source…" rows={2} />
+              <LoadingState label="Loading the add-source form…" rows={2} />
             </Dialog>
           }
         >
-          <Dialog title="Ajouter une source" closeLabel="Fermer l’ajout de source" onClose={() => setAdding(false)}>
+          <Dialog title="Add a source" closeLabel="Close adding a source" onClose={() => setAdding(false)}>
             <div className="add-modal">
               {catalog.items.some((k) => k.kind === "rss") ? (
                 <AddSource
@@ -618,11 +616,11 @@ export function ConnectorsView({
                   }}
                 />
               ) : (
-                <p className="form-note">Les fils d’actualités ne sont pas disponibles sur ce déploiement.</p>
+                <p className="form-note">News feeds are not available on this deployment.</p>
               )}
               <div className="form-aside">
                 <p>
-                  Vous pouvez aussi{" "}
+                  You can also{" "}
                   <button
                     type="button"
                     className="link-button"
@@ -631,9 +629,9 @@ export function ConnectorsView({
                       onAdd();
                     }}
                   >
-                    ajouter un texte à la main
+                    add a text manually
                   </button>
-                  {" "}ou{" "}
+                  {" "}or{" "}
                   <button
                     type="button"
                     className="link-button"
@@ -642,9 +640,9 @@ export function ConnectorsView({
                       setUploadingImage(true);
                     }}
                   >
-                    importer une image
+                    import an image
                   </button>
-                  , par exemple une note, un communiqué ou une photo : il apparaîtra dans le fil sous « Ajouté à la main ».
+                  , for example a note, a press release or a photo: it will appear in the feed under “Added manually”.
                 </p>
                 {catalog.items.length > 0 && (
                   <p>
@@ -656,14 +654,13 @@ export function ConnectorsView({
                         setCreating(true);
                       }}
                     >
-                      Ajouter un connecteur d’un autre type
+                      Add a connector of another type
                     </button>
                   </p>
                 )}
                 {catalog.credential_deposits === "unavailable" && (
                   <p className="inline-note">
-                    <Key size={16} aria-hidden="true" /> Le dépôt d’identifiants est désactivé sur ce déploiement :
-                    seules les sources sans identifiant peuvent être ajoutées.
+                    <Key size={16} aria-hidden="true" /> Adding credentials is disabled on this deployment: only sources that need no credential can be added.
                   </p>
                 )}
               </div>
@@ -675,11 +672,11 @@ export function ConnectorsView({
         <Suspense
           fallback={
             <Dialog
-              title="Ajouter un connecteur"
-              closeLabel="Fermer l’ajout de connecteur"
+              title="Add a connector"
+              closeLabel="Close adding a connector"
               onClose={() => setCreating(false)}
             >
-              <LoadingState label="Chargement de l’ajout de connecteur…" rows={3} />
+              <LoadingState label="Loading the add-connector form…" rows={3} />
             </Dialog>
           }
         >
@@ -700,7 +697,7 @@ export function ConnectorsView({
         <Suspense
           fallback={
             <div className="toast-region" role="status">
-              <p className="toast">Chargement…</p>
+              <p className="toast">Loading…</p>
             </div>
           }
         >
@@ -724,13 +721,13 @@ export function ConnectorsView({
         <Suspense
           fallback={
             <Dialog
-              title="Réglages"
-              label={`Réglages de ${nameOf(current)}`}
-              closeLabel="Fermer les réglages"
+              title="Settings"
+              label={`Settings for ${nameOf(current)}`}
+              closeLabel="Close settings"
               onClose={() => setSelected(null)}
               wide
             >
-              <LoadingState label="Chargement des réglages…" rows={3} />
+              <LoadingState label="Loading settings…" rows={3} />
             </Dialog>
           }
         >

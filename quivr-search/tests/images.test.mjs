@@ -657,7 +657,7 @@ test("POST /demo/images/search Image->Image keeps source_type predicate first, o
   });
   await assert.rejects(
     legacyCore.search({ query_blob_id: "blob_seed" }),
-    (err) => err.status === 422 && /espace vectoriel image/i.test(err.message),
+    (err) => err.status === 422 && /image vector space/i.test(err.message),
   );
   assert.equal(calls, 1);
 
@@ -674,7 +674,7 @@ test("POST /demo/images/search Image->Image keeps source_type predicate first, o
   });
   await assert.rejects(
     inactive.search({ query_blob_id: "blob_seed" }),
-    (err) => err.status === 503 && /espace vectoriel image/i.test(err.message),
+    (err) => err.status === 503 && /image vector space/i.test(err.message),
   );
 });
 

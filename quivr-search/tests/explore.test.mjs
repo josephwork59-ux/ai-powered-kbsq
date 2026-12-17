@@ -76,7 +76,7 @@ test("Explorer search preserves degradation and explains unsupported_search", as
     });
     if (response.status === 422) {
       await assert.rejects(explorer.page(new URLSearchParams({ q: "harbour" })), (error) =>
-        error.code === "unsupported_search" && error.message === "La recherche par sens est indisponible. Réessayez par mots-clés.");
+        error.code === "unsupported_search" && error.message === "Search by meaning is unavailable. Try again with keywords.");
     } else {
       const page = await explorer.page(new URLSearchParams({ q: "harbour" }));
       assert.deepEqual(page.retrieval_profile, response.data.retrieval_profile);
@@ -3748,7 +3748,7 @@ test("Explorer stream() runs progressive fast+deep concurrently, reuses fast hyd
     profiles: async () => ({ status: 200, data: { items: currentProfiles } }),
     picked: async (params) => {
       const c = params.get("corpora");
-      if (c === "forbidden") throw Object.assign(new Error("Corpus non autorisé."), { status: 403 });
+      if (c === "forbidden") throw Object.assign(new Error("Corpus not allowed."), { status: 403 });
       return ["c1"];
     },
     readable: async () => ["c1"],

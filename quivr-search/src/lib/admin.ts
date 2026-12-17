@@ -27,11 +27,11 @@ export type StepKey = "received" | "cut" | "searchable" | "vectors" | "alerts";
 
 /** The steps in pipeline order, as column heads and in sentences. */
 export const STEPS: { key: StepKey; label: string; long: string }[] = [
-  { key: "received", label: "Reçu", long: "reçu et lu" },
-  { key: "cut", label: "Découpé", long: "découpé" },
-  { key: "searchable", label: "Trouvable", long: "trouvable" },
-  { key: "vectors", label: "Vecteurs", long: "vecteurs attachés" },
-  { key: "alerts", label: "Alertes", long: "alertes décidées" },
+  { key: "received", label: "Received", long: "received and read" },
+  { key: "cut", label: "Split", long: "split" },
+  { key: "searchable", label: "Searchable", long: "searchable" },
+  { key: "vectors", label: "Vectors", long: "vectors attached" },
+  { key: "alerts", label: "Alerts", long: "alerts decided" },
 ];
 
 export interface Steps {
@@ -123,7 +123,7 @@ export const fetchTimeline = (version: string, signal?: AbortSignal) =>
 
 /** A Source Namespace as the tab shows it. */
 export const sourceName = (namespace: string) =>
-  namespace === HAND_NAMESPACE ? "À la main" : displayName(namespace);
+  namespace === HAND_NAMESPACE ? "By hand" : displayName(namespace);
 
 /**
  * The title Part, else the Fil's title for the Record (a pasted text's first
@@ -142,17 +142,17 @@ export const titleOf = (
   doc.title ||
   titles.get(doc.record_id) ||
   (doc.source_namespace === HAND_NAMESPACE
-    ? "Texte ajouté à la main"
+    ? "Text added manually"
     : doc.record_key);
 
-const decimal = (value: number) => value.toFixed(1).replace(".", ",");
+const decimal = (value: number) => value.toFixed(1);
 
-/** Precise: "12 ms", "1,84 s", "42,1 s", "3 min 05 s", "2 h 10 min" */
+/** Precise: "12 ms", "1.84 s", "42.1 s", "3 min 05 s", "2 h 10 min" */
 export const duration = (ms: number) => precise(ms);
 function precise(ms: number) {
   if (ms < 1000) return `${Math.round(ms)}\u00a0ms`;
   const s = ms / 1000;
-  if (s < 10) return `${s.toFixed(2).replace(".", ",")}\u00a0s`;
+  if (s < 10) return `${s.toFixed(2)}\u00a0s`;
   if (s < 60) return `${decimal(s)}\u00a0s`;
   const m = Math.floor(s / 60);
   if (m < 60)
@@ -304,7 +304,7 @@ export function useAdminStream(onUnauthorized: () => void) {
             clearTimeout(retry);
           }
           setError(
-            e instanceof Error ? e.message : "Le suivi est indisponible.",
+            e instanceof Error ? e.message : "Monitoring is unavailable.",
           );
           setStatus(
             e instanceof APIError && e.status === 403 ? "unavailable" : "error",
@@ -320,7 +320,7 @@ export function useAdminStream(onUnauthorized: () => void) {
       setAnnouncement("");
       requestAnimationFrame(() =>
         setAnnouncement(
-          `${n} nouveau${n > 1 ? "x" : ""} document${n > 1 ? "s" : ""} dans le flux.`,
+          `${n} new document${n === 1 ? "" : "s"} in the flow.`,
         ),
       );
     };
@@ -429,32 +429,32 @@ export const slower = (stats: AdminStats) =>
 export function verdict(stats: AdminStats): { tone: Health; text: string } {
   const p95 = stats.searchable_p95_ms;
   const usual = stats.searchable_day_p95_ms;
-  const docs = (n: number) => `${n} document${n > 1 ? "s" : ""}`;
+  const docs = (n: number) => `${n} document${n === 1 ? "" : "s"}`;
   if (stats.errors)
     return {
       tone: "bad",
-      text: `${docs(stats.errors)} en erreur dans la dernière heure : ${stats.errors > 1 ? "ils ne sont pas trouvables" : "il n’est pas trouvable"}.`,
+      text: `${docs(stats.errors)} failed in the last hour: ${stats.errors > 1 ? "they are not searchable" : "it is not searchable"}.`,
     };
   if (stats.stuck)
     return {
       tone: "warn",
-      text: `${docs(stats.stuck)} ${stats.stuck > 1 ? "attendent" : "attend"} plus longtemps que d’habitude à une étape.`,
+      text: `${docs(stats.stuck)} ${stats.stuck > 1 ? "have" : "has"} been waiting longer than usual at one step.`,
     };
   if (slower(stats))
     return {
       tone: "warn",
-      text: `Plus lent que d’habitude : trouvable en ${short(p95!)} (p95 sur 1\u00a0h), contre ${short(usual!)} sur 24\u00a0h.`,
+      text: `Slower than usual: searchable in ${short(p95!)} (p95 over 1 h), versus ${short(usual!)} over 24 h.`,
     };
   if (!stats.per_minute && !stats.waiting && p95 === null)
     return {
       tone: "quiet",
-      text: "Calme : aucun document reçu depuis une heure.",
+      text: "Quiet: no documents received for an hour.",
     };
   return {
     tone: "ok",
     text:
       p95 === null
-        ? "Tout va bien : les documents avancent normalement."
-        : `Tout va bien : les documents deviennent trouvables en ${short(p95)} (p95 sur 1\u00a0h).`,
+        ? "All good: documents are moving along normally."
+        : `All good: documents become searchable in ${short(p95)} (p95 over 1 h).`,
   };
 }

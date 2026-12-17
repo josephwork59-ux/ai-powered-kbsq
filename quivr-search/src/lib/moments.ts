@@ -7,12 +7,12 @@ export interface Moment<T> {
   rows: T[];
 }
 
-const weekday = new Intl.DateTimeFormat("fr-FR", {
+const weekday = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
   day: "numeric",
   month: "short",
 });
-const weekdayYear = new Intl.DateTimeFormat("fr-FR", {
+const weekdayYear = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
   day: "numeric",
   month: "short",
@@ -70,8 +70,8 @@ export function dayLabel(day: string, now: number) {
   const at = new Date(startOf(day));
   const start = at.getTime();
   const days = Math.round((dayStart(now) - start) / 86400000);
-  if (days === 0) return "Aujourd’hui";
-  if (days === 1) return "Hier";
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
   const format = at.getFullYear() === new Date(now).getFullYear() ? weekday : weekdayYear;
   const label = format.format(at);
   return label[0].toUpperCase() + label.slice(1);
@@ -80,14 +80,14 @@ export function dayLabel(day: string, now: number) {
 /** Where a time falls on the timeline, seen from `now`. */
 function momentAt(value: string | undefined, now: number, at?: Date, nowStart?: number) {
   const time = value ? Date.parse(value) : NaN;
-  if (Number.isNaN(time)) return { key: "older", label: "Plus ancien" };
-  if (now - time < 3600000) return { key: "hour", label: "Dernière heure" };
+  if (Number.isNaN(time)) return { key: "older", label: "Older" };
+  if (now - time < 3600000) return { key: "hour", label: "Last hour" };
   const start = at ? (at.setTime(time), at.setHours(0, 0, 0, 0)) : dayStart(time);
   const days = Math.round(((nowStart ?? dayStart(now)) - start) / 86400000);
-  if (days <= 0) return { key: "today", label: "Aujourd’hui" };
-  if (days === 1) return { key: "yesterday", label: "Hier" };
-  if (days < 7) return { key: "week", label: "7 derniers jours" };
-  return { key: "older", label: "Plus ancien" };
+  if (days <= 0) return { key: "today", label: "Today" };
+  if (days === 1) return { key: "yesterday", label: "Yesterday" };
+  if (days < 7) return { key: "week", label: "Last 7 days" };
+  return { key: "older", label: "Older" };
 }
 
 /** Where a time falls on the timeline, seen from `now`. */
@@ -133,13 +133,13 @@ export function daily(times: (string | undefined)[], now: number, count = 7) {
   return days;
 }
 
-const short = new Intl.DateTimeFormat("fr-FR", { weekday: "short" });
+const short = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 
 /** "auj.", "hier", then "lun.", "mar."… */
 export function shortDay(day: string, now: number) {
   const label = dayLabel(day, now);
-  if (label === "Aujourd’hui") return "auj.";
-  if (label === "Hier") return "hier";
+  if (label === "Today") return "today";
+  if (label === "Yesterday") return "yest.";
   return short.format(new Date(startOf(day)));
 }
 

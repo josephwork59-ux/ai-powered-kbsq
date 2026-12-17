@@ -134,7 +134,7 @@ export function useDayItems(day: string, scope: string, onUnauthorized: () => vo
         if (current.current !== run) return;
         if (e instanceof APIError && e.status === 401) return unauthorized.current();
         setError({
-          message: e instanceof Error ? e.message : "Ce jour ne s’affiche pas.",
+          message: e instanceof Error ? e.message : "This day cannot be shown.",
           // The day changed under its page cursor: only a fresh start reads it.
           stale: e instanceof APIError && e.status === 409,
         });

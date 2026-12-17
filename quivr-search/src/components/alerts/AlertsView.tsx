@@ -58,13 +58,13 @@ import { EmptyState, InBar, LoadingState, Notice, type Bar } from "../ui";
 
 type Status = "loading" | "ready" | "unavailable" | "error";
 
-const dayMonth = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
-const decimal = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+const dayMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const decimal = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
 
 /** A stable empty list, so memoized rows keep their props across renders. */
 const NO_DATED: Dated[] = [];
 
-const KINDS: Record<string, string> = { keywords: "Mots précis", described: "Sujet décrit" };
+const KINDS: Record<string, string> = { keywords: "Specific words", described: "Described topic" };
 
 /**
  * The sources an alert watches: some, null for every source, or undefined
@@ -91,9 +91,9 @@ function SourceLogos({
   logoOf: Map<string, string>;
 }) {
   const only = watched(alert);
-  if (only === undefined) return <span className="muted">Selon la requête</span>;
+  if (only === undefined) return <span className="muted">Based on the query</span>;
   const list = only || every;
-  const label = only ? only.map(sourceName).join(", ") : "Toutes les sources";
+  const label = only ? only.map(sourceName).join(", ") : "All sources";
   const shown = list.length > 4 ? list.slice(0, 3) : list;
   return (
     <span className="source-logos" role="img" aria-label={label} title={label}>
@@ -305,7 +305,7 @@ export function AlertsView({
     setAlerts((list) => list.filter((a) => a.alert_id !== alert.alert_id));
     if (editing?.alert_id === alert.alert_id) closeForm();
     if (selected === alert.alert_id) onSelect(null);
-    notify(`Alerte « ${alert.name} » supprimée.`);
+    notify(`Alert “${alert.name}” deleted.`);
     onChanged();
     setRemovals((n) => n + 1);
   };
@@ -440,17 +440,16 @@ export function AlertsView({
   if (status !== "ready")
     return (
       <main className="board board-single alerts-board">
-        <h1 className="visually-hidden">Alertes</h1>
+        <h1 className="visually-hidden">Alerts</h1>
         <section className="panel panel-pad">
-          {status === "loading" && <LoadingState label="Chargement des alertes…" />}
+          {status === "loading" && <LoadingState label="Loading alerts…" />}
           {status === "unavailable" && (
-            <Notice tone="info" title="Les alertes ne sont pas activées sur ce déploiement.">
-              L’administrateur peut les activer côté serveur. Le fil, la recherche, les sources et l’ajout
-              de textes restent disponibles.
+            <Notice tone="info" title="Alerts are not enabled on this deployment.">
+              The administrator can enable them on the server. The feed, search, sources and adding texts remain available.
             </Notice>
           )}
           {status === "error" && (
-            <Notice title="Les alertes n’ont pas pu être chargées." onRetry={() => setAttempt((n) => n + 1)}>
+            <Notice title="The alerts could not be loaded." onRetry={() => setAttempt((n) => n + 1)}>
               {error}
             </Notice>
           )}
@@ -462,29 +461,29 @@ export function AlertsView({
   const unreadCaught = (caught.get(currentID || "") || []).filter(isUnread);
   return (
     <main className="board board-single alerts-board">
-      <h1 className="visually-hidden">Alertes</h1>
+      <h1 className="visually-hidden">Alerts</h1>
       <section className="alerts-page" aria-labelledby="alerts-list-title">
         {/* The count and "Nouvelle alerte" sit in the top bar. */}
         <h2 id="alerts-list-title" className="visually-hidden">
-          Vos alertes
+          Your alerts
         </h2>
         <InBar to={bar.meta}>
           {alerts.length > 0 && (
             <span className="head-count">
               {alerts.length}
-              <span className="visually-hidden"> alerte{alerts.length > 1 ? "s" : ""}</span>
+              <span className="visually-hidden"> alert{alerts.length === 1 ? "" : "s"}</span>
             </span>
           )}
         </InBar>
         <InBar to={bar.actions}>
           <button type="button" className="button alerts-new" ref={newAlert} onClick={() => compose(null)}>
             <PlusIcon size={16} />
-            <span className="bar-action-label">Nouvelle alerte</span>
+            <span className="bar-action-label">New alert</span>
           </button>
         </InBar>
         {error && (
-          <Notice title="Les alertes n’ont pas pu être relues." onRetry={() => setAttempt((n) => n + 1)}>
-            {error} Les alertes affichées sont celles de la dernière lecture.
+          <Notice title="The alerts could not be refreshed." onRetry={() => setAttempt((n) => n + 1)}>
+            {error} The alerts shown are from the last successful read.
           </Notice>
         )}
         {alerts.length === 0 || !current || !stats ? (
@@ -492,37 +491,36 @@ export function AlertsView({
             <span className="kind-tile" aria-hidden="true">
               <AlertsIcon size={20} />
             </span>
-            <h3>Aucune alerte pour l’instant</h3>
+            <h3>No alerts yet</h3>
             <p>
-              Une alerte lit chaque nouvel article et vous prévient dès qu’il parle de votre sujet, en mots
-              précis ou décrit en une phrase.
+              An alert reads each new article and notifies you when it mentions your topic, in specific words or described in a sentence.
             </p>
             <button type="button" className="button alerts-new" onClick={() => compose(null)}>
               <PlusIcon size={16} />
-              Créer la première
+              Create the first one
             </button>
           </div>
         ) : (
           <>
             <div className="alerts-table-wrap">
-              <table className="alerts-table" aria-label="Alertes" ref={alertTable} tabIndex={-1}>
+              <table className="alerts-table" aria-label="Alerts" ref={alertTable} tabIndex={-1}>
                 <thead>
                   <tr>
-                    <th scope="col">Alerte</th>
+                    <th scope="col">Alert</th>
                     <th scope="col" data-col="sources">
                       Sources
                     </th>
                     <th scope="col" data-col="week">
-                      7 jours
+                      7 days
                     </th>
-                    <th scope="col">Repérés</th>
+                    <th scope="col">Caught</th>
                     <th scope="col" data-col="last">
-                      Dernier
+                      Latest
                     </th>
                     <th scope="col" data-col="created">
-                      Créée le
+                      Created on
                     </th>
-                    <th scope="col">État</th>
+                    <th scope="col">Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -562,13 +560,13 @@ export function AlertsView({
               <section className="alert-caught panel" aria-labelledby="alert-caught-title">
                 <div className="caught-head">
                   <h3 id="alert-caught-title" tabIndex={-1}>
-                    Derniers articles repérés
+                    Latest articles caught
                   </h3>
                   {unreadCaught.length > 0 && (
                     <button
                       type="button"
                       className="mark-read"
-                      title="Marquer comme lus les articles de cette alerte"
+                      title="Mark this alert’s articles as read"
                       onClick={() => {
                         onMarkAllRead(unreadCaught);
                         // The button goes once all is read: the focus moves to the list's title.
@@ -576,13 +574,13 @@ export function AlertsView({
                       }}
                     >
                       <ChecksIcon />
-                      Tout marquer comme lu
+                      Mark all as read
                     </button>
                   )}
                   {shownDetail && shownDetail.matches.length > 0 && (
                     <span className="caught-count">
                       {shownDetail.matches.length < shownDetail.match_count
-                        ? `${shownDetail.matches.length} sur ${shownDetail.match_count}${shownDetail.capped ? "+" : ""}`
+                        ? `${shownDetail.matches.length} of ${shownDetail.match_count}${shownDetail.capped ? "+" : ""}`
                         : shownDetail.match_count}
                     </span>
                   )}
@@ -590,26 +588,26 @@ export function AlertsView({
                 {!shownDetail ? (
                   detailError ? (
                     <Notice
-                      title="Les articles de l’alerte n’ont pas pu être chargés."
+                      title="The alert’s articles could not be loaded."
                       onRetry={() => void reloadDetail(current.alert_id)}
                     >
                       {detailError}
                     </Notice>
                   ) : (
-                    <LoadingState label="Chargement des articles…" />
+                    <LoadingState label="Loading articles…" />
                   )
                 ) : shownDetail.matches.length === 0 ? (
-                  <EmptyState className="caught-empty" icon={<AlertsIcon size={22} />} title="Rien pour l’instant.">
+                  <EmptyState className="caught-empty" icon={<AlertsIcon size={22} />} title="Nothing yet.">
                     {current.enabled
-                      ? `Les articles qui arrivent à partir de maintenant et correspondent ${
+                      ? `Articles that arrive from now on and match ${
                           current.kind === "described"
-                            ? "à la description s’afficheront ici. L’examen d’un article peut prendre une minute."
-                            : "à l’alerte s’afficheront ici, en direct."
+                            ? "the description will appear here. Reviewing an article can take a minute."
+                            : "the alert will appear here, live."
                         }`
-                      : "L’alerte est en pause : les nouveaux articles ne sont pas examinés."}
+                      : "The alert is paused: new articles are not reviewed."}
                   </EmptyState>
                 ) : (
-                  <ul className="caught-list" aria-label="Articles trouvés">
+                  <ul className="caught-list" aria-label="Articles found">
                     {shownDetail.matches.map((article) => {
                       const item = datedById.get(article.record_id) || byRecord.get(article.record_id);
                       return (
@@ -651,8 +649,8 @@ export function AlertsView({
               else if (currentID === alert.alert_id) void reloadDetail(alert.alert_id);
               notify(
                 created
-                  ? `C’est noté : vous serez prévenu dès qu’un nouvel article correspondra à « ${alert.name} ».`
-                  : `Alerte « ${alert.name} » mise à jour.`,
+                  ? `Done: you will be notified as soon as a new article matches “${alert.name}”.`
+                  : `Alert “${alert.name}” updated.`,
               );
             }}
           />
@@ -717,11 +715,11 @@ function FormPanel({ onClose, children }: { onClose: () => void; children: React
   }, [onClose]);
   return (
     <div className="peek">
-      <aside ref={panel} className="panel reader alert-panel" aria-label="Formulaire d’alerte">
+      <aside ref={panel} className="panel reader alert-panel" aria-label="Alert form">
         <div className="reader-top">
-          <button type="button" className="reader-tool" title="Fermer (Échap)" onClick={onClose}>
+          <button type="button" className="reader-tool" title="Close (Esc)" onClick={onClose}>
             <ChevronsRightIcon />
-            <span className="visually-hidden">Fermer</span>
+            <span className="visually-hidden">Close</span>
           </button>
         </div>
         <div className="reader-scroll">{children}</div>
@@ -733,7 +731,7 @@ function FormPanel({ onClose, children }: { onClose: () => void; children: React
 /** The alert's kind as an icon; its name is the tooltip. */
 function KindTile({ kind, size = 15 }: { kind: string; size?: number }) {
   return (
-    <span className="kind-tile" role="img" aria-label={KINDS[kind] || "Alerte"} title={KINDS[kind]}>
+    <span className="kind-tile" role="img" aria-label={KINDS[kind] || "Alert"} title={KINDS[kind]}>
       {kind === "described" ? <DescribedIcon size={size} /> : <KeywordsIcon size={size} />}
     </span>
   );
@@ -799,13 +797,13 @@ const AlertRow = memo(function AlertRow({
           role="img"
           tabIndex={0}
           data-tips
-          aria-label={`Repérés sur 7 jours : ${week.map((d) => d.count).join(", ")}`}
+          aria-label={`Caught over 7 days: ${week.map((d) => d.count).join(", ")}`}
         >
           {week.map((d, i) => (
             <span
               key={d.day}
               data-now={i === week.length - 1 || undefined}
-              data-tip={`${dayLabel(d.day, now)} · ${plural(d.count, "repéré")}`}
+              data-tip={`${dayLabel(d.day, now)} · ${d.count} caught`}
               style={{ height: `${d.count ? Math.max(14, (d.count / most) * 100) : 8}%` }}
             />
           ))}
@@ -817,8 +815,8 @@ const AlertRow = memo(function AlertRow({
           {alert.capped ? "+" : ""}
         </b>
         {unread > 0 && (
-          <span className="unread-pill" title={plural(unread, "article non lu", "articles non lus")}>
-            {unread} nouv.
+          <span className="unread-pill" title={plural(unread, "unread article", "unread articles")}>
+            {unread} new
           </span>
         )}
       </td>
@@ -831,7 +829,7 @@ const AlertRow = memo(function AlertRow({
       <td>
         <span className="alert-state" data-enabled={alert.enabled}>
           <i aria-hidden="true" />
-          <span className="alert-state-label">{alert.enabled ? "Active" : "En pause"}</span>
+          <span className="alert-state-label">{alert.enabled ? "Active" : "Paused"}</span>
         </span>
       </td>
     </tr>
@@ -846,23 +844,23 @@ function Rule({ alert, every, logoOf }: { alert: Alert; every: string[]; logoOf:
         <SourceLogos alert={alert} every={every} logoOf={logoOf} />
       </span>
       {alert.created_at && (
-        <span className="rule-created">créée le {dayMonth.format(new Date(alert.created_at))}</span>
+        <span className="rule-created">created on {dayMonth.format(new Date(alert.created_at))}</span>
       )}
     </>
   );
   if (alert.kind === "described")
     return (
       <p className="sheet-rule" data-kind="described">
-        <span className="rule-quote">« {alert.expression.description} »</span>
+        <span className="rule-quote">“{alert.expression.description}”</span>
         {after}
       </p>
     );
-  if (alert.kind !== "keywords") return <p className="sheet-rule">Alerte d’un autre type{after}</p>;
+  if (alert.kind !== "keywords") return <p className="sheet-rule">Alert of another type{after}</p>;
   const form = decompose(alert.expression.match);
   if (!form)
     return (
       <p className="sheet-rule">
-        <code className="alert-query">{print(alert.expression.match) ?? "Requête avancée"}</code>
+        <code className="alert-query">{print(alert.expression.match) ?? "Advanced query"}</code>
         {after}
       </p>
     );
@@ -870,11 +868,11 @@ function Rule({ alert, every, logoOf }: { alert: Alert; every: string[]; logoOf:
     <p className="sheet-rule">
       {form.words.map((word, i) => (
         <Fragment key={word}>
-          {i > 0 && <span className="rule-op">{form.mode === "all" ? "et" : "ou"}</span>}
+          {i > 0 && <span className="rule-op">{form.mode === "all" ? "and" : "or"}</span>}
           <span className="kw">{word}</span>
         </Fragment>
       ))}
-      {form.exclude.length > 0 && <span className="rule-op">sauf</span>}
+      {form.exclude.length > 0 && <span className="rule-op">except</span>}
       {form.exclude.map((word) => (
         <span key={word} className="kw" data-not="true">
           {word}
@@ -890,10 +888,10 @@ function Rule({ alert, every, logoOf }: { alert: Alert; every: string[]; logoOf:
  * the last week, or only as far back as the feed goes.
  */
 function weekLabel(s: AlertStats, now: number) {
-  if (s.young) return "depuis sa création";
-  if (s.feedSince === null || s.feedSince <= now - 7 * 86400000) return "7 jours";
+  if (s.young) return "since it was created";
+  if (s.feedSince === null || s.feedSince <= now - 7 * 86400000) return "7 days";
   const hours = Math.max(1, Math.round((now - s.feedSince) / 3600000));
-  return hours < 48 ? `depuis ${hours} h` : `depuis ${Math.round(hours / 24)} jours`;
+  return hours < 48 ? `for ${hours} h` : `for ${Math.round(hours / 24)} days`;
 }
 
 /** A short line on what the numbers do not say at once, if anything. */
@@ -901,41 +899,41 @@ function insight(alert: Alert, s: AlertStats): { tone: "up" | "down" | "flat"; t
   if (!alert.enabled || !alert.match_count) return null;
   const g = s.growth;
   if (g && g.week && (g.change === null || g.change >= 30))
-    return { tone: "up", text: `En hausse : ${g.week} cette semaine, ${g.before} la précédente` };
+    return { tone: "up", text: `Up: ${g.week} this week, ${g.before} the week before` };
   if (g && g.change !== null && g.change <= -30)
-    return { tone: "down", text: `En baisse : ${g.week} cette semaine, ${g.before} la précédente` };
+    return { tone: "down", text: `Down: ${g.week} this week, ${g.before} the week before` };
   const streak = s.mode === "days" ? streakStart(s.bars) : null;
-  if (streak) return { tone: "up", text: `Chaque jour depuis le ${streak.label}` };
+  if (streak) return { tone: "up", text: `Every day since ${streak.label}` };
   const period = busiestPeriod(s.hours);
-  return period ? { tone: "flat", text: `Surtout ${period}` } : null;
+  return period ? { tone: "flat", text: `Mostly ${period}` } : null;
 }
 
 function Trend({ s }: { s: AlertStats }) {
   const top = Math.max(1, ...s.bars.map((b) => b.count), ...(s.average || []));
   return (
     <div className="trend">
-      <span className="sheet-label">{s.mode === "hours" ? "24 dernières heures" : `${s.bars.length} derniers jours`}</span>
+      <span className="sheet-label">{s.mode === "hours" ? "Last 24 hours" : `Last ${s.bars.length} days`}</span>
       <div
         className="trend-plot"
         role="img"
         tabIndex={0}
         data-tips
-        aria-label={`Repérés par ${s.mode === "hours" ? "heure" : "jour"} : ${s.bars.map((b) => b.count).join(", ")}`}
+        aria-label={`Caught per ${s.mode === "hours" ? "hour" : "day"}: ${s.bars.map((b) => b.count).join(", ")}`}
       >
         {s.bars.map((b, i) => (
           <span
             key={b.key}
             data-recent={b.recent || undefined}
             data-zero={!b.count || undefined}
-            data-tip={`${b.label} · ${plural(b.count, "repéré")}${
-              s.average ? ` · moyenne 7 j : ${s.average[i].toLocaleString("fr", { maximumFractionDigits: 1 })}` : ""
+            data-tip={`${b.label} · ${b.count} caught${
+              s.average ? ` · 7-day average: ${s.average[i].toLocaleString("en", { maximumFractionDigits: 1 })}` : ""
             }`}
             style={b.count ? { height: `${Math.max(6, (b.count / top) * 100)}%` } : undefined}
           />
         ))}
         {s.average && (
           <svg viewBox={`0 0 ${s.bars.length} 100`} preserveAspectRatio="none" aria-hidden="true">
-            <title>Moyenne sur 7 jours</title>
+            <title>7-day average</title>
             <polyline
               vectorEffect="non-scaling-stroke"
               points={s.average.map((v, i) => `${i + 0.5},${100 - (v / top) * 100}`).join(" ")}
@@ -945,7 +943,7 @@ function Trend({ s }: { s: AlertStats }) {
       </div>
       <div className="trend-axis">
         <span>{s.bars[0].label}</span>
-        <span>{s.mode === "hours" ? "maintenant" : "aujourd’hui"}</span>
+        <span>{s.mode === "hours" ? "now" : "today"}</span>
       </div>
     </div>
   );
@@ -1003,23 +1001,23 @@ function AlertSheet({
       <div className="sheet-head">
         <KindTile kind={alert.kind} size={17} />
         <h2 id="alert-title">{alert.name}</h2>
-        <div className="sheet-actions" role="group" aria-label="Actions de l’alerte">
+        <div className="sheet-actions" role="group" aria-label="Alert actions">
           <button
             type="button"
             role="switch"
             className="sheet-switch"
             aria-checked={alert.enabled}
-            aria-label="Alerte active"
+            aria-label="Alert on"
             disabled={busy}
-            data-tip={alert.enabled ? "Mettre en pause" : "Reprendre"}
+            data-tip={alert.enabled ? "Pause" : "Resume"}
             onClick={() =>
               void run(async () => {
                 const next = await (alert.enabled ? pauseAlert(alert.alert_id) : resumeAlert(alert.alert_id));
                 onChanged(
                   next,
                   next.enabled
-                    ? `« ${next.name} » surveille de nouveau les arrivées.`
-                    : `« ${next.name} » est en pause : rien ne sera marqué jusqu’à la reprise.`,
+                    ? `“${next.name}” is watching arrivals again.`
+                    : `“${next.name}” is paused: nothing will be flagged until you resume it.`,
                 );
               })
             }
@@ -1028,11 +1026,11 @@ function AlertSheet({
               <span className="switch-knob" />
             </span>
             <span className="switch-label" aria-hidden="true">
-              {alert.enabled ? "Active" : "En pause"}
+              {alert.enabled ? "Active" : "Paused"}
             </span>
           </button>
           {editable && (
-            <button type="button" className="icon-button" aria-label="Modifier" data-tip="Modifier" onClick={onEdit}>
+            <button type="button" className="icon-button" aria-label="Edit" data-tip="Edit" onClick={onEdit}>
               <PencilIcon />
             </button>
           )}
@@ -1048,7 +1046,7 @@ function AlertSheet({
                   setConfirming(true);
                 }}
               >
-                Supprimer
+                Delete
               </button>
             )}
           </MoreMenu>
@@ -1056,8 +1054,8 @@ function AlertSheet({
       </div>
       <Rule alert={alert} every={every} logoOf={logoOf} />
       {confirming && (
-        <div className="sheet-confirm" role="group" aria-label="Confirmer la suppression">
-          <p>Supprimer « {alert.name} » ? Elle ne préviendra plus de rien et ses résultats ne seront plus affichés.</p>
+        <div className="sheet-confirm" role="group" aria-label="Confirm deletion">
+          <p>Delete “{alert.name}”? It will no longer notify you, and its results will no longer be shown.</p>
           <button
             ref={confirmRef}
             type="button"
@@ -1070,10 +1068,10 @@ function AlertSheet({
               })
             }
           >
-            Supprimer définitivement
+            Delete permanently
           </button>
           <button type="button" className="button small" onClick={() => setConfirming(false)}>
-            Annuler
+            Cancel
           </button>
         </div>
       )}
@@ -1084,7 +1082,7 @@ function AlertSheet({
       )}
       <dl className="kpis">
         <div className="kpi">
-          <dt>au total</dt>
+          <dt>in total</dt>
           <dd>
             {n}
             {alert.capped ? "+" : ""}
@@ -1097,26 +1095,26 @@ function AlertSheet({
             {g && (g.week || g.before) ? (
               <small
                 data-tone={g.change === null || g.change > 0 ? "up" : g.change < 0 ? "down" : undefined}
-                title={`${g.week} contre ${g.before} les 7 jours d’avant`}
+                title={`${g.week} versus ${g.before} in the previous 7 days`}
               >
                 {g.change === null
-                  ? "↗ depuis 0"
+                  ? "↗ from 0"
                   : g.change > 0
-                    ? `↗ +${g.change} %`
+                    ? `↗ +${g.change}%`
                     : g.change < 0
-                      ? `↘ −${-g.change} %`
+                      ? `↘ −${-g.change}%`
                       : "= stable"}
               </small>
             ) : null}
           </dd>
         </div>
         <div className="kpi">
-          <dt>{s.perDay !== null && s.perDay >= 24 ? "par heure" : "par jour"}</dt>
+          <dt>{s.perDay !== null && s.perDay >= 24 ? "per hour" : "per day"}</dt>
           <dd>{s.perDay === null ? "—" : decimal.format(s.perDay >= 24 ? s.perDay / 24 : s.perDay)}</dd>
         </div>
         <div className="kpi">
-          <dt>du fil</dt>
-          <dd>{s.share === null ? "—" : `${decimal.format(s.share * 100 < 10 ? s.share * 100 : Math.round(s.share * 100))} %`}</dd>
+          <dt>of the feed</dt>
+          <dd>{s.share === null ? "—" : `${decimal.format(s.share * 100 < 10 ? s.share * 100 : Math.round(s.share * 100))}%`}</dd>
         </div>
       </dl>
       <Trend s={s} />
@@ -1129,18 +1127,18 @@ function AlertSheet({
       {feedTotal > 0 && (
         <div className="sheet-two">
           <div>
-            <span className="sheet-label">Par source</span>
+            <span className="sheet-label">By source</span>
             <div className="source-stack" aria-hidden="true" data-tips>
               {shownSources.map((x, i) => (
                 <i
                   key={x.namespace || "others"}
                   data-rank={i}
-                  data-tip={`${x.namespace ? sourceName(x.namespace) : "Autres"} · ${plural(x.count, "article")} (${Math.round((x.count / feedTotal) * 100)} %)`}
+                  data-tip={`${x.namespace ? sourceName(x.namespace) : "Others"} · ${plural(x.count, "article")} (${Math.round((x.count / feedTotal) * 100)}%)`}
                   style={{ width: `${(x.count / feedTotal) * 100}%` }}
                 />
               ))}
             </div>
-            <ul className="source-legend" aria-label="Par source">
+            <ul className="source-legend" aria-label="By source">
               {shownSources.map((x, i) => (
                 <li key={x.namespace || "others"} data-rank={i}>
                   {x.namespace ? (
@@ -1148,21 +1146,21 @@ function AlertSheet({
                   ) : (
                     <span className="logo" data-size="small" data-kind="unknown" aria-hidden="true" />
                   )}
-                  <span className="cell-clip">{x.namespace ? sourceName(x.namespace) : "Autres"}</span>
-                  <b title={plural(x.count, "article")}>{Math.round((x.count / feedTotal) * 100)} %</b>
+                  <span className="cell-clip">{x.namespace ? sourceName(x.namespace) : "Others"}</span>
+                  <b title={plural(x.count, "article")}>{Math.round((x.count / feedTotal) * 100)}%</b>
                 </li>
               ))}
             </ul>
           </div>
           <div>
-            <span className="sheet-label">Heure d’arrivée</span>
+            <span className="sheet-label">Arrival time</span>
             <div
               className="hours"
               role="img"
               tabIndex={0}
               data-tips
-              aria-label={`Repérés par heure de la journée : ${s.hours
-                .map((c, h) => (c ? `${h} h : ${c}` : ""))
+              aria-label={`Caught by hour of the day: ${s.hours
+                .map((c, h) => (c ? `${h} h: ${c}` : ""))
                 .filter(Boolean)
                 .join(", ")}`}
             >
@@ -1170,7 +1168,7 @@ function AlertSheet({
                 <span
                   key={h}
                   data-level={c ? Math.ceil((c / busiest) * 3) : 0}
-                  data-tip={`${h} h – ${h + 1} h · ${plural(c, "repéré")}`}
+                  data-tip={`${h} h – ${h + 1} h · ${c} caught`}
                 />
               ))}
             </div>

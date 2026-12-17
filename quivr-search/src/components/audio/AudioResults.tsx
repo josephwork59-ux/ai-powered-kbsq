@@ -34,7 +34,7 @@ export const AudioResults = memo(function AudioResults({
 }) {
   const terms = useMemo(() => tokenize(query), [query]);
   return (
-    <ul className="audio-results" aria-label="Enregistrements">
+    <ul className="audio-results" aria-label="Recordings">
       {items.map((item) => (
         <li key={item.record_id}>
           <AudioCard
@@ -69,7 +69,7 @@ function AudioCard({
   const audio = item.audio;
   const match = audio?.match;
   const start = match?.start_ms ?? 0;
-  const title = item.title || "Enregistrement sans titre";
+  const title = item.title || "Untitled recording";
   const excerpt = match?.text || item.excerpt;
   const duration = audio?.duration_ms;
   const date = dateOf(item);
@@ -110,7 +110,7 @@ function AudioCard({
       <button
         type="button"
         className="audio-card-play"
-        aria-label={match ? `Écouter « ${title} » à partir de ${spokenClock(start)}` : `Écouter « ${title} »`}
+        aria-label={match ? `Listen to “${title}” from ${spokenClock(start)}` : `Listen to “${title}”`}
         onClick={() => onPlay(item, start)}
       >
         <Play size={18} weight="fill" aria-hidden="true" />
@@ -122,7 +122,7 @@ function AudioCard({
             Audio
           </span>
           {duration ? (
-            <span className="audio-card-duration" aria-label={`Durée ${spokenClock(duration)}`}>
+            <span className="audio-card-duration" aria-label={`Duration ${spokenClock(duration)}`}>
               {clock(duration)}
             </span>
           ) : null}
@@ -145,11 +145,11 @@ function AudioCard({
               <button
                 type="button"
                 className="audio-jump"
-                aria-label={`Aller à ${spokenClock(match.start_ms)} et écouter`}
+                aria-label={`Go to ${spokenClock(match.start_ms)} and listen`}
                 onClick={() => onPlay(item, match.start_ms)}
               >
                 <Play size={11} weight="fill" aria-hidden="true" />
-                Aller à {clock(match.start_ms)}
+                Go to {clock(match.start_ms)}
               </button>
             )}
             {position !== undefined && (

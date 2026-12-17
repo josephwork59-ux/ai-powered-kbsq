@@ -56,21 +56,21 @@ function textOf(message: Record<string, unknown>): string {
 
 export function parseAgentRequest(body: unknown, config: AgentConfig, deps: ParseDeps): ParsedRequest {
   const request = asObject(body);
-  if (!request) throw new AgentHttpError(400, "Requête invalide.");
+  if (!request) throw new AgentHttpError(400, "Invalid request.");
 
   const model = request.model === undefined ? config.defaultModel : asString(request.model);
-  if (!model || !config.models.includes(model)) throw new AgentHttpError(400, "Modèle non autorisé.");
+  if (!model || !config.models.includes(model)) throw new AgentHttpError(400, "Model not allowed.");
 
   const mode = request.mode === undefined ? "fast" : request.mode;
-  if (!AGENT_MODES.includes(mode as AgentMode)) throw new AgentHttpError(400, "Mode inconnu.");
+  if (!AGENT_MODES.includes(mode as AgentMode)) throw new AgentHttpError(400, "Unknown mode.");
 
   const messages = asArray(request.messages);
   if (!messages.length || messages.length > AGENT_REQUEST_LIMITS.maxMessages)
-    throw new AgentHttpError(400, "Conversation invalide.");
+    throw new AgentHttpError(400, "Invalid conversation.");
   const history: HistoryMessage[] = [];
   for (const raw of messages) {
     const message = asObject(raw);
-    if (!message) throw new AgentHttpError(400, "Conversation invalide.");
+    if (!message) throw new AgentHttpError(400, "Invalid conversation.");
     // Only the two conversational roles are read: a client cannot add instructions as `system`.
     if (message.role !== "user" && message.role !== "assistant") continue;
     let text = textOf(message);
@@ -78,10 +78,10 @@ export function parseAgentRequest(body: unknown, config: AgentConfig, deps: Pars
     text = text.trim();
     if (!text) continue;
     if (Array.from(text).length > AGENT_REQUEST_LIMITS.maxTextChars)
-      throw new AgentHttpError(400, "Le message est trop long.");
+      throw new AgentHttpError(400, "The message is too long.");
     history.push({ role: message.role, text });
   }
-  if (history.at(-1)?.role !== "user") throw new AgentHttpError(400, "La dernière question est absente.");
+  if (history.at(-1)?.role !== "user") throw new AgentHttpError(400, "The last question is missing.");
 
   let corpora = deps.readable;
   if (request.corpora !== undefined) {
@@ -91,12 +91,12 @@ export function parseAgentRequest(body: unknown, config: AgentConfig, deps: Pars
       asked.length > AGENT_REQUEST_LIMITS.maxCorpora ||
       !asked.every((c) => typeof c === "string" && c)
     )
-      throw new AgentHttpError(400, "Corpus invalides.");
+      throw new AgentHttpError(400, "Invalid corpora.");
     const wanted = new Set(asked as string[]);
     corpora = deps.readable.filter((id) => wanted.has(id));
   }
   corpora = corpora.slice(0, AGENT_REQUEST_LIMITS.maxCorpora);
-  if (!corpora.length) throw new AgentHttpError(400, "Aucun corpus lisible dans la sélection.");
+  if (!corpora.length) throw new AgentHttpError(400, "No readable corpus in the selection.");
 
   let predicates: MetadataFilter[] = [];
   if (request.predicates !== undefined) {
@@ -104,7 +104,7 @@ export function parseAgentRequest(body: unknown, config: AgentConfig, deps: Pars
       // One constraint per field, whichever spellings the request used for it.
       predicates = normalizePredicates(deps.predicatesOf(JSON.stringify(request.predicates)));
     } catch {
-      throw new AgentHttpError(400, "Ce filtre n’est pas valide.");
+      throw new AgentHttpError(400, "This filter is not valid.");
     }
   }
   let modalities: AgentModality[] = [...AGENT_MODALITIES];
@@ -116,7 +116,7 @@ export function parseAgentRequest(body: unknown, config: AgentConfig, deps: Pars
       !asked.length ||
       !asked.every((m) => (AGENT_MODALITIES as readonly unknown[]).includes(m))
     )
-      throw new AgentHttpError(400, "Modalité non prise en charge.");
+      throw new AgentHttpError(400, "Content type not supported.");
     modalities = AGENT_MODALITIES.filter((m) => asked.includes(m));
   }
   return { model, mode: mode as AgentMode, corpora, predicates, modalities, history };

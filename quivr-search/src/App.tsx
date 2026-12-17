@@ -139,10 +139,10 @@ export type Doc = { record: string; version: string };
 // holds the former Images tab as its "Images" mode (/?view=images still
 // opens it). The Agent shows only when the facade serves it.
 const TABS: { view: View; label: string; href: string }[] = [
-  { view: "feed", label: "Fil", href: "/" },
+  { view: "feed", label: "Feed", href: "/" },
   { view: "explorer", label: "Explorer", href: "/?view=explorer" },
   { view: "agent", label: "Agent", href: "/?view=agent" },
-  { view: "alerts", label: "Alertes", href: "/?view=alerts" },
+  { view: "alerts", label: "Alerts", href: "/?view=alerts" },
   { view: "sources", label: "Sources", href: "/?view=sources" },
   { view: "admin", label: "Admin", href: "/?view=admin" },
 ];
@@ -155,10 +155,10 @@ const TAB_ICONS: Record<View, ComponentType<{ size?: number }>> = {
   admin: AdminIcon,
 };
 const TITLES: Record<View, string> = {
-  feed: "Fil",
+  feed: "Feed",
   explorer: "Explorer",
   agent: "Agent",
-  alerts: "Alertes",
+  alerts: "Alerts",
   sources: "Sources",
   admin: "Admin",
 };
@@ -218,8 +218,8 @@ class TabBoundary extends Component<{ children: ReactNode }, { failed: boolean }
   }
   render() {
     return this.state.failed ? (
-      <Notice title="Cette page n’a pas pu se charger." onRetry={() => location.reload()}>
-        Rechargez la page pour récupérer la dernière version de la démo.
+      <Notice title="This page could not load." onRetry={() => location.reload()}>
+        Reload the page to get the latest version of the demo.
       </Notice>
     ) : (
       this.props.children
@@ -263,7 +263,7 @@ export default function App() {
         error instanceof APIError && error.status === 401 ? "login" : "error",
       );
       setAuthError(
-        error instanceof Error ? error.message : "Connexion indisponible.",
+        error instanceof Error ? error.message : "Connection unavailable.",
       );
     }
   }, []);
@@ -304,14 +304,14 @@ export default function App() {
             <path d="M128,112a28,28,0,0,0-8,54.83V184a8,8,0,0,0,16,0V166.83A28,28,0,0,0,128,112Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,128,152Zm80-72H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z" />
           </svg>
         </div>
-        <h1>Votre espace de démo.</h1>
-        <p className="muted">Suivez vos sources. Soyez prévenu de ce qui compte.</p>
+        <h1>Your demo space.</h1>
+        <p className="muted">Follow your sources. Get notified about what matters.</p>
         {auth === "loading" ? (
           <p role="status" className="auth-status">
-            Connexion à votre espace…
+            Connecting to your space…
           </p>
         ) : auth === "error" ? (
-          <Notice title="Connexion indisponible." onRetry={() => void connect()}>
+          <Notice title="Connection unavailable." onRetry={() => void connect()}>
             {authError}
           </Notice>
         ) : (
@@ -327,7 +327,7 @@ export default function App() {
                 await connect();
               } catch (error) {
                 setAuthError(
-                  error instanceof Error ? error.message : "Connexion impossible.",
+                  error instanceof Error ? error.message : "Could not connect.",
                 );
               } finally {
                 setLoginBusy(false);
@@ -335,7 +335,7 @@ export default function App() {
             }}
           >
             <label className="field-label" htmlFor="password">
-              Mot de passe
+              Password
             </label>
             <input
               id="password"
@@ -352,7 +352,7 @@ export default function App() {
               </p>
             )}
             <button className="button primary" disabled={!password || loginBusy}>
-              {loginBusy ? "Connexion…" : "Ouvrir la démo"}
+              {loginBusy ? "Connecting…" : "Open the demo"}
               <ArrowRightIcon size={17} />
             </button>
           </form>
@@ -605,10 +605,10 @@ function Dashboard({
     const explorerQuery = view === "explorer" ? new URLSearchParams(explorerParams).get("q") : "";
     document.title =
       view === "feed" && query
-        ? `${query} — Quivr Veille`
+        ? `${query} — Quivr Watch`
         : explorerQuery
-          ? `${explorerQuery} — Explorer — Quivr Veille`
-          : `${TITLES[view]} — Quivr Veille`;
+          ? `${explorerQuery} — Explorer — Quivr Watch`
+          : `${TITLES[view]} — Quivr Watch`;
   }, [view, alert, version, query, near, doc, scope, explored, explorerParams, record]);
 
   // "/" or Ctrl/Cmd+K puts the cursor in the search box, from any page.
@@ -661,10 +661,10 @@ function Dashboard({
     agent: "",
     feed: "",
     admin: "",
-    alerts: `${alertCount} article${alertCount > 1 ? "s" : ""} non lu${alertCount > 1 ? "s" : ""} attrapé${alertCount > 1 ? "s" : ""} par vos alertes`,
-    sources: `${toCheck} source${toCheck > 1 ? "s" : ""} à vérifier`,
+    alerts: `${alertCount} unread article${alertCount === 1 ? "" : "s"} caught by your alerts`,
+    sources: `${toCheck} source${toCheck === 1 ? "" : "s"} to check`,
   };
-  const liveLabel = paused ? "En pause" : feed.live ? "En direct" : "Reconnexion…";
+  const liveLabel = paused ? "Paused" : feed.live ? "Live" : "Reconnecting…";
   // The tab shown follows `view` in a background render: a click on the rail
   // marks the tab at once, then the page it leaves unmounts and the new one
   // mounts without holding that frame (THE-1056). The address, the title and
@@ -679,7 +679,7 @@ function Dashboard({
         <a
           className="rail-brand"
           href="/"
-          data-tip="Quivr Veille"
+          data-tip="Quivr Watch"
           onClick={(event) => {
             event.preventDefault();
             // Home: the Fil, its search, filters and reader cleared.
@@ -690,7 +690,7 @@ function Dashboard({
           }}
         >
           <span className="rail-logo" aria-hidden="true" />
-          <span className="visually-hidden">Quivr Veille, accueil</span>
+          <span className="visually-hidden">Quivr Watch, home</span>
         </a>
         <span className="rail-sep" aria-hidden="true" />
         {TABS.filter((tab) => tab.view !== "agent" || agentOn).map(({ view: target, label, href }) => {
@@ -735,7 +735,7 @@ function Dashboard({
               <button
                 type="button"
                 className="rail-tool"
-                data-tip={theme === "dark" ? "Passer en mode clair" : "Passer en mode sombre"}
+                data-tip={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
                 onClick={() => {
                   const next = theme === "dark" ? "light" : "dark";
                   saveTheme(next);
@@ -744,31 +744,31 @@ function Dashboard({
               >
                 {theme === "dark" ? <SunIcon /> : <MoonIcon />}
                 <span className="visually-hidden">
-                  {theme === "dark" ? "Passer en mode clair" : "Passer en mode sombre"}
+                  {theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
                 </span>
               </button>
               <button
                 type="button"
                 className="rail-tool"
-                data-tip="Ajouter du texte"
+                data-tip="Add text"
                 onClick={() => setAdding(true)}
               >
                 <PlusIcon />
-                <span className="visually-hidden">Ajouter du texte</span>
+                <span className="visually-hidden">Add text</span>
               </button>
               <button
                 type="button"
                 className="rail-tool bar-live"
                 data-state={paused ? "paused" : feed.live ? "live" : "off"}
                 aria-pressed={!paused}
-                data-tip={paused ? "Reprendre les arrivées" : "Mettre les arrivées en pause"}
+                data-tip={paused ? "Resume arrivals" : "Pause arrivals"}
                 onClick={() => {
                   if (paused) feed.showPending();
                   setPaused((p) => !p);
                   notify(
                     paused
-                      ? "Les nouveaux articles s’affichent de nouveau dès leur arrivée."
-                      : "Arrivées en pause : les nouveaux articles s’afficheront à la reprise.",
+                      ? "New articles appear again as soon as they arrive."
+                      : "Arrivals paused: new articles will appear when you resume.",
                   );
                 }}
               >
@@ -816,8 +816,8 @@ function Dashboard({
           <input
             ref={searchRef}
             type="search"
-            aria-label="Rechercher dans le fil"
-            placeholder="Rechercher un mot, un lieu, une personne…"
+            aria-label="Search the feed"
+            placeholder="Search for a word, a place, a person…"
             value={input}
             maxLength={500}
             onChange={(event) => {
@@ -845,7 +845,7 @@ function Dashboard({
                 searchRef.current?.focus();
               }}
             >
-              Effacer
+              Clear
             </button>
           ) : (
             <kbd className="bar-kbd" aria-hidden="true">
@@ -859,7 +859,7 @@ function Dashboard({
         <div className="bar-actions" ref={setBarActions} data-stale={view !== page || undefined} />
       </header>
       <TabBoundary key={page}>
-        <Suspense fallback={<LoadingState label="Chargement…" rows={4} />}>
+        <Suspense fallback={<LoadingState label="Loading…" rows={4} />}>
           {page === "feed" ? (
             <FeedPage
               corpus={corpus}
@@ -998,7 +998,7 @@ function Dashboard({
           <Suspense
             fallback={
               <div className="toast-region" role="status">
-                <p className="toast">Chargement…</p>
+                <p className="toast">Loading…</p>
               </div>
             }
           >

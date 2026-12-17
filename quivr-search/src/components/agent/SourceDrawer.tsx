@@ -35,7 +35,7 @@ export function SourceDrawer({
   return (
     <TextDrawer
       citation={citation}
-      note={citation.modality === "audio" ? "Minutage indisponible : la transcription s’ouvre au passage cité." : undefined}
+      note={citation.modality === "audio" ? "Timing unavailable: the transcript opens at the cited passage." : undefined}
       onClose={onClose}
       onExplorer={onExplorer}
       onUnauthorized={onUnauthorized}
@@ -84,14 +84,14 @@ function TimedAudio({
   if (audio === undefined)
     return (
       <div className="toast-region" role="status">
-        <p className="toast">Ouverture de l’enregistrement…</p>
+        <p className="toast">Opening the recording…</p>
       </div>
     );
   if (!audio)
     return (
       <TextDrawer
         citation={citation}
-        note="Enregistrement indisponible : la transcription s’ouvre au passage cité."
+        note="Recording unavailable: the transcript opens at the cited passage."
         onClose={onClose}
         onExplorer={onExplorer}
         onUnauthorized={onUnauthorized}
@@ -186,15 +186,15 @@ function TextDrawer({
           <button
             type="button"
             className="button small quiet agent-drawer-explore"
-            aria-label="Ouvrir dans l’Explorer"
+            aria-label="Open in Explorer"
             onClick={() => onExplorer(anchorOf(citation))}
           >
             <svg width={16} height={16} viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M12 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6M11 13l9-9M15 4h5v5" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <span className="agent-drawer-explore-label">Ouvrir dans l’Explorer</span>
+            <span className="agent-drawer-explore-label">Open in Explorer</span>
           </button>
-          <button type="button" className="agent-drawer-close" aria-label="Fermer la source" onClick={close}>
+          <button type="button" className="agent-drawer-close" aria-label="Close the source" onClick={close}>
             <svg width={16} height={16} viewBox="0 0 24 24" aria-hidden="true">
               <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
             </svg>
@@ -206,7 +206,7 @@ function TextDrawer({
               {note}
             </p>
           )}
-          <Suspense fallback={<LoadingState label="Chargement du document…" rows={3} />}>
+          <Suspense fallback={<LoadingState label="Loading the document…" rows={3} />}>
             {/* The cited Version, read by its id: never the document's latest in its place. */}
             <RecordPage
               id={citation.record_id}

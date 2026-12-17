@@ -5,7 +5,7 @@ import { expect } from 'e2e';
 // it checks presence only: an open moment heading and an article under it.
 test('the Fil shows articles under a moment heading', { session: 'demo', tags: ['live'] }, async ({ app, screen }) => {
   await app.open('/');
-  const timeline = screen.getByRole('list', 'Derniers éléments');
+  const timeline = screen.getByRole('list', 'Latest items');
   await expect(timeline.getByRole('button', { expanded: true }).first()).toBeVisible({ timeout: 15_000 });
   await expect(timeline.getByRole('listitem').getByRole('heading', { level: 3 }).first()).toBeVisible();
   await app.screenshot('feed');

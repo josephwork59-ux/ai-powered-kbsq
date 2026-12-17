@@ -49,22 +49,22 @@ export const BUDGETS: Record<AgentMode, Budget> = {
 };
 
 const CAVEAT_MESSAGES: Record<CaveatKind, string> = {
-  abstention: "Aucune source vérifiée ne permet de répondre à cette question.",
-  low_confidence: "Le moteur n’a rien trouvé de convaincant : les passages sont des suppositions, pas des preuves.",
-  degraded: "Certains corpus ont été interrogés avec une méthode moins précise.",
-  excluded_corpora: "Des corpus n’ont pas été interrogés : le champ demandé leur manque, ou l’agent n’y a pas accès.",
-  unverified_dropped: "Des sources n’ont pas pu être vérifiées (retirées, remplacées ou illisibles) et ont été écartées.",
-  unsupported_removed: "Des affirmations sans citation vérifiée ont été retirées de la réponse.",
-  media_withheld: "Des photos et leurs légendes n’ont pas été transmises au modèle.",
-  budget_exhausted: "La recherche a atteint son budget : la réponse peut être incomplète.",
-  provider_filtered: "Le filtre de sécurité du fournisseur a refusé la demande. Ce n’est pas une panne passagère : elle n’a pas été relancée et aucun autre modèle n’a été sollicité.",
+  abstention: "No verified source answers this question.",
+  low_confidence: "The engine found nothing convincing: the passages are guesses, not evidence.",
+  degraded: "Some corpora were searched with a less precise method.",
+  excluded_corpora: "Some corpora were not searched: they lack the requested field, or the agent has no access to them.",
+  unverified_dropped: "Some sources could not be verified (withdrawn, replaced or unreadable) and were left out.",
+  unsupported_removed: "Statements without a verified citation were removed from the answer.",
+  media_withheld: "Photos and their captions were not sent to the model.",
+  budget_exhausted: "The search reached its budget: the answer may be incomplete.",
+  provider_filtered: "The provider’s safety filter refused the request. This is not a temporary failure: it was not retried and no other model was asked.",
 };
 
 export const STEP_ERRORS = {
-  failed: "La recherche n’a pas abouti.",
-  outOfScope: "Corpus hors périmètre : appel refusé.",
-  budget: "Budget de recherche atteint : appel ignoré.",
-  unknownRecord: "Ce document n’a pas été trouvé par une recherche : lecture refusée.",
+  failed: "The search did not complete.",
+  outOfScope: "Corpus out of scope: call refused.",
+  budget: "Search budget reached: call ignored.",
+  unknownRecord: "This document was not found by a search: reading refused.",
 } as const;
 
 export interface SeenRecord {
@@ -199,17 +199,17 @@ export class Turn {
 }
 
 const FIELD_LABELS: Record<string, string> = {
-  language: "Langue",
-  published_at: "Date de publication",
-  subjects: "Sujets",
-  tags: "Étiquettes",
-  country: "Pays",
-  place: "Lieu",
+  language: "Language",
+  published_at: "Publication date",
+  subjects: "Topics",
+  tags: "Tags",
+  country: "Country",
+  place: "Place",
   source: "Source",
-  source_type: "Type de source",
-  author: "Auteur",
+  source_type: "Source type",
+  author: "Author",
 };
-const languageNames = new Intl.DisplayNames(["fr"], { type: "language" });
+const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 
 function fieldLabel(field: string): string {
   const name = field.replace(/^metadata\./u, "");
@@ -220,7 +220,7 @@ function fieldLabel(field: string): string {
 }
 
 function valueLabel(field: string, value: string | number | boolean): string {
-  if (typeof value === "boolean") return value ? "oui" : "non";
+  if (typeof value === "boolean") return value ? "yes" : "no";
   if (field.replace(/^metadata\./u, "") === "language" && typeof value === "string") {
     try {
       return languageNames.of(value) ?? value;
@@ -236,10 +236,10 @@ export function filterLabels(predicates: MetadataFilter[]): string[] {
   const out: string[] = [];
   for (const p of predicates) {
     const label = fieldLabel(p.field);
-    if (p.gte && p.lte) out.push(`${label} : du ${p.gte.slice(0, 10)} au ${p.lte.slice(0, 10)}`);
-    else if (p.gte) out.push(`${label} : depuis le ${p.gte.slice(0, 10)}`);
-    else if (p.lte) out.push(`${label} : jusqu’au ${p.lte.slice(0, 10)}`);
-    if (p.any_of) out.push(`${label} : ${p.any_of.map((v) => valueLabel(p.field, v)).join(" ou ")}`);
+    if (p.gte && p.lte) out.push(`${label}: from ${p.gte.slice(0, 10)} to ${p.lte.slice(0, 10)}`);
+    else if (p.gte) out.push(`${label}: since ${p.gte.slice(0, 10)}`);
+    else if (p.lte) out.push(`${label}: until ${p.lte.slice(0, 10)}`);
+    if (p.any_of) out.push(`${label}: ${p.any_of.map((v) => valueLabel(p.field, v)).join(" or ")}`);
   }
   return out;
 }

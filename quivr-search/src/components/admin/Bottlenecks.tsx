@@ -19,11 +19,11 @@ import { useActivePlugins } from "./activePlugins";
 import "../../health.css";
 
 const HINTS: Record<StepKey, string> = {
-  received: "de la réception au texte lu",
-  cut: "du texte lu aux passages découpés",
-  searchable: "des passages à la recherche par mots",
-  vectors: "de trouvable aux vecteurs attachés",
-  alerts: "appel au plugin d’alertes, par lot",
+  received: "from receipt to readable text",
+  cut: "from readable text to split passages",
+  searchable: "from passages to keyword search",
+  vectors: "from searchable to vectors attached",
+  alerts: "call to the alerts plugin, per batch",
 };
 
 const ICONS = { ok: CheckCircle, warn: TrendUp, quiet: Moon };
@@ -37,10 +37,10 @@ const ROLES: Record<StepKey, string[]> = {
   alerts: ["subscription"],
 };
 const STATE_WORDS: Record<PluginState, string> = {
-  ok: "opérationnel",
-  degraded: "dégradé",
-  down: "en panne",
-  idle: "au repos",
+  ok: "operational",
+  degraded: "degraded",
+  down: "down",
+  idle: "idle",
 };
 // The dots of a step: its p95 on the scale every step shares.
 const DOTS = 6;
@@ -121,7 +121,7 @@ export function Bottlenecks({
   return (
     <AdminSection
       id="bottlenecks"
-      title="Goulots par étape"
+      title="Bottlenecks by step"
       bare={bare}
       lead={lead}
       status={status}
@@ -131,7 +131,7 @@ export function Bottlenecks({
         <WindowPicker
           value={window}
           onChange={setWindow}
-          label="Période des goulots"
+          label="Period for bottlenecks"
         />
       }
     >
@@ -146,9 +146,9 @@ export function Bottlenecks({
       </p>
       <ol
         className="pipe"
-        aria-label="Étapes, dans l’ordre"
+        aria-label="Steps, in order"
         data-refreshing={steps.status === "loading" ? "" : undefined}
-        title={`Échelle commune, de ${tickLabel(FLOOR_MS)} à ${tickLabel(scale.ticks.at(-1) || 1000)}`}
+        title={`Shared scale, from ${tickLabel(FLOOR_MS)} to ${tickLabel(scale.ticks.at(-1) || 1000)}`}
       >
         {rows.map((row, index) => (
           <StepCard
@@ -168,13 +168,12 @@ export function Bottlenecks({
         {rows.some((r) => r.slow) && (
           <>
             <span className="neck-key" data-part="usual" aria-hidden="true" />{" "}
-            p95 habituel
-            <span className="neck-key" data-part="now" aria-hidden="true" /> p95
-            récent
+            usual p95
+            <span className="neck-key" data-part="now" aria-hidden="true" /> recent p95
           </>
         )}
         <span className="neck-legend-note">
-          Chaque étape est mesurée depuis la précédente, attente comprise.
+          Each step is measured from the previous one, waiting included.
         </span>
       </p>
     </AdminSection>
@@ -212,13 +211,13 @@ function StepCard({
         {row.slow && (
           <span className="neck-chip" data-tone="warn">
             <TrendUp size={12} weight="bold" aria-hidden="true" />
-            Ralenti
+            Slowed
           </span>
         )}
         {!row.slow && named && (
           <span className="neck-chip" data-tone="warn">
             <Hourglass size={12} weight="bold" aria-hidden="true" />
-            File d’attente
+            Queue
           </span>
         )}
       </div>
@@ -235,7 +234,7 @@ function StepCard({
             {row.slow && row.recent !== undefined && (
               <span className="neck-recent" aria-hidden="true">
                 {" "}
-                · {short(row.recent)} récemment
+                · {short(row.recent)} recently
               </span>
             )}
           </dd>
@@ -244,7 +243,7 @@ function StepCard({
       <span
         className="stage-dots"
         aria-hidden="true"
-        title={measured ? `p95 de ${duration(row.p95!)}, sur une échelle commune aux étapes` : undefined}
+        title={measured ? `p95 of ${duration(row.p95!)}, on a scale shared by all steps` : undefined}
       >
         {Array.from({ length: DOTS }, (_, i) => (
           <i key={i} data-on={measured && i < Math.max(1, Math.round(at(row.p95!) * DOTS)) ? "" : undefined} />
@@ -252,25 +251,25 @@ function StepCard({
       </span>
       {row.slow && row.recent !== undefined && row.usual !== undefined && (
         <span className="visually-hidden">
-          Ralenti : {duration(row.recent)} au p95 récemment, contre {duration(row.usual)} d’habitude.
+          Slowed: {duration(row.recent)} at p95 recently, versus {duration(row.usual)} usually.
         </span>
       )}
-      {!measured && <p className="stage-wait">Aucune mesure sur la période</p>}
+      {!measured && <p className="stage-wait">No measurements for this period</p>}
       {row.waiting.count > 0 && (
         <p className="stage-wait" data-waiting="">
-          <b>{row.waiting.count.toLocaleString("fr-FR")}</b> en attente
-          {waitMs !== undefined && <> depuis {waitMs < 60000 ? "moins d’1 min" : short(waitMs)}</>}
+          <b>{row.waiting.count.toLocaleString("en-GB")}</b> waiting
+          {waitMs !== undefined && <> for {waitMs < 60000 ? "less than 1 min" : short(waitMs)}</>}
         </p>
       )}
       {plugins.length > 0 && (
-        <ul className="stage-plugins" aria-label={`Plugins de l’étape ${row.label}`}>
+        <ul className="stage-plugins" aria-label={`Plugins for the step ${row.label}`}>
           {(plugins.some((p) => p.state !== "idle") ? plugins.filter((p) => p.state !== "idle") : plugins)
             .slice(0, 3)
             .map((p) => (
               <li key={p.plugin_id} data-state={p.state} title={p.reason || STATE_WORDS[p.state]}>
                 <i aria-hidden="true" />
                 {p.plugin_id}
-                <span className="visually-hidden"> : {STATE_WORDS[p.state]}</span>
+                <span className="visually-hidden">: {STATE_WORDS[p.state]}</span>
               </li>
             ))}
         </ul>

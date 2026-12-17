@@ -64,11 +64,11 @@ export function QueryPreview({
             <button
               type="button"
               className="query-error-where"
-              title="Placer le curseur sur l’erreur"
+              title="Place the cursor on the error"
               onClick={() => onLocate(at, end)}
             >
               <span className="visually-hidden">
-                Placer le curseur sur l’erreur, caractère {at + 1} :{" "}
+                Place the cursor on the error, character {at + 1}:{" "}
               </span>
               <code>
                 {query.slice(0, at)}

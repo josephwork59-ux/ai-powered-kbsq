@@ -18,15 +18,15 @@ export type Why =
 // with "; noul=<probability>" and starts a fallback with "re-ranker
 // unavailable: <reason>". Any other explanation is shown as written.
 const REASONS: [RegExp, string][] = [
-  [/^API key not configured$/, "le service de re-classement n’est pas configuré"],
-  [/^deadline$/, "il n’a pas répondu dans le délai prévu"],
-  [/^cost bound$/, "la recherche aurait dépassé son budget"],
-  [/^provider refused \(payment\)$/, "le service a refusé le paiement"],
-  [/^invalid answer$/, "le service a renvoyé une réponse invalide"],
-  [/^(request|response) size bound$/, "la demande dépassait la taille permise"],
-  [/^transport/, "le service n’a pas pu être joint"],
-  [/^tokenizer/, "les passages n’ont pas pu être préparés"],
-  [/^HTTP (\d+)$/, "le service a répondu par une erreur ($1)"],
+  [/^API key not configured$/, "the re-ranking service is not configured"],
+  [/^deadline$/, "it did not answer in time"],
+  [/^cost bound$/, "the search would have exceeded its budget"],
+  [/^provider refused \(payment\)$/, "the service refused the payment"],
+  [/^invalid answer$/, "the service returned an invalid answer"],
+  [/^(request|response) size bound$/, "the request was larger than allowed"],
+  [/^transport/, "the service could not be reached"],
+  [/^tokenizer/, "the passages could not be prepared"],
+  [/^HTTP (\d+)$/, "the service answered with an error ($1)"],
 ];
 
 export function explain(explanation: string | undefined): Why | null {
@@ -38,7 +38,7 @@ export function explain(explanation: string | undefined): Why | null {
     const known = REASONS.find(([pattern]) => pattern.test(raw));
     return {
       kind: "fallback",
-      reason: known ? raw.replace(known[0], known[1]) : raw || "raison inconnue",
+      reason: known ? raw.replace(known[0], known[1]) : raw || "unknown reason",
       text,
     };
   }
@@ -49,11 +49,11 @@ export function explain(explanation: string | undefined): Why | null {
   return { kind: "other", text };
 }
 
-const percent = new Intl.NumberFormat("fr-FR", {
+const percent = new Intl.NumberFormat("en-GB", {
   style: "percent",
   maximumFractionDigits: 0,
 });
-const decimal = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+const decimal = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 
 /** "87 %" */
 export const asPercent = (p: number) => percent.format(p);
@@ -64,11 +64,11 @@ export const elapsed = (ms: number) =>
 
 /** "1 appel payant (0,4 centime)", "aucun appel payant" */
 export function paid(usage: SearchUsage) {
-  if (!usage.paid_calls) return "aucun appel payant";
+  if (!usage.paid_calls) return "no paid calls";
   const cents = usage.cost_cents;
   const cost =
     cents > 0
-      ? ` (${decimal.format(cents)} centime${cents >= 2 ? "s" : ""})`
+      ? ` (${decimal.format(cents)} cent${cents === 1 ? "" : "s"})`
       : "";
-  return plural(usage.paid_calls, "appel payant", "appels payants") + cost;
+  return plural(usage.paid_calls, "paid call", "paid calls") + cost;
 }

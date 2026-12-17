@@ -53,7 +53,7 @@ export function ImagePreview({
           className="explorer-image-trigger"
           style={{ aspectRatio: String(ratio) }}
           onClick={() => setOpen(true)}
-          aria-label={`Afficher l’image originale : ${alt}`}
+          aria-label={`Show the original image: ${alt}`}
         >
           <img
             src={previewUrl}
@@ -69,22 +69,22 @@ export function ImagePreview({
         </button>
       ) : (
         <div className="explorer-image-fallback" style={{ aspectRatio: String(ratio) }}>
-          <span>Aperçu indisponible</span>
+          <span>Preview unavailable</span>
           <a
             href={originalUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="link-button"
           >
-            Ouvrir l’original <ArrowSquareOut size={13} aria-hidden="true" />
+            Open the original <ArrowSquareOut size={13} aria-hidden="true" />
           </a>
         </div>
       )}
       {open && (
         <Dialog
           wide
-          title={alt || "Image originale"}
-          closeLabel="Fermer l’image"
+          title={alt || "Original image"}
+          closeLabel="Close the image"
           onClose={() => setOpen(false)}
         >
           <div className="explorer-lightbox">
@@ -105,7 +105,7 @@ export function ImagePreview({
                 rel="noopener noreferrer"
                 className="button explorer-lightbox-link"
               >
-                Ouvrir dans un nouvel onglet <ArrowSquareOut size={14} aria-hidden="true" />
+                Open in a new tab <ArrowSquareOut size={14} aria-hidden="true" />
               </a>
             </div>
           </div>

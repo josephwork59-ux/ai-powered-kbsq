@@ -114,7 +114,7 @@ export function useHistory(onUnauthorized: () => void) {
             setStatus("loading");
             return onUnauthorized();
           }
-          setError(e instanceof Error ? e.message : "Chiffres indisponibles.");
+          setError(e instanceof Error ? e.message : "Figures unavailable.");
           if (e instanceof APIError && e.status === 403) {
             // The key cannot read documents: polling will not change that.
             clearHistoryCache();
@@ -140,19 +140,19 @@ export function useHistory(onUnauthorized: () => void) {
 
 // A day is a calendar date: formatted in UTC so it never shifts.
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
-const longDay = new Intl.DateTimeFormat("fr-FR", {
+const longDay = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
   day: "numeric",
   month: "short",
   year: "numeric",
   timeZone: "UTC",
 });
-const shortDay = new Intl.DateTimeFormat("fr-FR", {
+const shortDay = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
   timeZone: "UTC",
 });
-const fullDay = new Intl.DateTimeFormat("fr-FR", {
+const fullDay = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "long",
   year: "numeric",

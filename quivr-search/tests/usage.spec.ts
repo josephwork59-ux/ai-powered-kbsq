@@ -258,12 +258,12 @@ test.afterEach(async () => {
   await engine.close();
 });
 
-const usage = (page: Page) => page.getByRole("region", { name: "Utilisation" });
+const usage = (page: Page) => page.getByRole("region", { name: "Usage" });
 const block = (page: Page, name: string) =>
   usage(page).getByRole("region", { name });
 // The hour ranges a top query's trend reads under the pointer.
 const queryTips = (page: Page) =>
-  block(page, "Requêtes fréquentes")
+  block(page, "Frequent queries")
     .locator(".usage-trend")
     .first()
     .evaluate((trend) =>
@@ -281,12 +281,12 @@ test("l’utilisation montre les documents par source, les recherches, les alert
   });
   await page.setViewportSize({ width: 1440, height: 1600 });
   await page.goto("/?view=admin");
-  await page.getByRole("tab", { name: "Utilisation" }).click();
+  await page.getByRole("tab", { name: "Usage" }).click();
 
-  const documents = block(page, "Documents reçus");
+  const documents = block(page, "Documents received");
   const day = received("24h", 20);
   await expect(documents).toContainText(
-    `${day.total.toLocaleString("fr-FR")} documents`,
+    `${day.total.toLocaleString("en-GB")} documents`,
   );
   await expect(documents).toContainText(`de ${day.sources} sources en 24 h`);
   const legend = documents
@@ -295,7 +295,7 @@ test("l’utilisation montre les documents par source, les recherches, les alert
   // Five sources stacked, the rest folded together, largest first; the hand-added namespace is named.
   await expect(legend).toHaveCount(6);
   await expect(legend.first()).toContainText("Dépêches exemple");
-  await expect(legend.nth(3)).toContainText("À la main");
+  await expect(legend.nth(3)).toContainText("By hand");
   await expect(legend.last()).toContainText("4 autres sources");
 
   // Pointing at a column shows its range and its sources.
@@ -305,7 +305,7 @@ test("l’utilisation montre les documents par source, les recherches, les alert
   // The columns hold every bucket the read listed: all but the sources past its limit.
   await expect(chart).toHaveAccessibleName(
     new RegExp(
-      `: ${(day.total - UNLISTED.documents).toLocaleString("fr-FR").replace(/\s/g, "\\s")} documents,`,
+      `: ${(day.total - UNLISTED.documents).toLocaleString("en-GB").replace(/\s/g, "\\s")} documents,`,
     ),
   );
   const columns = chart.locator(".usage-slot");
@@ -315,7 +315,7 @@ test("l’utilisation montre les documents par source, les recherches, les alert
   );
   await expect(chart.locator(".usage-tip")).toContainText(/\d+ documents?$/);
 
-  const searchBlock = block(page, "Recherches");
+  const searchBlock = block(page, "Searches");
   await expect(searchBlock).toContainText(
     "2 échecs · 3 hors objectif de temps",
   );
@@ -329,10 +329,10 @@ test("l’utilisation montre les documents par source, les recherches, les alert
     "35 ms",
   );
 
-  await expect(block(page, "Alertes déclenchées")).toContainText(
-    `${matches("24h").total} articles attrapés`,
+  await expect(block(page, "Alerts triggered")).toContainText(
+    `${matches("24h").total} articles caught`,
   );
-  const queries = block(page, "Requêtes fréquentes").getByRole("listitem");
+  const queries = block(page, "Frequent queries").getByRole("listitem");
   await expect(queries).toHaveCount(QUERIES.length);
   await expect(queries.first()).toContainText(
     topQueries("24h", true).items[0].query,
@@ -376,7 +376,7 @@ test("l’utilisation montre les documents par source, les recherches, les alert
     }),
   ).toHaveAccessibleName(
     new RegExp(
-      `: ${(week.total - UNLISTED.documents).toLocaleString("fr-FR").replace(/\s/g, "\\s")} documents,`,
+      `: ${(week.total - UNLISTED.documents).toLocaleString("en-GB").replace(/\s/g, "\\s")} documents,`,
     ),
   );
   for (const kind of ["received", "searches", "matches", "top-queries"])
@@ -396,10 +396,10 @@ test("sans enregistrement du texte, les requêtes fréquentes disent comment l�
   await usageEngine(page, { recording: false });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/?view=admin");
-  await page.getByRole("tab", { name: "Utilisation" }).click();
-  const queries = block(page, "Requêtes fréquentes");
+  await page.getByRole("tab", { name: "Usage" }).click();
+  const queries = block(page, "Frequent queries");
   await expect(queries.getByRole("status")).toContainText(
-    "Le texte des recherches n’est pas enregistré",
+    "Search text is not recorded",
   );
   await expect(queries.locator("code")).toHaveText(
     "observability.record_query_text",
@@ -407,7 +407,7 @@ test("sans enregistrement du texte, les requêtes fréquentes disent comment l�
   await expect(queries.getByRole("listitem")).toHaveCount(0);
   // The other blocks are unaffected.
   await expect(
-    block(page, "Recherches").getByRole("table", { name: /temps de réponse/ }),
+    block(page, "Searches").getByRole("table", { name: /temps de réponse/ }),
   ).toBeVisible();
   await queries.screenshot({
     path: info.outputPath("usage-recording-off.png"),
@@ -421,17 +421,17 @@ test("un bloc vide ou en échec ne cache pas les autres, et se relit sur Réessa
   await usageEngine(page, { failing, empty: new Set(["received"]) });
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto("/?view=admin");
-  await page.getByRole("tab", { name: "Utilisation" }).click();
-  await expect(block(page, "Documents reçus")).toContainText(
+  await page.getByRole("tab", { name: "Usage" }).click();
+  await expect(block(page, "Documents received")).toContainText(
     "0 document en 24 h",
   );
-  await expect(block(page, "Documents reçus").getByRole("img")).toHaveCount(0);
-  const alerts = block(page, "Alertes déclenchées");
+  await expect(block(page, "Documents received").getByRole("img")).toHaveCount(0);
+  const alerts = block(page, "Alerts triggered");
   await expect(alerts.getByRole("alert")).toContainText(
     "Le moteur ne répond pas.",
   );
   await expect(
-    block(page, "Recherches").getByRole("table", { name: /temps de réponse/ }),
+    block(page, "Searches").getByRole("table", { name: /temps de réponse/ }),
   ).toBeVisible();
   const wide = await page.evaluate(() =>
     [...document.querySelectorAll(".usage-grid *")]
@@ -451,8 +451,8 @@ test("un bloc vide ou en échec ne cache pas les autres, et se relit sur Réessa
   await usage(page).screenshot({ path: info.outputPath("usage-phone.png") });
 
   failing.clear();
-  await alerts.getByRole("button", { name: "Réessayer" }).click();
-  await expect(alerts).toContainText("articles attrapés");
+  await alerts.getByRole("button", { name: "Try again" }).click();
+  await expect(alerts).toContainText("articles caught");
 });
 
 test("l’horloge des colonnes s’arrête onglet caché et rattrape quand il revient", async ({
@@ -462,9 +462,9 @@ test("l’horloge des colonnes s’arrête onglet caché et rattrape quand il re
   await page.clock.install({ time: NOW });
   await page.setViewportSize({ width: 1440, height: 1600 });
   await page.goto("/?view=admin");
-  await page.getByRole("tab", { name: "Utilisation" }).click();
+  await page.getByRole("tab", { name: "Usage" }).click();
   await expect(
-    block(page, "Requêtes fréquentes").getByRole("listitem"),
+    block(page, "Frequent queries").getByRole("listitem"),
   ).toHaveCount(QUERIES.length);
   const shown = await queryTips(page);
   expect(shown.length).toBeGreaterThan(0);
@@ -503,9 +503,9 @@ test("des blocs qui portent leurs bornes ne font pas avancer les colonnes", asyn
   await page.clock.install({ time: NOW });
   await page.setViewportSize({ width: 1440, height: 1600 });
   await page.goto("/?view=admin");
-  await page.getByRole("tab", { name: "Utilisation" }).click();
+  await page.getByRole("tab", { name: "Usage" }).click();
   await expect(
-    block(page, "Requêtes fréquentes").getByRole("listitem"),
+    block(page, "Frequent queries").getByRole("listitem"),
   ).toHaveCount(QUERIES.length);
   const shown = await queryTips(page);
   expect(shown.length).toBeGreaterThan(0);

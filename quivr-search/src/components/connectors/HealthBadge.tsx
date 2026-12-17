@@ -15,18 +15,18 @@ const STATES: Record<
   DisplayState,
   { label: string; Icon: typeof CheckCircle; tone: string }
 > = {
-  active: { label: "Actif", Icon: CheckCircle, tone: "ok" },
-  silent: { label: "Silencieux", Icon: Moon, tone: "quiet" },
-  access_error: { label: "Accès refusé", Icon: WarningCircle, tone: "error" },
+  active: { label: "Active", Icon: CheckCircle, tone: "ok" },
+  silent: { label: "Silent", Icon: Moon, tone: "quiet" },
+  access_error: { label: "Access denied", Icon: WarningCircle, tone: "error" },
   credential_expiring: {
-    label: "Identifiant bientôt expiré",
+    label: "Credential expiring soon",
     Icon: Clock,
     tone: "warn",
   },
-  disabled: { label: "Désactivé", Icon: MinusCircle, tone: "quiet" },
-  paused: { label: "En pause", Icon: PauseCircle, tone: "quiet" },
-  failing: { label: "En échec", Icon: WarningCircle, tone: "error" },
-  starting: { label: "Premier relevé…", Icon: CircleDashed, tone: "quiet" },
+  disabled: { label: "Disabled", Icon: MinusCircle, tone: "quiet" },
+  paused: { label: "Paused", Icon: PauseCircle, tone: "quiet" },
+  failing: { label: "Failing", Icon: WarningCircle, tone: "error" },
+  starting: { label: "First check…", Icon: CircleDashed, tone: "quiet" },
 };
 
 export const healthLabel = (state: string) =>

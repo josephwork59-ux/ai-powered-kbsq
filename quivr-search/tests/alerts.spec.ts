@@ -51,7 +51,7 @@ async function addText(page: Page, text: string, enriched = false) {
 
 const alertRow = (page: Page, name: string) =>
   page
-    .getByRole("table", { name: "Alertes" })
+    .getByRole("table", { name: "Alerts" })
     .getByRole("row")
     .filter({ hasText: name });
 
@@ -62,15 +62,15 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
   await page.goto("/?view=alerts");
   await addText(page, `Orage de grêle sur la côte ${run}, avant la création de l’alerte.`);
   // The form opens in a panel from the page's button.
-  await page.getByRole("button", { name: "Nouvelle alerte" }).click();
+  await page.getByRole("button", { name: "New alert" }).click();
   await expect(
-    page.getByRole("heading", { name: "Nouvelle alerte" }),
+    page.getByRole("heading", { name: "New alert" }),
   ).toBeVisible();
 
   // A query with groups is written in the advanced field, read as it is
   // typed; a mistake is explained before saving.
-  await page.getByRole("button", { name: "Écrire une requête avancée" }).click();
-  const query = page.getByLabel("Requête avancée");
+  await page.getByRole("button", { name: "Write an advanced query" }).click();
+  const query = page.getByLabel("Advanced query");
   await query.fill("orage AND");
   await expect(page.locator("#alert-query-preview")).toHaveAttribute(
     "data-state",
@@ -88,18 +88,18 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
     "football",
   ]);
   await expect(page.locator(".alert-preview-title")).toHaveText(/^1 article sur les \d+ derniers$/);
-  await expect(page.getByRole("list", { name: "Articles qui auraient été attrapés" })).toContainText(`Orage de grêle sur la côte ${run}`);
+  await expect(page.getByRole("list", { name: "Articles that would have been caught" })).toContainText(`Orage de grêle sur la côte ${run}`);
   const name = `Orages ${run}`;
-  await page.getByLabel("Nom de l’alerte").fill(name);
+  await page.getByLabel("Alert name").fill(name);
   await page.screenshot({
     path: info.outputPath("alerts-compose.png"),
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Créer l’alerte" }).click();
+  await page.getByRole("button", { name: "Create the alert" }).click();
   const row = alertRow(page, name);
   await expect(row.getByTestId("alert-count")).toHaveText("0");
   // Saving closes the panel.
-  await expect(page.getByRole("form", { name: "Nouvelle alerte" })).toHaveCount(0);
+  await expect(page.getByRole("form", { name: "New alert" })).toHaveCount(0);
 
   // Only articles arriving after the alert count: a text without the words,
   // then one with them, then an RSS source with one article of each kind.
@@ -126,7 +126,7 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
   await expect(row.getByTestId("alert-count")).toHaveText("2");
   await row.getByRole("button", { name, exact: true }).click();
   await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible();
-  const caught = page.getByRole("list", { name: "Articles trouvés" });
+  const caught = page.getByRole("list", { name: "Articles found" });
   const typed = caught
     .locator(".caught")
     .filter({ hasText: `Orage de grêle sur le port ${run}` });
@@ -134,17 +134,17 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
     .locator(".caught")
     .filter({ hasText: `Grêle et orage sur le vignoble ${run}` });
   await expect(typed.locator(".caught-source")).toContainText(
-    "Ajouté à la main",
+    "Added manually",
   );
-  await expect(typed.getByRole("list", { name: "Mots trouvés" })).toContainText(
+  await expect(typed.getByRole("list", { name: "Words found" })).toContainText(
     "orage dans le texte",
   );
   await expect(fed.locator(".caught-source")).toContainText(`vigie-${run}`);
-  await expect(fed.getByRole("list", { name: "Mots trouvés" })).toContainText(
+  await expect(fed.getByRole("list", { name: "Words found" })).toContainText(
     "orage dans le titre et le texte",
   );
   await expect(caught.locator(".caught")).toHaveCount(2);
-  await expect(caught).not.toContainText("marché aux fleurs");
+  await expect(caught).not.toContainText("flower market");
   await page.screenshot({
     path: info.outputPath("alerts-detail.png"),
     fullPage: true,
@@ -158,8 +158,8 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
   });
   await expect(reader).toContainText("couché les vignes");
   await expect(
-    reader.getByRole("list", { name: "Pourquoi cet article" }),
-  ).toContainText(`Attrapé par votre alerte « ${name} »`);
+    reader.getByRole("list", { name: "Why this article" }),
+  ).toContainText(`Caught by your alert “${name} »`);
   await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(reader).toHaveCount(0);
@@ -169,12 +169,12 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
     .click();
 
   // In the feed, the caught articles carry the alert; the others do not.
-  const feed = page.getByRole("list", { name: "Derniers éléments" });
+  const feed = page.getByRole("list", { name: "Latest items" });
   const marked = (text: string) =>
     feed
       .getByRole("listitem")
       .filter({ hasText: text })
-      .getByRole("list", { name: "Alertes déclenchées" });
+      .getByRole("list", { name: "Alerts triggered" });
   await expect(marked(`Orage de grêle sur le port ${run}`)).toHaveText(name);
   await expect(marked(`Grêle et orage sur le vignoble ${run}`)).toHaveText(
     name,
@@ -197,22 +197,22 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
   await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible();
 
   // Pause, resume, edit (applies to later articles) and delete.
-  const actions = page.getByRole("group", { name: "Actions de l’alerte" });
-  const active = actions.getByRole("switch", { name: "Alerte active" });
+  const actions = page.getByRole("group", { name: "Alert actions" });
+  const active = actions.getByRole("switch", { name: "Alert on" });
   await active.click();
   await expect(active).toHaveAttribute("aria-checked", "false");
-  await expect(row.locator(".alert-state")).toHaveText("En pause");
+  await expect(row.locator(".alert-state")).toHaveText("Paused");
   await active.click();
   await expect(row.locator(".alert-state")).toHaveText("Active");
 
   // The alert fits the guided form, so it opens there.
-  await actions.getByRole("button", { name: "Modifier" }).click();
-  const edit = page.getByRole("form", { name: "Modifier l’alerte" });
-  await expect(edit.getByLabel("Au moins un de ces mots")).toHaveValue("orage grêle");
-  await edit.getByLabel("Tous ces mots").fill(`${run} tempête`);
-  await edit.getByLabel("Au moins un de ces mots").fill("");
-  await edit.getByLabel("Aucun de ces mots").fill("");
-  await edit.getByRole("button", { name: "Enregistrer" }).click();
+  await actions.getByRole("button", { name: "Edit" }).click();
+  const edit = page.getByRole("form", { name: "Edit the alert" });
+  await expect(edit.getByLabel("At least one of these words")).toHaveValue("orage grêle");
+  await edit.getByLabel("All of these words").fill(`${run} tempête`);
+  await edit.getByLabel("At least one of these words").fill("");
+  await edit.getByLabel("None of these words").fill("");
+  await edit.getByRole("button", { name: "Save" }).click();
   await expect(page.locator(".alert-sheet .sheet-rule .kw")).toHaveText([
     run,
     "tempête",
@@ -220,15 +220,15 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
   await expect(caught.locator(".caught")).toHaveCount(2);
 
   await actions
-    .getByRole("button", { name: `Plus d’actions pour ${name}` })
+    .getByRole("button", { name: `More actions for ${name}` })
     .click();
-  await actions.getByRole("menuitem", { name: "Supprimer" }).click();
+  await actions.getByRole("menuitem", { name: "Delete" }).click();
   await page
-    .getByRole("group", { name: "Confirmer la suppression" })
-    .getByRole("button", { name: "Supprimer définitivement" })
+    .getByRole("group", { name: "Confirm deletion" })
+    .getByRole("button", { name: "Delete permanently" })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Alertes", level: 1 }),
+    page.getByRole("heading", { name: "Alerts", level: 1 }),
   ).toBeVisible();
   await expect(alertRow(page, name)).toHaveCount(0);
 });
@@ -239,28 +239,28 @@ test("une alerte décrite en langage courant trouve un article formulé autremen
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/?view=alerts");
   await addText(page, `Les dockers cessent le travail au port ${run}, avant la création de l’alerte : un débrayage bloque les navires.`, true);
-  await page.getByRole("button", { name: "Nouvelle alerte" }).click();
+  await page.getByRole("button", { name: "New alert" }).click();
   await page
-    .getByRole("group", { name: "Type d’alerte" })
-    .getByRole("button", { name: "Un sujet décrit" })
+    .getByRole("group", { name: "Alert type" })
+    .getByRole("button", { name: "A described topic" })
     .click();
   await expect(page.locator("#alert-described-note")).toContainText(
-    "Le texte des articles est envoyé à ce service externe.",
+    "The text of articles is sent to this external service.",
   );
   await page
-    .getByLabel("Décrivez le sujet en une phrase")
+    .getByLabel("Describe the topic in a sentence")
     .fill("Des grèves dans les ports");
-  await page.getByRole("button", { name: "Tester sur les derniers articles" }).click();
-  await expect(page.getByRole("list", { name: "Articles qui auraient été attrapés" })).toContainText(
+  await page.getByRole("button", { name: "Test on the latest articles" }).click();
+  await expect(page.getByRole("list", { name: "Articles that would have been caught" })).toContainText(
     `Les dockers cessent le travail au port ${run}, avant la création`,
   );
   const name = `Ports ${run}`;
-  await page.getByLabel("Nom de l’alerte").fill(name);
+  await page.getByLabel("Alert name").fill(name);
   await page.screenshot({
     path: info.outputPath("alerts-described-compose.png"),
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Créer l’alerte" }).click();
+  await page.getByRole("button", { name: "Create the alert" }).click();
   const row = alertRow(page, name);
   // The new alert is selected: its sheet says what it looks for.
   await expect(page.locator(".alert-sheet .rule-quote")).toHaveText(
@@ -275,38 +275,38 @@ test("une alerte décrite en langage courant trouve un article formulé autremen
   );
   await row.getByRole("button", { name, exact: true }).click();
   await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible();
-  const caught = page.getByRole("list", { name: "Articles trouvés" });
+  const caught = page.getByRole("list", { name: "Articles found" });
   const item = caught
     .locator(".caught")
     .filter({ hasText: `Les dockers cessent le travail au port ${run}` });
   await expect(item.getByTestId("caught-score")).toHaveText("Score 0,92");
   // What the score means, and the alert's threshold, on hover or focus.
-  await expect(item.getByRole("tooltip")).toContainText("Très pertinent");
+  await expect(item.getByRole("tooltip")).toContainText("Very relevant");
   await expect(item.getByRole("tooltip")).toContainText("dépasse 0,50");
-  await expect(caught).not.toContainText(`marché aux fleurs ${run}`);
+  await expect(caught).not.toContainText(`flower market ${run}`);
   await page.screenshot({
     path: info.outputPath("alerts-described-detail.png"),
     fullPage: true,
   });
 
   // A described alert is edited and deleted like a keyword alert.
-  const actions = page.getByRole("group", { name: "Actions de l’alerte" });
-  await actions.getByRole("button", { name: "Modifier" }).click();
-  const edit = page.getByRole("form", { name: "Modifier l’alerte" });
+  const actions = page.getByRole("group", { name: "Alert actions" });
+  await actions.getByRole("button", { name: "Edit" }).click();
+  const edit = page.getByRole("form", { name: "Edit the alert" });
   await edit
-    .getByLabel("Décrivez le sujet en une phrase")
+    .getByLabel("Describe the topic in a sentence")
     .fill("Des inondations après de fortes pluies");
-  await edit.getByRole("button", { name: "Enregistrer" }).click();
+  await edit.getByRole("button", { name: "Save" }).click();
   await expect(page.locator(".alert-sheet .rule-quote")).toHaveText(
     "« Des inondations après de fortes pluies »",
   );
   await actions
-    .getByRole("button", { name: `Plus d’actions pour ${name}` })
+    .getByRole("button", { name: `More actions for ${name}` })
     .click();
-  await actions.getByRole("menuitem", { name: "Supprimer" }).click();
+  await actions.getByRole("menuitem", { name: "Delete" }).click();
   await page
-    .getByRole("group", { name: "Confirmer la suppression" })
-    .getByRole("button", { name: "Supprimer définitivement" })
+    .getByRole("group", { name: "Confirm deletion" })
+    .getByRole("button", { name: "Delete permanently" })
     .click();
   await expect(alertRow(page, name)).toHaveCount(0);
 });
@@ -323,9 +323,9 @@ test("sans classifieur, la page ne propose que les mots-clés et dit pourquoi", 
     });
   });
   await page.goto("/?view=alerts");
-  await page.getByRole("button", { name: "Nouvelle alerte" }).click();
-  await expect(page.getByLabel("Tous ces mots")).toBeVisible();
-  await expect(page.getByRole("group", { name: "Type d’alerte" })).toHaveCount(
+  await page.getByRole("button", { name: "New alert" }).click();
+  await expect(page.getByLabel("All of these words")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Alert type" })).toHaveCount(
     0,
   );
   await expect(page.locator(".alert-kind-off")).toContainText(

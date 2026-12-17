@@ -53,15 +53,15 @@ export const fetchCorpora = (signal?: AbortSignal, { fresh = false, waitForCount
 };
 
 const COMMON_LABELS: Record<string, string> = {
-  "metadata.language": "Langue",
-  "metadata.published_at": "Date de publication",
-  "metadata.source_type": "Type de source",
-  "metadata.source": "Source d’origine",
-  "metadata.author": "Auteur",
-  "metadata.subjects": "Sujets",
-  "metadata.tags": "Mots-clés",
-  "metadata.country": "Pays",
-  "metadata.place": "Lieu",
+  "metadata.language": "Language",
+  "metadata.published_at": "Publication date",
+  "metadata.source_type": "Source type",
+  "metadata.source": "Original source",
+  "metadata.author": "Author",
+  "metadata.subjects": "Topics",
+  "metadata.tags": "Keywords",
+  "metadata.country": "Country",
+  "metadata.place": "Place",
 };
 
 /** A field's name for people: the common fields in French, a corpus's own as declared. */
@@ -78,25 +78,25 @@ export const scopeOf = (picked: string[], demo: string) =>
 
 /** Items for a sentence: A, A et B, A, B et C. */
 const list = (items: string[]) =>
-  items.length > 1 ? `${items.slice(0, -1).join(", ")} et ${items.at(-1)}` : items[0] || "";
+  items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : items[0] || "";
 
 /** The corpora's names, for a sentence: « A », « A » et « B »… */
 export function corpusNames(ids: string[], corpora: Corpus[]) {
-  return list(ids.map((id) => `« ${corpora.find((c) => c.corpus_id === id)?.name || id} »`));
+  return list(ids.map((id) => `“${corpora.find((c) => c.corpus_id === id)?.name || id}”`));
 }
 
 /** Why the facade left a corpus out of several, for a sentence. */
 const REASONS: Record<NonNullable<Exclusion["reason"]>, [string, string]> = {
-  filter_too_broad: ["ce filtre y couvre trop de documents, précisez-le", "ce filtre y couvre trop de documents, précisez-le"],
+  filter_too_broad: ["this filter covers too many documents there, narrow it down", "this filter covers too many documents there, narrow it down"],
   modality_filter_unavailable: [
-    "il doit être reconstruit pour être filtré par type de contenu",
-    "ils doivent être reconstruits pour être filtrés par type de contenu",
+    "it must be rebuilt to be filtered by content type",
+    "they must be rebuilt to be filtered by content type",
   ],
   metadata_filter_unavailable: [
-    "il doit être reconstruit pour être filtré par métadonnées",
-    "ils doivent être reconstruits pour être filtrés par métadonnées",
+    "it must be rebuilt to be filtered by metadata",
+    "they must be rebuilt to be filtered by metadata",
   ],
-  unavailable: ["il ne répond pas pour l’instant", "ils ne répondent pas pour l’instant"],
+  unavailable: ["it is not responding right now", "they are not responding right now"],
 };
 
 /**
@@ -112,12 +112,12 @@ export function exclusionNotice(excluded: Exclusion[], corpora: Corpus[]) {
   return [...byFields.values()]
     .map((group) => {
       const one = group.length === 1;
-      const fields = group[0].fields.map((f) => `« ${fieldLabel(f)} »`);
+      const fields = group[0].fields.map((f) => `“${fieldLabel(f)}”`);
       const reason = !fields.length && group[0].reason ? REASONS[group[0].reason] : undefined;
       const lacks = reason
         ? reason[one ? 0 : 1]
-        : `${one ? "il n’a" : "ils n’ont"} pas ${fields.length > 1 ? "les champs" : "le champ"} ${list(fields)}`;
-      return `${one ? "Le corpus" : "Les corpus"} ${corpusNames(group.map((e) => e.corpus_id), corpora)} ${one ? "est exclu" : "sont exclus"} : ${lacks}.`;
+        : `${one ? "it does not have" : "they do not have"} ${fields.length > 1 ? "the fields" : "the field"} ${list(fields)}`;
+      return `${one ? "The corpus" : "The corpora"} ${corpusNames(group.map((e) => e.corpus_id), corpora)} ${one ? "is excluded" : "are excluded"}: ${lacks}.`;
     })
     .join(" ");
 }

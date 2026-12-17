@@ -85,7 +85,7 @@ export function demoCorpora({ upstream, configured = "", onDropped = () => {} })
         name: NAME,
         idempotency_key: "quivr-web-demo.v1",
       });
-      if (response.status !== 201) throw failure(503, "La démo se prépare. Réessayez dans un instant.");
+      if (response.status !== 201) throw failure(503, "The demo is getting ready. Try again in a moment.");
       demo = response.data.corpus_id;
       checked = { at: Date.now() };
       return demo;
@@ -128,7 +128,7 @@ export function demoCorpora({ upstream, configured = "", onDropped = () => {} })
       const now = Date.now();
       const check = checked ?? (checked = { at: now - REFRESH_MS });
       const age = now - check.at;
-      const unavailable = () => failure(503, "La démo se prépare. Réessayez dans un instant.");
+      const unavailable = () => failure(503, "The demo is getting ready. Try again in a moment.");
       if (!fresh && age < REFRESH_MS) return Promise.resolve(true);
       if (!fresh && !check.promise && check.retryAt !== undefined && now < check.retryAt)
         return Promise.resolve(true);

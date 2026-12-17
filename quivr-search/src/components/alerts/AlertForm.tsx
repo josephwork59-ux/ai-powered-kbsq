@@ -25,8 +25,8 @@ import { AlertPreview } from "./AlertPreview";
 type Kind = "keywords" | "described";
 
 const KINDS: [Kind, string, string][] = [
-  ["keywords", "Des mots précis", "dès que ces mots apparaissent"],
-  ["described", "Un sujet décrit", "Quivr comprend le sens"],
+  ["keywords", "Specific words", "as soon as these words appear"],
+  ["described", "A described topic", "Quivr understands the meaning"],
 ];
 
 /**
@@ -127,12 +127,12 @@ export function AlertForm({
     if (!expression) {
       setError(
         isDescribed
-          ? `Décrivez le sujet en au moins ${DESCRIPTION.min} caractères.`
+          ? `Describe the topic in at least ${DESCRIPTION.min} characters.`
           : advanced
             ? parsed.state === "invalid"
               ? parsed.message
-              : "Écrivez la requête à surveiller."
-            : "Remplissez « Tous ces mots », « Cette phrase exacte » ou « Au moins un de ces mots ».",
+              : "Write the query to watch."
+            : "Fill in “All of these words”, “This exact phrase” or “At least one of these words”.",
       );
       return;
     }
@@ -154,9 +154,9 @@ export function AlertForm({
 
   const sourcesMenu = (
     <FilterMenu
-      title="Sources surveillées"
+      title="Watched sources"
       icon={<SourcesIcon size={15} />}
-      placeholder="Toutes les sources"
+      placeholder="All sources"
       summary={
         watched.length === 0
           ? undefined
@@ -173,7 +173,7 @@ export function AlertForm({
           changed();
         }}
       >
-        Toutes les sources
+        All sources
       </MenuOption>
       {allSources.map((ns) => (
         <MenuOption
@@ -207,18 +207,18 @@ export function AlertForm({
         </span>
         <div className="af-title-text">
           <h2 id={`${id}-title`} tabIndex={-1}>
-            {editing ? "Modifier l’alerte" : "Nouvelle alerte"}
+            {editing ? "Edit the alert" : "New alert"}
           </h2>
           <label className="visually-hidden" htmlFor={`${id}-name`}>
-            Nom de l’alerte
+            Alert name
           </label>
           <input
             id={`${id}-name`}
             className="af-name"
             value={name}
             maxLength={120}
-            placeholder={fallbackName || "Sans nom"}
-            title="Le nom de l’alerte ; par défaut, ce qu’elle surveille"
+            placeholder={fallbackName || "Unnamed"}
+            title="The alert’s name; by default, what it watches"
             onChange={(event) => {
               setName(event.target.value);
               changed();
@@ -227,7 +227,7 @@ export function AlertForm({
         </div>
       </div>
       {described ? (
-        <div className="af-kinds" role="group" aria-label="Type d’alerte">
+        <div className="af-kinds" role="group" aria-label="Alert type">
           {KINDS.map(([value, label, hint]) => (
             <button
               key={value}
@@ -252,15 +252,14 @@ export function AlertForm({
         </div>
       ) : (
         <p className="form-note alert-kind-off">
-          Les alertes sur un sujet décrit en une phrase ne sont pas activées sur ce déploiement : elles
-          demandent un classifieur externe.
+          Alerts on a topic described in a sentence are not enabled on this deployment: they need an external classifier.
         </p>
       )}
       {isDescribed ? (
         <div className="af-sentence">
-          <p className="af-line">Prévenez-moi quand un article parle de</p>
+          <p className="af-line">Notify me when an article mentions</p>
           <label className="visually-hidden" htmlFor={`${id}-description`}>
-            Décrivez le sujet en une phrase
+            Describe the topic in a sentence
           </label>
           <textarea
             id={`${id}-description`}
@@ -268,7 +267,7 @@ export function AlertForm({
             value={description}
             maxLength={DESCRIPTION.max}
             rows={2}
-            placeholder="des grèves dans les ports"
+            placeholder="strikes in ports"
             aria-describedby="alert-described-note"
             onChange={(event) => {
               setDescription(event.target.value);
@@ -276,7 +275,7 @@ export function AlertForm({
             }}
           />
           <DescribedNote id="alert-described-note" />
-          <div className="af-line af-sources">dans {sourcesMenu}</div>
+          <div className="af-line af-sources">in {sourcesMenu}</div>
         </div>
       ) : advanced ? (
         <QueryEditor
@@ -301,13 +300,13 @@ export function AlertForm({
                   changed();
                 }}
               >
-                Revenir au formulaire guidé
+                Back to the guided form
               </button>
             ) : (
               <p className="form-note query-unfit">
                 {parsed.state === "valid"
-                  ? "Le formulaire guidé ne sait pas afficher cette requête : elle reste telle quelle ici."
-                  : "Corrigez la requête pour pouvoir revenir au formulaire guidé."}
+                  ? "The guided form cannot show this query: it stays as it is here."
+                  : "Fix the query to go back to the guided form."}
               </p>
             )
           }
@@ -325,7 +324,7 @@ export function AlertForm({
           />
           <div className="query-built">
             <div className="query-built-head">
-              <span className="query-built-label">Requête</span>
+              <span className="query-built-label">Query</span>
               <button
                 type="button"
                 className="link-button"
@@ -336,7 +335,7 @@ export function AlertForm({
                   changed();
                 }}
               >
-                Écrire une requête avancée
+                Write an advanced query
               </button>
             </div>
             {built && <code className="query-built-code">{builtQuery}</code>}
@@ -345,8 +344,8 @@ export function AlertForm({
               parsed={built ? { state: "valid", expression: built } : { state: "empty" }}
               empty={
                 fieldTerms(fields.none).length
-                  ? "Ajoutez aussi des mots à chercher : « Aucun de ces mots » seul attraperait tout le reste."
-                  : "La requête et ce qu’elle attrapera s’écrivent ici à mesure que vous remplissez les champs."
+                  ? "Also add words to look for: “None of these words” alone would catch everything else."
+                  : "The query and what it will catch appear here as you fill in the fields."
               }
             />
           </div>
@@ -354,7 +353,7 @@ export function AlertForm({
       )}
       {!isDescribed && !advanced && !expression && (
         <p className="alert-preview alert-preview-title" data-empty="true">
-          Remplissez un champ pour voir ce que l’alerte aurait repéré.
+          Fill in a field to see what the alert would have caught.
         </p>
       )}
       {(isDescribed || !advanced || expression) && (
@@ -375,10 +374,10 @@ export function AlertForm({
       <div className="form-actions af-actions">
         <button className="button primary" data-ready={!!expression || undefined} disabled={busy}>
           {!editing && <PlusIcon size={16} />}
-          {busy ? (editing ? "Enregistrement…" : "Création…") : editing ? "Enregistrer" : "Créer l’alerte"}
+          {busy ? (editing ? "Saving…" : "Creating…") : editing ? "Save" : "Create the alert"}
         </button>
         <button type="button" className="button quiet" onClick={onCancel}>
-          Annuler
+          Cancel
         </button>
       </div>
     </form>

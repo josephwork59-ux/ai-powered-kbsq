@@ -51,7 +51,7 @@ export function useSubmit(minInterval: number) {
         errors[el.name] = el.validationMessage;
     const send = build(form, errors);
     if (Object.keys(errors).length || !send) {
-      setFailure({ message: "Corrigez les champs signalés.", fields: errors });
+      setFailure({ message: "Fix the highlighted fields.", fields: errors });
       return;
     }
     busyRef.current = true;

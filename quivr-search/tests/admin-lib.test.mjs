@@ -146,17 +146,17 @@ const settle = async () => {
   }
 };
 
-test("durations keep French formatting with a non-breaking space", () => {
+test("durations use English formatting with a non-breaking space", () => {
   assert.equal(duration(12), `12${NBSP}ms`);
   assert.equal(duration(999), `999${NBSP}ms`);
-  assert.equal(duration(1000), `1,00${NBSP}s`);
-  assert.equal(duration(1840), `1,84${NBSP}s`);
-  assert.equal(duration(42_100), `42,1${NBSP}s`);
+  assert.equal(duration(1000), `1.00${NBSP}s`);
+  assert.equal(duration(1840), `1.84${NBSP}s`);
+  assert.equal(duration(42_100), `42.1${NBSP}s`);
   assert.equal(duration(185_000), `3${NBSP}min 05${NBSP}s`);
   assert.equal(duration(7_800_000), `2${NBSP}h 10${NBSP}min`);
 
   assert.equal(short(640), `640${NBSP}ms`);
-  assert.equal(short(1840), `1,8${NBSP}s`);
+  assert.equal(short(1840), `1.8${NBSP}s`);
   assert.equal(short(42_000), `42${NBSP}s`);
   assert.equal(short(185_000), `3${NBSP}min`);
   assert.equal(short(7_200_000), `2${NBSP}h`);

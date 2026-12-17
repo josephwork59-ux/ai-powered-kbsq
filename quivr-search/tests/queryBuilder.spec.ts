@@ -19,7 +19,7 @@ test("chaque champ du formulaire guidé écrit sa part de la requête", () => {
   );
   expect(fieldTerms(' ,; "" ')).toEqual([]);
   // Quotes as phones and French keyboards type them keep a phrase too.
-  expect(fieldTerms("« coup de vent » “marché aux fleurs” orage")).toEqual(["coup de vent", "marché aux fleurs", "orage"]);
+  expect(fieldTerms("« coup de vent » “marché aux fleurs” orage")).toEqual(["coup de vent", "flower market", "orage"]);
   // Only words to avoid would catch everything else: not an alert yet.
   expect(build({ ...EMPTY_FORM, none: "football" })).toBeNull();
 });

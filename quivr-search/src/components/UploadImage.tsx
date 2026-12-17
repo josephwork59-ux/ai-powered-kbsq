@@ -81,7 +81,7 @@ export function UploadImage({
           return;
         if (Date.now() > deadline) {
           setError(
-            "Votre image est enregistrée. Le traitement continue ; vous pouvez vérifier son état à nouveau.",
+            "Your image is saved. Processing continues; you can check its status again.",
           );
           return;
         }
@@ -95,7 +95,7 @@ export function UploadImage({
         setError(
           err instanceof Error
             ? err.message
-            : "Impossible de vérifier cet import.",
+            : "Could not check this import.",
         );
       }
     };
@@ -124,18 +124,18 @@ export function UploadImage({
     if (!mediaType) {
       clearSelection();
       setError(
-        "Format non pris en charge. Choisissez une image JPEG, PNG ou WebP.",
+        "Format not supported. Choose a JPEG, PNG or WebP image.",
       );
       return;
     }
     if (candidate.size === 0) {
       clearSelection();
-      setError("Ce fichier est vide.");
+      setError("This file is empty.");
       return;
     }
     if (candidate.size > MAX_IMAGE_BYTES) {
       clearSelection();
-      setError("Cette image dépasse la taille maximale de 10 Mo.");
+      setError("This image is larger than the 10 MB limit.");
       return;
     }
 
@@ -206,7 +206,7 @@ export function UploadImage({
       setError(
         err instanceof Error
           ? err.message
-          : "L’envoi a échoué. Réessayez avec cette image.",
+          : "Sending failed. Try again with this image.",
       );
     } finally {
       if (uploadControllerRef.current === controller)
@@ -223,8 +223,8 @@ export function UploadImage({
 
   return (
     <Dialog
-      title="Importer une image"
-      closeLabel="Fermer l’import d’image"
+      title="Import an image"
+      closeLabel="Close image import"
       onClose={onClose}
     >
       <div className="add-content">
@@ -233,10 +233,9 @@ export function UploadImage({
             <div className="modal-icon">
               <ImageIcon size={24} aria-hidden="true" />
             </div>
-            <h2>Vos images, à portée de recherche.</h2>
+            <h2>Your images, ready to search.</h2>
             <p className="muted">
-              Importez une image JPEG, PNG ou WebP (10 Mo max). Elle sera
-              vérifiée, enregistrée et indexée dans votre espace.
+              Import a JPEG, PNG or WebP image (10 MB max). It will be checked, saved and indexed in your space.
             </p>
             <form
               onSubmit={(event) => {
@@ -249,7 +248,7 @@ export function UploadImage({
                 id="upload-image-file"
                 type="file"
                 accept={ACCEPT}
-                aria-label="Choisir une image"
+                aria-label="Choose an image"
                 className="visually-hidden"
                 disabled={sending}
                 onChange={(event) => pickFile(event.target.files?.[0])}
@@ -267,10 +266,10 @@ export function UploadImage({
                 >
                   <UploadSimple size={24} aria-hidden="true" />
                   <span className="upload-dropzone-title">
-                    Glissez une image ici ou parcourez vos fichiers
+                    Drop an image here or browse your files
                   </span>
                   <span className="upload-dropzone-hint">
-                    JPEG, PNG ou WebP · 10 Mo maximum
+                    JPEG, PNG or WebP · 10 MB maximum
                   </span>
                   <button
                     type="button"
@@ -282,7 +281,7 @@ export function UploadImage({
                       inputRef.current?.click();
                     }}
                   >
-                    Choisir une image
+                    Choose an image
                   </button>
                 </div>
               ) : (
@@ -306,13 +305,13 @@ export function UploadImage({
                     disabled={sending}
                     onClick={clearSelection}
                   >
-                    Changer
+                    Change
                   </button>
                 </div>
               )}
               {sending && (
                 <p className="upload-progress" role="status" aria-live="polite">
-                  Transfert et vérification de l’image en cours…
+                  Uploading and checking the image…
                 </p>
               )}
               {error && (
@@ -322,7 +321,7 @@ export function UploadImage({
               )}
               <div className="modal-actions">
                 <button className="button" type="button" onClick={onClose}>
-                  Fermer
+                  Close
                 </button>
                 <button
                   className="button primary"
@@ -330,7 +329,7 @@ export function UploadImage({
                   disabled={sending || !file}
                 >
                   <UploadSimple size={17} aria-hidden="true" />
-                  {sending ? "Envoi en cours…" : "Importer dans la démo"}
+                  {sending ? "Sending…" : "Import into the demo"}
                 </button>
               </div>
             </form>
@@ -342,17 +341,17 @@ export function UploadImage({
             </div>
             <h2>
               {ready
-                ? "Votre image est prête."
+                ? "Your image is ready."
                 : blocked
-                  ? "Votre image est conservée."
-                  : "Image reçue."}
+                  ? "Your image is kept."
+                  : "Image received."}
             </h2>
             <p className="muted">
               {ready
-                ? "Elle fait maintenant partie de votre espace de recherche."
+                ? "It is now part of your search space."
                 : blocked
-                  ? "Ce contenu ne peut pas être rendu disponible pour la recherche."
-                  : "Vous pouvez fermer cette fenêtre. Nous préparons votre image pour la recherche."}
+                  ? "This content cannot be made available for search."
+                  : "You can close this window. We are preparing your image for search."}
             </p>
             {file && previewUrl && (
               <div className="upload-preview">
@@ -372,7 +371,7 @@ export function UploadImage({
             <ol className="ingestion-steps" aria-live="polite">
               <li data-done="true">
                 <Check size={16} aria-hidden="true" />
-                <span>Image enregistrée</span>
+                <span>Image saved</span>
               </li>
               <li data-done={ready}>
                 <span className="step-indicator">
@@ -380,22 +379,20 @@ export function UploadImage({
                 </span>
                 <span>
                   {ready
-                    ? "Disponible pour la recherche"
+                    ? "Available for search"
                     : blocked
-                      ? "Traitement bloqué"
-                      : "Préparation de la recherche…"}
+                      ? "Processing blocked"
+                      : "Preparing search…"}
                 </span>
               </li>
               {ready && blocked && (
                 <li className="muted">
-                  L’image est disponible mais l’indexation sémantique n’a pas pu
-                  être préparée.
+                  The image is available, but semantic indexing could not be prepared.
                 </li>
               )}
               {semanticPending && (
                 <li className="muted">
-                  L’image est enregistrée. L’indexation multimodale se prépare
-                  encore.
+                  The image is saved. Multimodal indexing is still being prepared.
                 </li>
               )}
             </ol>
@@ -410,13 +407,13 @@ export function UploadImage({
                     setPollAttempt((value) => value + 1);
                   }}
                 >
-                  Vérifier à nouveau
+                  Check again
                 </button>
               </div>
             )}
             <div className="modal-actions">
               <button type="button" className="button" onClick={resetAll}>
-                Importer une autre image
+                Import another image
               </button>
               {receipt.record_id && receipt.version_id && onOpen ? (
                 <button
@@ -424,7 +421,7 @@ export function UploadImage({
                   className="button primary"
                   onClick={() => onOpen(receipt.record_id!, receipt.version_id!)}
                 >
-                  Lire le document <ArrowRight size={17} aria-hidden="true" />
+                  Read the document <ArrowRight size={17} aria-hidden="true" />
                 </button>
               ) : (
                 <button
@@ -432,7 +429,7 @@ export function UploadImage({
                   className="button primary"
                   onClick={onClose}
                 >
-                  Fermer
+                  Close
                 </button>
               )}
             </div>

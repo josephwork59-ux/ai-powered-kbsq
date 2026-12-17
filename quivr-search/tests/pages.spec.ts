@@ -12,9 +12,9 @@ test.beforeEach(async ({ page }) => {
 
 const pages = [
   // The snapshot only: the live stream stays up, so nothing retries by itself.
-  { tab: "Fil", route: "**/demo/feed" },
+  { tab: "Feed", route: "**/demo/feed" },
   { tab: "Sources", route: "**/v0/connector-kinds" },
-  { tab: "Alertes", route: "**/demo/alerts" },
+  { tab: "Alerts", route: "**/demo/alerts" },
 ];
 
 test("chaque page annonce sa panne de la même façon et s’en remet, sur mobile", async ({
@@ -33,7 +33,7 @@ test("chaque page annonce sa panne de la même façon et s’en remet, sur mobil
     // A tab's name also carries its badge ("Alertes 3, …"). The feed is
     // read when the app opens, so its failure shows on the first load.
     const link = nav.getByRole("link", { name: new RegExp(`^${tab}`) });
-    if (tab === "Fil") await page.goto("/");
+    if (tab === "Feed") await page.goto("/");
     else await link.click();
     await expect(link).toHaveAttribute("aria-current", "page");
     const alert = page.getByRole("alert");
@@ -48,7 +48,7 @@ test("chaque page annonce sa panne de la même façon et s’en remet, sur mobil
       ),
     ).toBe(true);
     await page.unroute(route);
-    await alert.getByRole("button", { name: "Réessayer" }).click();
+    await alert.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByRole("alert")).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name: tab, level: 1 }),

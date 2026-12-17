@@ -201,58 +201,58 @@ export function alertMessage(
   kind: Alert["kind"] = "keywords",
 ): string {
   if (!(error instanceof APIError))
-    return error instanceof Error ? error.message : "La demande a échoué.";
+    return error instanceof Error ? error.message : "The request failed.";
   switch (error.code) {
     case "invalid_expression":
       return kind === "described"
-        ? "Le moteur d’alertes refuse cette description : les alertes décrites ne sont peut-être pas activées."
-        : "Le moteur d’alertes refuse cette requête. Vérifiez les mots et les parenthèses.";
+        ? "The alerts engine rejects this description: described alerts may not be enabled."
+        : "The alerts engine rejects this query. Check the words and parentheses.";
     case "unsupported_evaluator":
-      return "Le moteur d’alertes n’est pas installé sur ce déploiement.";
+      return "The alerts engine is not installed on this deployment.";
     case "subscription_deleted":
     case "saved_query_deleted":
-      return "Cette alerte a été supprimée entre-temps.";
+      return "This alert has been deleted in the meantime.";
     case "evaluator_unavailable":
     case "evaluator_error":
       return kind === "described"
-        ? "Le classifieur ne répond pas pour le moment. Réessayez dans un instant."
-        : "Le moteur d’alertes ne répond pas pour le moment. Réessayez dans un instant.";
+        ? "The classifier is not responding right now. Try again in a moment."
+        : "The alerts engine is not responding right now. Try again in a moment.";
     case "idempotency_conflict":
-      return "Une demande précédente différente est en cours. Rechargez la page puis réessayez.";
+      return "A different earlier request is in progress. Reload the page and try again.";
     default:
       return error.message;
   }
 }
 
 const PARTS: Record<string, string> = {
-  title: "le titre",
-  body: "le texte",
-  summary: "le résumé",
-  caption: "une légende",
+  title: "the title",
+  body: "the text",
+  summary: "the summary",
+  caption: "a caption",
 };
 
 /** « orage » dans le titre et le texte */
 export function whereFound(parts: string[]): string {
-  const names = [...new Set(parts.map((p) => PARTS[p] || `« ${p} »`))];
+  const names = [...new Set(parts.map((p) => PARTS[p] || `“${p}”`))];
   if (!names.length) return "";
   return names.length === 1
     ? names[0]
-    : `${names.slice(0, -1).join(", ")} et ${names.at(-1)}`;
+    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
 /** 0.97 → « 0,97 » */
 export const score = (value: number) =>
-  value.toLocaleString("fr-FR", {
+  value.toLocaleString("en-GB", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
 
 export const sourceLabel = (namespace: string) =>
   namespace === "web-demo"
-    ? "Ajouté à la main"
+    ? "Added manually"
     : namespace
       ? displayName(namespace)
-      : "Source inconnue";
+      : "Unknown source";
 
 const LIVE_INTERVAL = 3000;
 

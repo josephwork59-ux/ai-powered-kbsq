@@ -47,9 +47,9 @@ export function intervals(catalog: KindCatalog) {
 
 function sourceError(error: unknown, minInterval: number) {
   if (error instanceof APIError && error.code === "source_namespace_in_use")
-    return "Une source active porte déjà ce nom. Choisissez-en un autre.";
+    return "An active source already has this name. Choose another one.";
   if (error instanceof APIError && error.code === "invalid_config")
-    return "Cette adresse n’est pas acceptée comme fil : elle doit commencer par http:// ou https://.";
+    return "This address is not accepted as a feed: it must start with http:// or https://.";
   return connectorMessage(error, minInterval);
 }
 
@@ -165,7 +165,7 @@ export function AddSource({
       });
       onCreated(
         connector,
-        `« ${connector.source_namespace} » ajoutée. Ses premiers articles arrivent dans un instant.`,
+        `“${connector.source_namespace}” added. Its first articles will arrive in a moment.`,
       );
       return true;
     } catch (e) {
@@ -195,15 +195,14 @@ export function AddSource({
   return (
     <section className="add-source" aria-labelledby={`${id}-title`}>
       <div className="form-intro">
-        <h2 id={`${id}-title`}>Ajouter une source</h2>
+        <h2 id={`${id}-title`}>Add a source</h2>
         <p>
-          Collez l’adresse d’un site ou d’un journal. Quivr trouve tout seul
-          son fil d’actualités et le relève régulièrement.
+          Paste the address of a site or a newspaper. Quivr finds its news feed by itself and checks it regularly.
         </p>
       </div>
       <form
         className="source-form"
-        aria-label="Ajouter une source"
+        aria-label="Add a source"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -211,7 +210,7 @@ export function AddSource({
         }}
       >
         <div className="form-field">
-          <label htmlFor={`${id}-url`}>Adresse du site</label>
+          <label htmlFor={`${id}-url`}>Site address</label>
           <input
             ref={input}
             id={`${id}-url`}
@@ -247,12 +246,12 @@ export function AddSource({
             {checking && (
               <p className="form-help">
                 <CircleNotch size={14} className="spin" aria-hidden="true" />{" "}
-                Recherche du fil d’actualités…
+                Looking for the news feed…
               </p>
             )}
             {found && feed && found.feeds.length === 1 && (
               <div className="found-card">
-                <p className="found-label">Fil trouvé</p>
+                <p className="found-label">Feed found</p>
                 <p className="found-title">{feed.title}</p>
                 <p className="found-url">{feed.url}</p>
               </div>
@@ -273,7 +272,7 @@ export function AddSource({
         {found && found.feeds.length > 1 && (
           <fieldset className="feed-choices">
             <legend>
-              {found.feeds.length} fils trouvés. Lequel suivre ?
+              {found.feeds.length} feeds found. Which one do you want to follow?
             </legend>
             {found.feeds.map((f, index) => (
               <label key={f.url} className="feed-choice">
@@ -296,7 +295,7 @@ export function AddSource({
         )}
         {found && (
           <div className="form-field">
-            <label htmlFor={`${id}-name`}>Nom de la source</label>
+            <label htmlFor={`${id}-name`}>Source name</label>
             <input
               id={`${id}-name`}
               className="form-input"
@@ -312,7 +311,7 @@ export function AddSource({
         )}
         <div className="form-field">
           <span className="form-label" id={`${id}-interval`}>
-            Vérifier les nouveautés toutes les…
+            Check for new items every…
           </span>
           <div
             className="segmented"
@@ -337,7 +336,7 @@ export function AddSource({
           disabled={!ready}
           aria-busy={busy === "create"}
         >
-          {busy === "create" ? "Ajout…" : "Commencer la collecte"}
+          {busy === "create" ? "Adding…" : "Start collecting"}
         </button>
       </form>
       {suggestions.length > 0 && (
@@ -355,7 +354,7 @@ export function AddSource({
                     disabled={added || busy !== null}
                     aria-busy={busy === marker}
                     aria-label={
-                      added ? `${s.title} (déjà suivie)` : `Ajouter ${s.title}`
+                      added ? `${s.title} (already followed)` : `Add ${s.title}`
                     }
                     title={feedHost(s.url)}
                     onClick={() =>

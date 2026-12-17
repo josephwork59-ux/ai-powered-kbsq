@@ -24,7 +24,7 @@ import { intervals } from "./AddSource";
 import { FAILURES, WeekSpark, nameOf, resumable, weekRates, type SourceStats } from "./SourceList";
 import { SourceLogo } from "../feed/SourceLogo";
 
-function When({ value, empty = "Jamais" }: { value?: string; empty?: string }) {
+function When({ value, empty = "Never" }: { value?: string; empty?: string }) {
   if (!value) return <>{empty}</>;
   return (
     <time dateTime={value} title={formatAbsolute(value)}>
@@ -91,7 +91,7 @@ export function ConnectorDetail({
       onClose();
     } catch (e) {
       const message = e instanceof Error && !(e instanceof APIError) ? e.message : connectorMessage(e, catalog.min_interval_seconds);
-      setError(scheduled ? `Intervalle enregistré, mais pas le nom : ${message}` : message);
+      setError(scheduled ? `Interval saved, but not the name: ${message}` : message);
       setBusy(false);
     }
   };
@@ -101,15 +101,15 @@ export function ConnectorDetail({
     try {
       await onRemove(connector);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "La source n’a pas pu être retirée.");
+      setError(e instanceof Error ? e.message : "The source could not be removed.");
       setBusy(false);
     }
   };
 
   return (
-    <Dialog title="Réglages" label={`Réglages de ${name}`} closeLabel="Fermer les réglages" onClose={onClose} wide>
+    <Dialog title="Settings" label={`Settings for ${name}`} closeLabel="Close settings" onClose={onClose} wide>
       <div className="settings">
-        <aside className="settings-summary" aria-label="Résumé">
+        <aside className="settings-summary" aria-label="Summary">
           <div className="settings-id">
             <SourceLogo
               namespace={connector.source_namespace}
@@ -122,30 +122,30 @@ export function ConnectorDetail({
           </div>
           <dl className="sc-stats settings-stats">
             <div>
-              <dt>par jour</dt>
+              <dt>per day</dt>
               <dd>{stats ? perDay : "—"}</dd>
             </div>
             <div>
-              <dt>repérés</dt>
+              <dt>found</dt>
               <dd>{stats ? stats.caught : "—"}</dd>
             </div>
           </dl>
           <WeekSpark week={week} most={most} now={now} counted={!!stats} />
           <dl className="settings-facts">
-            <dt>Dernier article</dt>
+            <dt>Latest article</dt>
             <dd>
-              <When value={h.last_item_at} empty="Aucun pour l’instant" />
+              <When value={h.last_item_at} empty="None yet" />
             </dd>
             {h.last_error && (
               <>
-                <dt>Dernière erreur</dt>
+                <dt>Last error</dt>
                 <dd data-tone="error">
-                  {FAILURES[h.last_error.code] || "erreur"} (<code>{h.last_error.code}</code>),{" "}
+                  {FAILURES[h.last_error.code] || "error"} (<code>{h.last_error.code}</code>),{" "}
                   <When value={h.last_error.at} />
                 </dd>
               </>
             )}
-            <dt>Ajoutée</dt>
+            <dt>Added</dt>
             <dd>
               <When value={connector.created_at} />
             </dd>
@@ -162,19 +162,19 @@ export function ConnectorDetail({
             }}
           >
             <label className="form-field">
-              <span className="form-label">Nom</span>
+              <span className="form-label">Name</span>
               <input
                 className="form-input"
                 value={draft}
                 maxLength={80}
                 placeholder={connector.source_namespace}
-                title="Vide, la source reprend son nom d’origine"
+                title="When empty, the source uses its original name again"
                 onChange={(event) => setDraft(event.target.value)}
               />
             </label>
             <div className="form-field">
               <span className="form-label" id="settings-interval">
-                Vérifier les nouveautés toutes les…
+                Check for new items every…
               </span>
               {connector.enabled ? (
                 <div className="segmented" role="group" aria-labelledby="settings-interval">
@@ -187,14 +187,14 @@ export function ConnectorDetail({
               ) : (
                 <p className="settings-note">
                   {resumable(connector, kind)
-                    ? "En pause : la collecte reprend depuis la carte de la source."
-                    : "En pause pour de bon : une source à identifiant ne reprend pas. Ajoutez-la de nouveau pour relancer la collecte."}
+                    ? "Paused: resume collection from the source’s card."
+                    : "Paused for good: a source with a credential cannot resume. Add it again to restart collection."}
                 </p>
               )}
             </div>
             {address ? (
               <div className="form-field">
-                <span className="form-label">Adresse du flux</span>
+                <span className="form-label">Feed address</span>
                 <a className="settings-address" href={address} target="_blank" rel="noreferrer" title={address}>
                   {address}
                 </a>
@@ -203,7 +203,7 @@ export function ConnectorDetail({
               Object.keys(connector.config).length > 0 && (
                 <div className="form-field">
                   <span className="form-label">Configuration</span>
-                  <dl className="settings-config" title="Une autre configuration est une autre source.">
+                  <dl className="settings-config" title="A different configuration is a different source.">
                     {Object.entries(connector.config).map(([key, value]) => (
                       <div key={key}>
                         <dt>{properties[key]?.title || key}</dt>
@@ -224,26 +224,26 @@ export function ConnectorDetail({
             </p>
           )}
           {confirming ? (
-            <div className="settings-actions" role="group" aria-label={`Retirer ${name}`}>
-              <span className="row-confirm">Retirer cette source ? Les articles déjà reçus restent.</span>
+            <div className="settings-actions" role="group" aria-label={`Remove ${name}`}>
+              <span className="row-confirm">Remove this source? Articles already received will stay.</span>
               <button type="button" className="button danger" disabled={busy} onClick={remove} autoFocus>
-                {busy ? "Retrait…" : "Oui, retirer"}
+                {busy ? "Removing…" : "Yes, remove"}
               </button>
               <button type="button" className="button" onClick={() => setConfirming(false)}>
-                Non
+                No
               </button>
             </div>
           ) : (
             <div className="settings-actions">
               <button type="button" className="button ghost-danger" onClick={() => setConfirming(true)}>
-                Retirer
+                Remove
               </button>
               <span className="settings-gap" />
               <button type="button" className="button" onClick={onClose}>
-                Annuler
+                Cancel
               </button>
               <button className="button primary" form="settings-form" disabled={busy}>
-                {busy ? "Enregistrement…" : "Enregistrer"}
+                {busy ? "Saving…" : "Save"}
               </button>
             </div>
           )}
@@ -281,31 +281,29 @@ function CredentialSection({
     catalog.credential_deposits === "available";
   return (
     <section aria-labelledby="detail-credential">
-      <h2 id="detail-credential">Identifiant</h2>
+      <h2 id="detail-credential">Credential</h2>
       <p>
         {c ? (
           <>
-            <Key size={15} aria-hidden="true" /> Présent · version {c.version} ·
-            déposé <When value={c.deposited_at} />
+            <Key size={15} aria-hidden="true" /> Present · version {c.version} · added <When value={c.deposited_at} />
             {c.expires_at ? (
-              <> · expire le {formatAbsolute(c.expires_at)}</>
+              <> · expires on {formatAbsolute(c.expires_at)}</>
             ) : (
-              " · sans expiration"
+              " · no expiry"
             )}
           </>
         ) : (
-          "Aucun identifiant déposé."
+          "No credential added."
         )}
       </p>
       {done && (
         <p role="status" className="success-text">
-          Identifiant remplacé. Il s’applique dès la prochaine collecte.
+          Credential replaced. It applies from the next collection.
         </p>
       )}
       {!canDeposit && connector.enabled && kind?.credential_schema && (
         <p className="inline-note">
-          <Key size={16} aria-hidden="true" /> Le dépôt d’identifiants est
-          désactivé sur ce déploiement.
+          <Key size={16} aria-hidden="true" /> Adding credentials is disabled on this deployment.
         </p>
       )}
       {canDeposit && !open && (
@@ -318,7 +316,7 @@ function CredentialSection({
             setOpen(true);
           }}
         >
-          {c ? "Remplacer l’identifiant" : "Déposer un identifiant"}
+          {c ? "Replace the credential" : "Add a credential"}
         </button>
       )}
       {canDeposit && open && (
@@ -369,19 +367,19 @@ function CredentialSection({
             name="secret"
             errors={failure?.fields || {}}
             secret
-            legend="Nouvel identifiant"
+            legend="New credential"
           />
           <ExpiryField name="expires_at" error={failure?.fields.expires_at} />
           <div className="form-row">
             <button className="button primary" disabled={busy}>
-              {busy ? "Dépôt…" : "Déposer le nouvel identifiant"}
+              {busy ? "Adding…" : "Add the new credential"}
             </button>
             <button
               type="button"
               className="button"
               onClick={() => setOpen(false)}
             >
-              Annuler
+              Cancel
             </button>
           </div>
         </form>

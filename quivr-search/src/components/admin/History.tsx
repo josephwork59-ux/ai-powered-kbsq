@@ -22,7 +22,7 @@ export function History({ onUnauthorized, bare }: SectionProps) {
   return (
     <AdminSection
       id="history"
-      title="Documents en base"
+      title="Stored documents"
       bare={bare}
       status={history.data ? "ready" : history.status}
       error={history.error}
@@ -47,47 +47,45 @@ function Stored({ data }: { data: HistoryData }) {
       <div className="history-figures">
         <Figure
           value={count(data.total)}
-          unit={data.total > 1 ? "documents" : "document"}
+          unit={data.total === 1 ? "document" : "documents"}
           detail={
             data.truncated
-              ? "en base, retirés compris"
-              : `en base depuis le ${dayName(data.first_day)}, retirés compris`
+              ? "stored, withdrawn included"
+              : `stored since ${dayName(data.first_day)}, withdrawn included`
           }
         />
         <Figure
           value={count(today)}
-          unit="aujourd’hui"
-          detail={`${dayLabel(data.today)}, jusqu’à maintenant`}
+          unit="today"
+          detail={`${dayLabel(data.today)}, until now`}
         />
         <Figure
           value={count(empty)}
-          unit={empty > 1 ? "jours sans document" : "jour sans document"}
-          detail={`avant aujourd’hui, sur ${plural(past.length, "jour")}`}
+          unit={empty === 1 ? "day without documents" : "days without documents"}
+          detail={`before today, out of ${plural(past.length, "day")}`}
           tone={empty ? "warn" : undefined}
         />
       </div>
       <DayColumns days={days} />
       <p className="history-note">
-        Un document compte au jour où Quivr a reçu sa version actuelle, dans le
-        fuseau {data.time_zone} : une correction le déplace au jour de sa
-        nouvelle version. Les documents retirés restent comptés.
+        A document counts on the day Quivr received its current version, in the time zone {data.time_zone}: a correction moves it to the day of its new version. Withdrawn documents still count.
         {data.undated > 0 &&
-          ` Le total compte aussi ${documents(data.undated)} sans version actuelle, donc sans jour.`}
+          ` The total also includes ${documents(data.undated)} with no current version, and so no day.`}
         {data.truncated &&
-          ` Les jours avant le ${dayName(data.first_day)} ne sont pas montrés : un an au plus.`}
+          ` Days before ${dayName(data.first_day)} are not shown: one year at most.`}
       </p>
       <details
         className="history-days"
         onToggle={(event) => setDetailsOpen(event.currentTarget.open)}
       >
-        <summary>Détail par jour ({plural(days.length, "jour")})</summary>
+        <summary>Details by day ({plural(days.length, "day")})</summary>
         <table className="history-table">
           <caption className="visually-hidden">
-            Documents en base par jour, du plus récent au plus ancien
+            Stored documents per day, newest to oldest
           </caption>
           <thead>
             <tr>
-              <th scope="col">Jour</th>
+              <th scope="col">Day</th>
               <th scope="col">Documents</th>
             </tr>
           </thead>
@@ -151,8 +149,8 @@ function DayColumns({ days }: { days: HistoryData["days"] }) {
   const summary = useMemo(
     () =>
       peak >= 0
-        ? `Documents en base par jour, du ${dayName(days[0].day)} à aujourd’hui : au plus ${documents(max)} (${dayLabel(days[peak].day)}). Le détail par jour suit le graphique.`
-        : `Documents en base par jour, du ${dayName(days[0].day)} à aujourd’hui : aucun.`,
+        ? `Stored documents per day, from ${dayName(days[0].day)} to today: at most ${documents(max)} (${dayLabel(days[peak].day)}). Details by day follow the chart.`
+        : `Stored documents per day, from ${dayName(days[0].day)} to today: none.`,
     [days, max, peak],
   );
   const { step, labels } = useMemo(() => {
@@ -208,7 +206,7 @@ function DayColumns({ days }: { days: HistoryData["days"] }) {
     return () => slot?.removeAttribute("data-point");
   }, [point, bars]);
   const describe = (i: number) =>
-    `${dayLabel(days[i].day)} : ${days[i].count ? documents(days[i].count) : "aucun document"}`;
+    `${dayLabel(days[i].day)}: ${days[i].count ? documents(days[i].count) : "no documents"}`;
   return (
     <div className="usage-chart history-chart">
       <div
@@ -257,7 +255,7 @@ function DayColumns({ days }: { days: HistoryData["days"] }) {
           >
             <p className="usage-tip-range">{dayLabel(days[point].day)}</p>
             <p className="usage-tip-total">
-              {days[point].count ? documents(days[point].count) : "Aucun document"}
+              {days[point].count ? documents(days[point].count) : "No documents"}
             </p>
           </div>
         )}

@@ -122,7 +122,7 @@ function RenameField({
       done.current = true;
       onDone(back);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Le nom n’a pas pu être enregistré.");
+      setError(e instanceof Error ? e.message : "The name could not be saved.");
     } finally {
       setSaving(false);
     }
@@ -134,8 +134,8 @@ function RenameField({
         value={value}
         maxLength={80}
         disabled={saving}
-        aria-label={`Nouveau nom de ${nameOf(c)}`}
-        title="Vide, la source reprend son nom d’origine"
+        aria-label={`New name for ${nameOf(c)}`}
+        title="When empty, the source uses its original name again"
         aria-describedby={`rename-${c.connector_id}`}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) => {
@@ -159,7 +159,7 @@ function RenameField({
       >
         {error || (
           <>
-            <kbd>Entrée</kbd> pour valider · <kbd>Échap</kbd> pour annuler
+            <kbd>Enter</kbd> to confirm · <kbd>Esc</kbd> to cancel
           </>
         )}
       </p>
@@ -240,7 +240,7 @@ const SourceCard = memo(function SourceCard({
     try {
       await action();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "La demande a échoué.");
+      setError(e instanceof Error ? e.message : "The request failed.");
     } finally {
       setBusy(false);
     }
@@ -261,7 +261,7 @@ const SourceCard = memo(function SourceCard({
     try {
       await onRetry(c);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "La demande a échoué.");
+      setError(e instanceof Error ? e.message : "The request failed.");
     } finally {
       setChecking(false);
     }
@@ -270,9 +270,9 @@ const SourceCard = memo(function SourceCard({
   const { week, perDay, most } = weekRates(c, stats, now);
   // How often it is read, or since when it is paused: the state's tooltip.
   const schedule = c.enabled
-    ? `Vérifiée toutes les ${formatInterval(c.schedule.interval_seconds)}`
+    ? `Checked every ${formatInterval(c.schedule.interval_seconds)}`
     : c.disabled_at
-      ? `En pause depuis le ${formatAbsolute(c.disabled_at)}`
+      ? `Paused since ${formatAbsolute(c.disabled_at)}`
       : undefined;
 
   return (
@@ -314,8 +314,8 @@ const SourceCard = memo(function SourceCard({
               <button
                 type="button"
                 className="sc-pen"
-                aria-label={`Renommer ${name}`}
-                title="Renommer"
+                aria-label={`Rename ${name}`}
+                title="Rename"
                 onClick={() => setRenaming(true)}
               >
                 <PencilIcon size={14} />
@@ -330,8 +330,8 @@ const SourceCard = memo(function SourceCard({
             className="sc-switch"
             data-on={c.enabled}
             disabled={busy}
-            aria-label={c.enabled ? `Mettre en pause ${name}` : `Reprendre ${name}`}
-            title={c.enabled ? "Mettre en pause" : "Reprendre la collecte"}
+            aria-label={c.enabled ? `Pause ${name}` : `Resume ${name}`}
+            title={c.enabled ? "Pause" : "Resume collection"}
             onClick={toggle}
           >
             <span className="switch-track" aria-hidden="true">
@@ -348,7 +348,7 @@ const SourceCard = memo(function SourceCard({
               <>
                 {problem && " "}
                 <span className="muted">
-                  Dernière erreur : {FAILURES[h.last_error.code] || <code>{h.last_error.code}</code>},{" "}
+                  Last error: {FAILURES[h.last_error.code] || <code>{h.last_error.code}</code>},{" "}
                   <Time value={h.last_error.at} />.
                 </span>
               </>
@@ -362,16 +362,16 @@ const SourceCard = memo(function SourceCard({
                   className="button small"
                   disabled={checking}
                   onClick={retry}
-                  aria-label={`Réessayer ${name}`}
+                  aria-label={`Try again: ${name}`}
                 >
                   <ArrowClockwise size={14} weight="bold" aria-hidden="true" />
-                  {checking ? "Vérification…" : "Réessayer"}
+                  {checking ? "Checking…" : "Try again"}
                 </button>
               )}
               {renew && (
                 <button type="button" className="button small" onClick={() => onOpen(c.connector_id)}>
-                  Renouveler la connexion
-                  <span className="visually-hidden"> de {name}</span>
+                  Renew the connection
+                  <span className="visually-hidden"> for {name}</span>
                 </button>
               )}
             </div>
@@ -380,23 +380,23 @@ const SourceCard = memo(function SourceCard({
       ) : (
         <dl className="sc-stats">
           <div>
-            <dt>par jour</dt>
+            <dt>per day</dt>
             <dd>{stats ? perDay : "—"}</dd>
           </div>
           <div>
-            <dt>dans le fil</dt>
+            <dt>in the feed</dt>
             <dd>{stats ? stats.all : "—"}</dd>
           </div>
           <div>
-            <dt>repérés</dt>
+            <dt>found</dt>
             <dd>{stats ? stats.caught : "—"}</dd>
           </div>
         </dl>
       )}
       <WeekSpark week={week} most={most} now={now} counted={!!stats} />
       {confirming ? (
-        <div className="sc-foot row-actions" role="group" aria-label={`Retirer ${name}`}>
-          <span className="row-confirm">Retirer cette source ? Les articles déjà reçus restent.</span>
+        <div className="sc-foot row-actions" role="group" aria-label={`Remove ${name}`}>
+          <span className="row-confirm">Remove this source? Articles already received will stay.</span>
           <button
             ref={confirmRef}
             type="button"
@@ -404,10 +404,10 @@ const SourceCard = memo(function SourceCard({
             disabled={busy}
             onClick={act(() => onRemove(c))}
           >
-            {busy ? "Retrait…" : "Oui, retirer"}
+            {busy ? "Removing…" : "Yes, remove"}
           </button>
           <button type="button" className="button small" onClick={() => setConfirming(false)}>
-            Non
+            No
           </button>
         </div>
       ) : (
@@ -417,10 +417,10 @@ const SourceCard = memo(function SourceCard({
             {state === "active" || state === "silent" ? (
               h.last_item_at ? (
                 <>
-                  Dernier article <Time value={h.last_item_at} />
+                  Latest article <Time value={h.last_item_at} />
                 </>
               ) : (
-                "Aucun article pour l’instant"
+                "No articles yet"
               )
             ) : (
               status.label
@@ -439,7 +439,7 @@ const SourceCard = memo(function SourceCard({
                     setRenaming(true);
                   }}
                 >
-                  Renommer
+                  Rename
                 </button>
                 <button
                   type="button"
@@ -450,7 +450,7 @@ const SourceCard = memo(function SourceCard({
                     onOpen(c.connector_id);
                   }}
                 >
-                  Réglages
+                  Settings
                 </button>
                 <button
                   type="button"
@@ -462,7 +462,7 @@ const SourceCard = memo(function SourceCard({
                     setConfirming(true);
                   }}
                 >
-                  Retirer
+                  Remove
                 </button>
               </>
             )}

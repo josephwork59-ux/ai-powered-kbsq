@@ -22,7 +22,7 @@ const at = (ago, namespace = "Dépêches") => ({
   received_at: new Date(NOW - ago).toISOString(),
 });
 
-const dayMonth = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
+const dayMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 
 const reference = ({ createdAt, caught, oldest, arrived, now, total }) => {
   const times = caught

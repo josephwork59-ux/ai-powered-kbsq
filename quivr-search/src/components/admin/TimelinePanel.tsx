@@ -27,9 +27,9 @@ const CELL: Record<string, StepKey> = {
   evaluated: "alerts",
 };
 const EXTRA: Record<string, string> = {
-  accepted: "Arrivée",
-  quarantined: "Quarantaine",
-  withdrawn: "Retrait",
+  accepted: "Arrival",
+  quarantined: "Quarantine",
+  withdrawn: "Withdrawal",
 };
 // Pipeline order: core steps and the flow's running or pending cells.
 const ORDER = [
@@ -49,7 +49,7 @@ const ORDER = [
 const ORDER_INDEX = new Map(ORDER.map((key, index) => [key, index]));
 const labelOf = (step: string) =>
   EXTRA[step] || STEPS.find((s) => s.key === CELL[step])?.label || step;
-const clock = new Intl.DateTimeFormat("fr-FR", {
+const clock = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
   second: "2-digit",
@@ -266,7 +266,7 @@ export const TimelinePanel = memo(function TimelinePanel({
       .catch((e) => {
         if (controller.signal.aborted) return;
         if (e instanceof APIError && e.status === 401) return onUnauthorized();
-        setError(e instanceof Error ? e.message : "Parcours indisponible.");
+        setError(e instanceof Error ? e.message : "Journey unavailable.");
       });
     return () => controller.abort();
   }, [version, revision, attempt, onUnauthorized]);
@@ -295,13 +295,13 @@ export const TimelinePanel = memo(function TimelinePanel({
       aria-labelledby="timeline-title"
     >
       <div className="timeline-top">
-        <span className="timeline-kicker">Parcours du document</span>
+        <span className="timeline-kicker">Document journey</span>
         <button
           type="button"
           className="icon-button"
           onClick={onClose}
-          aria-label="Fermer le parcours"
-          title="Fermer (Échap)"
+          aria-label="Close the journey"
+          title="Close (Esc)"
         >
           <X size={18} aria-hidden="true" />
         </button>
@@ -309,13 +309,13 @@ export const TimelinePanel = memo(function TimelinePanel({
       <div className="timeline-scroll">
         {error && !timeline ? (
           <Notice
-            title="Parcours indisponible."
+            title="Journey unavailable."
             onRetry={() => setAttempt((n) => n + 1)}
           >
             {error}
           </Notice>
         ) : !timeline ? (
-          <LoadingState label="Chargement du parcours…" rows={3} />
+          <LoadingState label="Loading the journey…" rows={3} />
         ) : (
           <Content
             timeline={timeline}
@@ -386,8 +386,8 @@ const Content = memo(function Content({
       </h2>
       <p className="timeline-meta">
         <span className="flow-source">{sourceName(doc.source_namespace)}</span>
-        {time.accepted !== undefined && <span>Reçu à {at(time.accepted)}</span>}
-        {doc.replaced && <span>Version remplacée depuis</span>}
+        {time.accepted !== undefined && <span>Received at {at(time.accepted)}</span>}
+        {doc.replaced && <span>Version since replaced</span>}
       </p>
       <p
         className="timeline-key"
@@ -400,16 +400,16 @@ const Content = memo(function Content({
         }
       >
         {doc.state === "quarantined" ? (
-          "Mis en quarantaine : pas trouvable"
+          "Quarantined: not searchable"
         ) : ready !== undefined ? (
           <>
-            Trouvable en <strong>{duration(ready - origin)}</strong>
+            Searchable in <strong>{duration(ready - origin)}</strong>
           </>
         ) : doc.state === "withdrawn" ? (
-          "Retiré avant d’être trouvable"
+          "Withdrawn before it became searchable"
         ) : (
           <>
-            En cours depuis <strong>{short(now - origin)}</strong>
+            Running for <strong>{short(now - origin)}</strong>
           </>
         )}
       </p>
@@ -426,15 +426,15 @@ const Content = memo(function Content({
             <span key={t} style={{ left: place(origin + t) }} />
           ))}
         </div>
-        <ol className="gantt-rows" aria-label="Étapes">
+        <ol className="gantt-rows" aria-label="Steps">
           {bars.map((bar) => {
             const exact =
               bar.state === "none"
-                ? "aucune alerte ne suit ce corpus"
+                ? "no alert follows this corpus"
                 : bar.to === undefined
-                  ? "à venir"
+                  ? "to come"
                   : bar.state === "run"
-                    ? `depuis ${at(bar.from ?? bar.to)}`
+                    ? `since ${at(bar.from ?? bar.to)}`
                     : bar.from !== undefined
                       ? `${at(bar.from)} → ${at(bar.to)}`
                       : at(bar.to);
@@ -446,16 +446,16 @@ const Content = memo(function Content({
                 tabIndex={0}
                 aria-label={
                   bar.state === "none"
-                    ? `${bar.label} : ${exact}`
-                    : `${bar.label} : ${
+                    ? `${bar.label}: ${exact}`
+                    : `${bar.label}: ${
                         bar.state === "todo"
-                          ? "à venir"
+                          ? "to come"
                           : bar.state === "run"
-                            ? `en cours depuis ${short(bar.ms ?? 0)}`
+                            ? `running for ${short(bar.ms ?? 0)}`
                             : bar.ms !== undefined
                               ? duration(bar.ms)
-                              : "terminé"
-                      }${bar.state === "slow" ? ", plus lent que d’habitude" : ""}, ${exact}${bar.plugin ? `, par ${bar.plugin}` : ""}`
+                              : "done"
+                      }${bar.state === "slow" ? ", slower than usual" : ""}, ${exact}${bar.plugin ? `, by ${bar.plugin}` : ""}`
                 }
               >
                 <span className="gantt-label">
@@ -468,7 +468,7 @@ const Content = memo(function Content({
                 </span>
                 <span className="gantt-track">
                   {bar.state === "none" && (
-                    <span className="gantt-none">Aucune alerte</span>
+                    <span className="gantt-none">No alerts</span>
                   )}
                   {bar.to !== undefined &&
                     (bar.from !== undefined ? (
@@ -493,7 +493,7 @@ const Content = memo(function Content({
                   {bar.state === "none"
                     ? ""
                     : bar.state === "todo"
-                      ? "à venir"
+                      ? "to come"
                       : bar.ms !== undefined
                         ? bar.state === "run"
                           ? `${short(bar.ms)}…`
@@ -514,7 +514,7 @@ const Content = memo(function Content({
               className="button"
               onClick={() => onOpen(doc.record_id, doc.version_id)}
             >
-              Lire dans le fil <ArrowRight size={16} aria-hidden="true" />
+              Read in the feed <ArrowRight size={16} aria-hidden="true" />
             </button>
           </div>
         )}

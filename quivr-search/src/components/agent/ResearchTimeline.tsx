@@ -3,17 +3,17 @@ import { ScrollRow } from "./ScrollRow";
 import { latencyLabel, PHASES, type CitationData, type FoundRecord, type PhaseData, type StepData } from "../../lib/agent";
 
 const KIND_LABELS: Record<StepData["kind"], string> = {
-  facets: "Facettes",
-  search: "Recherche",
-  read: "Lecture",
-  lookup: "Vérification",
+  facets: "Facets",
+  search: "Search",
+  read: "Reading",
+  lookup: "Verification",
 };
-const MODE_LABELS = { lexical: "mots-clés", semantic: "sens", hybrid: "hybride" } as const;
+const MODE_LABELS = { lexical: "keywords", semantic: "meaning", hybrid: "hybrid" } as const;
 
 /** One line of the research as the stream told it, in the order it arrived. */
 export type TraceItem = { id: string; narration: string } | { id: string; step: StepData };
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** "0:07", "1:32": elapsed time as a running clock. */
 export function clockOf(ms: number) {
@@ -112,21 +112,21 @@ export function ResearchTimeline({
   const summary = live
     ? current
       ? `${current[1]}…`
-      : "Recherche en cours…"
+      : "Searching…"
     : [
-        plural(counts.searches, "recherche"),
-        plural(counts.documents, "document vu", "documents vus"),
-        plural(sources, "source vérifiée", "sources vérifiées"),
+        plural(counts.searches, "search", "searches"),
+        plural(counts.documents, "document seen", "documents seen"),
+        plural(sources, "verified source", "verified sources"),
         ...(elapsed !== undefined && elapsed >= 1000 ? [latencyLabel(elapsed)] : []),
       ].join(" · ");
   const stats = [
-    plural(counts.searches, "recherche"),
-    plural(counts.documents, "document vu", "documents vus"),
-    ...(counts.checked !== undefined ? [plural(counts.checked, "passage vérifié", "passages vérifiés")] : []),
+    plural(counts.searches, "search", "searches"),
+    plural(counts.documents, "document seen", "documents seen"),
+    ...(counts.checked !== undefined ? [plural(counts.checked, "verified passage", "verified passages")] : []),
   ];
 
   return (
-    <section className="agent-timeline" data-live={live || undefined} aria-label="Déroulé de la recherche">
+    <section className="agent-timeline" data-live={live || undefined} aria-label="Search steps">
       <button
         type="button"
         className="agent-timeline-toggle"
@@ -162,13 +162,13 @@ export function ResearchTimeline({
       </p>
       <div id={id} className="agent-timeline-body" hidden={!open}>
         <div className="agent-activity-head">
-          <ol className="agent-phases" aria-label="Étapes">
+          <ol className="agent-phases" aria-label="Steps">
             {PHASES.map(([phase, label]) => (
               <li key={phase} className="agent-phase" data-status={status.get(phase) || "pending"}>
                 <span className="agent-phase-dot" aria-hidden="true" />
                 <span className="agent-phase-label">{label}</span>
                 <span className="visually-hidden">
-                  {status.get(phase) === "done" ? " (terminée)" : status.get(phase) === "active" ? " (en cours)" : " (à venir)"}
+                  {status.get(phase) === "done" ? " (done)" : status.get(phase) === "active" ? " (in progress)" : " (to come)"}
                 </span>
               </li>
             ))}
@@ -180,7 +180,7 @@ export function ResearchTimeline({
           </p>
         </div>
         {trace.length > 0 && (
-          <ol className="agent-steps" aria-label="Recherches et lectures">
+          <ol className="agent-steps" aria-label="Searches and reading">
             {trace.map((item) =>
               "narration" in item ? (
                 <li key={item.id} className="agent-narration" dir="auto">
@@ -206,14 +206,14 @@ export function ResearchTimeline({
 
 /** What a step did, in a reader's words. */
 function stepWhat(step: StepData): string {
-  if (step.kind === "read") return `« ${step.title || step.record_id || "Document"} »`;
+  if (step.kind === "read") return `“${step.title || step.record_id || "Document"}”`;
   if (step.kind === "lookup") {
     if (step.checked !== undefined && step.status === "done")
-      return `${plural(step.checked, "passage vérifié", "passages vérifiés")}, ${plural(step.hits ?? 0, "retenu")}`;
-    return step.title || "Citations contre le texte en vigueur";
+      return `${plural(step.checked, "verified passage", "verified passages")}, ${plural(step.hits ?? 0, "kept", "kept")}`;
+    return step.title || "Citations against the current text";
   }
-  if (step.kind === "search") return step.query ? `« ${step.query} »` : "";
-  return step.query || "Répartition du corpus";
+  if (step.kind === "search") return step.query ? `“${step.query}”` : "";
+  return step.query || "Corpus breakdown";
 }
 
 export function ToolStepCard({
@@ -238,7 +238,7 @@ export function ToolStepCard({
       </span>
       <div className="agent-step-main">
         <p className="agent-step-line">
-          <span className="agent-step-kind">{step.kind === "read" ? "Lecture de" : KIND_LABELS[step.kind]}</span>
+          <span className="agent-step-kind">{step.kind === "read" ? "Reading" : KIND_LABELS[step.kind]}</span>
           <span className="agent-step-what" dir="auto">
             {stepWhat(step)}
           </span>
@@ -262,7 +262,7 @@ export function ToolStepCard({
       <span className="agent-step-figures">
         {step.status === "running" ? (
           <>
-            <span className="agent-spinner" role="status" aria-label="En cours" />
+            <span className="agent-spinner" role="status" aria-label="In progress" />
             {running !== undefined && running >= 1000 && (
               <span className="agent-step-badge" data-tone="quiet" aria-hidden="true">
                 {Math.floor(running / 1000)} s
@@ -271,12 +271,12 @@ export function ToolStepCard({
           </>
         ) : step.status === "error" ? (
           <span className="agent-step-badge" data-tone="error" title={step.message}>
-            Échec
+            Failed
           </span>
         ) : (
           <>
             {step.hits !== undefined && step.kind !== "lookup" && (
-              <span className="agent-step-badge">{plural(step.hits, "résultat")}</span>
+              <span className="agent-step-badge">{plural(step.hits, "result")}</span>
             )}
             {step.latency_ms !== undefined && (
               <span className="agent-step-badge" data-tone="quiet">
@@ -287,7 +287,7 @@ export function ToolStepCard({
         )}
       </span>
       {!!step.found?.length && (
-        <ScrollRow className="agent-found" label="Documents trouvés">
+        <ScrollRow className="agent-found" label="Documents found">
           {step.found.map((doc, i) => (
             <li key={doc.record_id} style={{ animationDelay: `${Math.min(i, 7) * 40}ms` }}>
               <FoundChip doc={doc} citation={cited?.get(doc.record_id)} onOpen={onOpen} />
@@ -302,7 +302,7 @@ export function ToolStepCard({
 const shortDate = (iso?: string) => {
   if (!iso) return "";
   const date = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 };
 
 /** A tint from 0 to 5 that stays the same for the same source. */
@@ -322,7 +322,7 @@ export function FoundChip({
   onOpen?: (citation: CitationData, from: HTMLElement | null) => void;
 }) {
   const origin = doc.source || doc.title;
-  const initial = (origin.match(/[\p{L}\p{N}]/u)?.[0] ?? "•").toLocaleUpperCase("fr");
+  const initial = (origin.match(/[\p{L}\p{N}]/u)?.[0] ?? "•").toLocaleUpperCase("en");
   const meta = [doc.source, shortDate(doc.published_at), doc.modality === "audio" ? "audio" : ""].filter(Boolean).join(" · ");
   const body = (
     <>
@@ -343,11 +343,11 @@ export function FoundChip({
         type="button"
         className="agent-found-chip"
         data-cited=""
-        title={`${doc.title} : ouvrir la source citée`}
+        title={`${doc.title}: open the cited source`}
         onClick={(event) => onOpen(citation, event.currentTarget)}
       >
         {body}
-        <span className="visually-hidden"> (source citée {citation.handle})</span>
+        <span className="visually-hidden"> (cited source {citation.handle})</span>
       </button>
     );
   return (

@@ -82,7 +82,7 @@ for (const { name, model } of ADAPTERS) {
     const { message } = await ask(url, "Quand le pont a-t-il ouvert ?", { model, modalities: ["text"] });
     assert.deepEqual(searches(mcpCalls).map((c) => c.args.corpus_ids), [["crp_a", "crp_b"]], "only the corrected call reached the engine");
     const [refused, done] = stepsOf(message, "search").filter((s) => s.status !== "running");
-    assert.deepEqual([refused.status, refused.message, refused.corpora], ["error", "Corpus hors périmètre : appel refusé.", []], "the invented handle is not echoed back");
+    assert.deepEqual([refused.status, refused.message, refused.corpora], ["error", "Corpus out of scope: call refused.", []], "the invented handle is not echoed back");
     assert.equal(done.status, "done");
     // The model is told what is valid, and not what it invented.
     const told = JSON.stringify(modelRequests.find((r) => toolResults(r.body) === 1).body.messages.at(-1));
@@ -136,7 +136,7 @@ for (const { name, model } of ADAPTERS) {
         // The only engine traffic is the scope discovery before the model is asked: nothing after the refused call.
         assert.deepEqual(mcpCalls.map((c) => c.name), ["list_corpora"], label);
         const step = stepsOf(message, tool).at(-1);
-        assert.deepEqual([step.status, step.message, step.corpora], ["error", "Corpus hors périmètre : appel refusé.", ids.includes("crp_a") ? ["crp_a"] : []], label);
+        assert.deepEqual([step.status, step.message, step.corpora], ["error", "Corpus out of scope: call refused.", ids.includes("crp_a") ? ["crp_a"] : []], label);
         const told = JSON.stringify(modelRequests.find((r) => toolResults(r.body) === 1).body.messages.at(-1));
         assert.match(told, /choisis parmi : crp_a\./u, label);
         assert.ok(!/demo|crp_b|crp_private/u.test(told), `${label}: nothing invented is echoed`);

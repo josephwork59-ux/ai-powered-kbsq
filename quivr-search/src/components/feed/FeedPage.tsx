@@ -314,7 +314,7 @@ export function FeedPage({
             deepOn && error instanceof APIError
               ? deepError(error)
               : error instanceof APIError && error.status === 503 && near
-                ? "La recherche par idées proches est momentanément indisponible. Cherchez les mots exacts, ou réessayez."
+                ? "Similar-ideas search is temporarily unavailable. Search for the exact words, or try again."
                 : error.message,
           );
           setSearching("error");
@@ -680,7 +680,7 @@ export function FeedPage({
       await createAlert(query.slice(0, 120), expression, randomKey());
       await alerts.reload();
       notify(
-        `C’est noté : vous serez prévenu dès qu’un nouvel article parlera de « ${query} ».`,
+        `Done: you will be notified as soon as a new article mentions “${query}”.`,
       );
     } catch (e) {
       if (e instanceof APIError && e.status === 401) onUnauthorized();
@@ -697,28 +697,28 @@ export function FeedPage({
 
   const searchTitle =
     searching === "ready"
-      ? `${rows.length}${capped && rows.length === dated.length ? "+" : ""} article${rows.length > 1 ? "s" : ""} sur « ${query} »`
-      : `« ${query} »`;
+      ? `${rows.length}${capped && rows.length === dated.length ? "+" : ""} article${rows.length === 1 ? "" : "s"} for “${query}”`
+      : `“${query}”`;
 
   let empty: { title: string; text: string } | null = null;
   if (query && searching === "ready" && !rows.length)
     empty = base.length || searchedSources.length
-      ? { title: "Rien ici pour ce filtre.", text: "Retirez un filtre pour voir tous les résultats." }
+      ? { title: "Nothing here for this filter.", text: "Remove a filter to see all results." }
       : {
-          title: "Aucun article ne parle de ça.",
+          title: "No articles mention this.",
           text: meaning
-            ? "Essayez un autre mot, ou créez une alerte : vous serez prévenu dès qu’un article en parlera."
-            : "Activez « Idées proches » pour trouver aussi les articles qui en parlent avec d’autres mots.",
+            ? "Try another word, or create an alert: you will be notified as soon as an article mentions it."
+            : "Turn on “Similar ideas” to also find articles that say it in other words.",
         };
   else if (!query && day && dayFeed.status === "ready" && !dayFeed.next && !rows.length)
     empty = base.length
-      ? { title: "Rien ici pour ce filtre.", text: "Retirez un filtre pour voir tout ce jour." }
-      : { title: "Aucun article ce jour-là.", text: "Choisissez un autre jour dans le filtre Date." };
+      ? { title: "Nothing here for this filter.", text: "Remove a filter to see the whole day." }
+      : { title: "No articles that day.", text: "Choose another day in the Date filter." };
   else if (!query && !day && feed.items.length && !rows.length)
     empty =
       filter.read === "unread" && !filter.alerts.length && !filter.sources.length
-        ? { title: "Vous avez tout lu.", text: "Les prochains articles arriveront ici." }
-        : { title: "Rien ici pour ce filtre.", text: "Retirez un filtre pour voir tout le fil." };
+        ? { title: "You have read everything.", text: "The next articles will arrive here." }
+        : { title: "Nothing here for this filter.", text: "Remove a filter to see the whole feed." };
   // The default list holds the latest articles only: the rest is a day away.
   const older = !query && !day && feed.status === "ready" && rows.length > 0 &&
     !!counts && counts.total > feed.items.length;
@@ -760,7 +760,7 @@ export function FeedPage({
   );
   return (
     <main className="board feed-board" data-reading={!!doc || undefined}>
-      <h1 className="visually-hidden">Fil</h1>
+      <h1 className="visually-hidden">Feed</h1>
       <p className="visually-hidden" role="status" aria-live="polite">
         {feed.announcement}
       </p>
@@ -772,7 +772,7 @@ export function FeedPage({
             </h2>
           ) : (
             <h2 id="feed-title" className="visually-hidden">
-              Derniers articles
+              Latest articles
             </h2>
           )}
           {query && (
@@ -786,8 +786,8 @@ export function FeedPage({
                 className="near-switch"
                 title={
                   deepOn
-                    ? "La recherche approfondie cherche toujours aussi les idées proches"
-                    : "Trouve aussi les articles qui parlent du même sujet avec d’autres mots"
+                    ? "Deep search always looks for similar ideas too"
+                    : "Also finds articles on the same topic in other words"
                 }
                 onClick={() => {
                   if (!deepOn) onNear(!near);
@@ -796,11 +796,11 @@ export function FeedPage({
                 <span className="switch-track" aria-hidden="true">
                   <span className="switch-knob" />
                 </span>
-                Idées proches
+                Similar ideas
               </button>
               {deepOn && (
                 <span id="near-locked" className="visually-hidden">
-                  Toujours actif pendant une recherche approfondie.
+                  Always on during a deep search.
                 </span>
               )}
               {deepOffered && (
@@ -817,18 +817,18 @@ export function FeedPage({
                     <span className="switch-track" aria-hidden="true">
                       <span className="switch-knob" />
                     </span>
-                    Recherche approfondie
+                    Deep search
                   </button>
                   <span id="deep-hint" className="visually-hidden">
                     {DEEP_HINT}
                   </span>
                 </>
               )}
-              <div className="sorts" role="group" aria-label="Trier">
+              <div className="sorts" role="group" aria-label="Sort">
                 {(
                   [
-                    ["relevance", "Pertinence"],
-                    ["recent", "Récents"],
+                    ["relevance", "Relevance"],
+                    ["recent", "Recent"],
                   ] as const
                 ).map(([value, label]) => (
                   <button
@@ -851,20 +851,20 @@ export function FeedPage({
                   onClick={() => void follow()}
                 >
                   {followed
-                    ? "Alerte créée ✓"
+                    ? "Alert created ✓"
                     : following
-                      ? "Création…"
-                      : "Créer une alerte"}
+                      ? "Creating…"
+                      : "Create an alert"}
                 </button>
                 )}
             </div>
           )}
-          <div className="filters" role="group" aria-label="Filtrer le fil">
+          <div className="filters" role="group" aria-label="Filter the feed">
             <span className="segments" style={{ "--count-digits": countDigits } as CSSProperties}>
               {(
                 [
-                  ["all", "Tout", allCount],
-                  ["unread", "Non lus", unreadCount],
+                  ["all", "All", allCount],
+                  ["unread", "Unread", unreadCount],
                 ] as const
               ).map(([value, label, n]) => (
                 <button
@@ -912,7 +912,7 @@ export function FeedPage({
               onOpen={refreshCounts}
             >
               <MenuOption single pressed={!day} onClick={() => pickDay("")} count={everyDay}>
-                Tous les jours
+                Every day
               </MenuOption>
               {[...days]
                 .sort((a, b) => b[0].localeCompare(a[0]))
@@ -924,12 +924,12 @@ export function FeedPage({
             </FilterMenu>
             {list?.available && (
               <FilterMenu
-                title="Alertes"
+                title="Alerts"
                 icon={<AlertsIcon size={15} />}
                 summary={
                   everyAlert.length > 1 && filter.alerts.length === everyAlert.length
-                    ? "Toutes les alertes"
-                    : named(filter.alerts, (id) => alertsById.get(id)?.name || "Alerte", "alertes")
+                    ? "All alerts"
+                    : named(filter.alerts, (id) => alertsById.get(id)?.name || "Alert", "alerts")
                 }
               >
                 {everyAlert.length > 1 && (
@@ -947,7 +947,7 @@ export function FeedPage({
                         : numbers?.any_alert
                     }
                   >
-                    Toutes les alertes
+                    All alerts
                   </MenuOption>
                 )}
                 {list.items.map((a) => (
@@ -964,9 +964,9 @@ export function FeedPage({
                     {a.name}
                   </MenuOption>
                 ))}
-                {list.items.length === 0 && <p className="menu-empty">Aucune alerte pour l’instant.</p>}
+                {list.items.length === 0 && <p className="menu-empty">No alerts yet.</p>}
                 <button type="button" className="menu-footer" onClick={onAlerts}>
-                  Gérer les alertes
+                  Manage alerts
                 </button>
               </FilterMenu>
             )}
@@ -991,27 +991,27 @@ export function FeedPage({
                       lead={<SourceLogo namespace={ns} connectorId={logoOf.get(ns)} size="small" />}
                     >
                       {sourceName(ns)}
-                      {silenced && <span className="menu-note">Masquée du fil</span>}
+                      {silenced && <span className="menu-note">Hidden from the feed</span>}
                     </MenuOption>
                     <button
                       type="button"
                       className="source-mute"
                       aria-pressed={silenced}
-                      title={silenced ? "Remettre dans le fil" : "Masquer du fil"}
+                      title={silenced ? "Show in the feed again" : "Hide from the feed"}
                       onClick={() => mute(ns)}
                     >
                       {silenced ? <EyeOffIcon /> : <EyeIcon />}
                       <span className="visually-hidden">
-                        {silenced ? "Remettre" : "Masquer"} {sourceName(ns)}{" "}
-                        {silenced ? "dans le fil" : "du fil"}
+                        {silenced ? "Show again" : "Hide"} {sourceName(ns)}{" "}
+                        {silenced ? "in the feed" : "of the feed"}
                       </span>
                     </button>
                   </div>
                 );
               })}
-              {sourceRows.length === 0 && <p className="menu-empty">Aucune source pour l’instant.</p>}
+              {sourceRows.length === 0 && <p className="menu-empty">No sources yet.</p>}
               <button type="button" className="menu-footer" onClick={() => onSources()}>
-                Gérer les sources
+                Manage sources
               </button>
             </FilterMenu>
             {anyFilter && (
@@ -1023,7 +1023,7 @@ export function FeedPage({
                   pickDay("");
                 }}
               >
-                Tout effacer
+                Clear all
               </button>
             )}
             {/* With nothing picked it reads every article, so Quivr's count
@@ -1034,7 +1034,7 @@ export function FeedPage({
               <button
                 type="button"
                 className="mark-read"
-                title="Marquer comme lus les articles affichés"
+                title="Mark the articles shown as read"
                 // The articles shown are the ones picked once the list and
                 // the search caught up with the bar.
                 disabled={stale || (!!query && searching !== "ready")}
@@ -1047,7 +1047,7 @@ export function FeedPage({
                 }}
               >
                 <ChecksIcon />
-                Tout marquer comme lu
+                Mark all as read
               </button>
             )}
           </div>
@@ -1061,38 +1061,38 @@ export function FeedPage({
         >
           {!query && !day && feed.status === "loading" && <LoadingState rows={5} />}
           {!query && feed.status === "error" && (
-            <Notice title="Le fil ne s’affiche pas." onRetry={feed.retry}>
+            <Notice title="The feed cannot be shown." onRetry={feed.retry}>
               {feed.error}
             </Notice>
           )}
           {query && searching === "loading" && deepOn && (
             <p className="deep-wait" aria-hidden="true">
-              Re-classement des passages en cours… quelques secondes.
+              Re-ranking the passages… a few seconds.
             </p>
           )}
           {query && searching === "loading" && rows.length === 0 && (
             <LoadingState
               label={
                 deepOn
-                  ? "Recherche approfondie en cours, quelques secondes…"
-                  : "Recherche en cours…"
+                  ? "Deep search in progress, a few seconds…"
+                  : "Searching…"
               }
               rows={4}
             />
           )}
           {query && searching === "error" && (
             <Notice
-              title="La recherche n’a pas abouti."
+              title="The search did not complete."
               onRetry={() => setAttempt((a) => a + 1)}
               actions={
                 deepOn ? (
                   <button className="text-button" onClick={() => onDeep(false)}>
-                    Revenir à la recherche normale
+                    Back to normal search
                   </button>
                 ) : (
                   near && (
                     <button className="text-button" onClick={() => onNear(false)}>
-                      Chercher les mots exacts
+                      Search for the exact words
                     </button>
                   )
                 )
@@ -1102,13 +1102,13 @@ export function FeedPage({
             </Notice>
           )}
           {query && searching === "ready" && degraded && (
-          <Notice tone="info" title="Recherche par sens indisponible pendant la reconstruction, résultats par mots-clés pour les corpus concernés" />
+          <Notice tone="info" title="Search by meaning is unavailable during the rebuild; the affected corpora show keyword results" />
           )}
           {!query && day && dayFeed.status === "loading" && !rows.length && (
-            <LoadingState label="Chargement des articles de ce jour…" rows={5} />
+            <LoadingState label="Loading this day’s articles…" rows={5} />
           )}
           {!query && day && dayFeed.status === "error" && (
-            <Notice title="Ce jour ne s’affiche pas." onRetry={dayFeed.retry}>
+            <Notice title="This day cannot be shown." onRetry={dayFeed.retry}>
               {dayFeed.error}
             </Notice>
           )}
@@ -1116,23 +1116,21 @@ export function FeedPage({
             <EmptyState
               className="feed-empty"
               icon={<Broadcast size={26} aria-hidden="true" />}
-              title="Rien n’est encore arrivé."
+              title="Nothing has arrived yet."
               actions={
                 <>
                   <button className="button primary" onClick={() => onSources()}>
                     <Plus size={17} weight="bold" aria-hidden="true" />
-                    Ajouter une source
+                    Add a source
                   </button>
                   <button className="button" onClick={onAdd}>
                     <NotePencil size={17} aria-hidden="true" />
-                    Ajouter du texte
+                    Add text
                   </button>
                 </>
               }
             >
-              Ajoutez une source, par exemple un flux RSS, ou collez un texte.
-              Chaque nouvel article apparaît ici en quelques secondes, sans
-              recharger la page.
+              Add a source, such as an RSS feed, or paste a text. Each new article appears here within seconds, without reloading the page.
             </EmptyState>
           )}
           {query && (
@@ -1154,7 +1152,7 @@ export function FeedPage({
             </div>
           )}
           {rows.length > 0 && (!query || searching !== "error") && (
-            <ol className="feed-rows" aria-label="Derniers éléments" data-pending={stale || (!!query && searching === "loading") || undefined}>
+            <ol className="feed-rows" aria-label="Latest items" data-pending={stale || (!!query && searching === "loading") || undefined}>
               {query
                 ? take(rows).map(row)
                 : timeline.map((moment) => (
@@ -1189,8 +1187,7 @@ export function FeedPage({
           )}
           {older && (
             <p className="feed-end">
-              Les articles plus anciens restent dans Quivr : choisissez un jour
-              dans le filtre <strong>Date</strong> pour les afficher.
+              Older articles stay in Quivr: choose a day in the filter <strong>Date</strong> to show them.
             </p>
           )}
         </div>
@@ -1261,7 +1258,7 @@ function MoreRows({ loading, onMore }: { loading: boolean; onMore: () => void })
   return (
     <div className="feed-more" ref={end}>
       <button type="button" className="button" disabled={loading} onClick={onMore}>
-        {loading ? "Chargement…" : "Afficher plus d’articles"}
+        {loading ? "Loading…" : "Show more articles"}
       </button>
     </div>
   );
@@ -1358,7 +1355,7 @@ function FeedRowView({
               }
             }}
           >
-            <Highlight text={item.title || "Sans titre"} terms={terms} />
+            <Highlight text={item.title || "Untitled"} terms={terms} />
           </a>
         </h3>
         {clipped && (
@@ -1367,7 +1364,7 @@ function FeedRowView({
           </span>
         )}
         <div className="row-meta">
-          {unread && <span className="visually-hidden">Non lu.</span>}
+          {unread && <span className="visually-hidden">Unread.</span>}
           {corpusName && <span className="row-corpus">{corpusName}</span>}
           {source && <span className="row-source">{source}</span>}
           {at ? (
@@ -1375,25 +1372,25 @@ function FeedRowView({
               className="row-when"
               dateTime={at}
               title={
-                (item.received_at ? "Arrivé le " : "Publié le ") +
+                (item.received_at ? "Arrived on " : "Published on ") +
                 formatAbsolute(at)
               }
             >
               {time}
             </time>
           ) : (
-            <span className="row-when" title="Déjà présent avant l’ouverture du fil">
+            <span className="row-when" title="Already there before the feed was opened">
               —
             </span>
           )}
           {caught.length > 0 && (
-            <ul className="row-tags" aria-label="Alertes déclenchées">
+            <ul className="row-tags" aria-label="Alerts triggered">
               {caught.map((a) => (
                 <li key={a.alert_id}>
                   <button
                     type="button"
                     aria-pressed={picked.includes(a.alert_id)}
-                    title={`Voir les articles de l’alerte « ${a.name} »`}
+                    title={`See the articles caught by the alert “${a.name}”`}
                     onClick={() => onAlert(a.alert_id)}
                   >
                     <span className="row-tag-name">{a.name}</span>
@@ -1402,9 +1399,9 @@ function FeedRowView({
               ))}
             </ul>
           )}
-          {hit?.near && <span className="row-near">Même sujet, autres mots</span>}
+          {hit?.near && <span className="row-near">Same topic, other words</span>}
           {hit?.why && <WhyTag why={hit.why} />}
-          {item.updated_at && <span className="row-updated">Corrigé</span>}
+          {item.updated_at && <span className="row-updated">Corrected</span>}
         </div>
         {hit && hit.excerpt && (
           <p className="row-excerpt">
@@ -1422,17 +1419,17 @@ function FeedRowView({
 const ROW_MIN_HEIGHT = 60;
 
 const DEEP_HINT =
-  "Re-classe les résultats selon leur chance de répondre à la recherche. Plus lent, quelques secondes, et peut faire un appel payant.";
+  "Re-ranks the results by how likely they are to answer the search. Slower, a few seconds, and may make a paid call.";
 
 function deepError(error: APIError) {
   if (error.code === "search_deadline_exceeded" || error.status === 504)
-    return "La recherche approfondie a pris trop de temps. Réessayez, ou revenez à la recherche normale.";
+    return "The deep search took too long. Try again, or go back to the normal search.";
   if (error.code === "unsupported_profile")
-    return "Le moteur ne propose plus la recherche approfondie. Revenez à la recherche normale.";
+    return "The engine no longer offers deep search. Go back to the normal search.";
   if (error.code === "retrieval_plugin_invalid" || error.status === 502)
-    return "Le re-classement a renvoyé une réponse invalide. Réessayez, ou revenez à la recherche normale.";
+    return "Re-ranking returned an invalid answer. Try again, or go back to the normal search.";
   if (error.status === 503)
-    return "La recherche approfondie est momentanément indisponible. Réessayez, ou revenez à la recherche normale.";
+    return "Deep search is temporarily unavailable. Try again, or go back to the normal search.";
   return error.message;
 }
 
@@ -1442,15 +1439,15 @@ function DeepSummary({ usage, hits }: { usage?: SearchUsage; hits: Hit[] }) {
   return (
     <div className="deep-summary" data-fallback={!!fallback || undefined}>
       <p>
-        <span className="deep-summary-name">Recherche approfondie</span>
+        <span className="deep-summary-name">Deep search</span>
         <span aria-hidden="true"> · </span>
         <span>
-          {fallback ? "non re-classée" : "re-classée par pertinence"}
+          {fallback ? "not re-ranked" : "re-ranked by relevance"}
         </span>
         {usage && (
           <>
             <span aria-hidden="true"> · </span>
-            <span>en {elapsed(usage.elapsed_ms)}</span>
+            <span>in {elapsed(usage.elapsed_ms)}</span>
             <span aria-hidden="true"> · </span>
             <span className="deep-paid">
               <Coins size={13} aria-hidden="true" />
@@ -1461,8 +1458,7 @@ function DeepSummary({ usage, hits }: { usage?: SearchUsage; hits: Hit[] }) {
       </p>
       {fallback?.kind === "fallback" && (
         <p className="deep-fallback">
-          Le re-classement n’a pas pu se faire : {fallback.reason}. Les
-          résultats suivent l’ordre de la recherche avec idées proches.
+          Re-ranking could not be done: {fallback.reason}. The results follow the order of the similar-ideas search.
         </p>
       )}
     </div>
@@ -1475,18 +1471,18 @@ function WhyTag({ why }: { why: Why }) {
     return (
       <span
         className="row-why"
-        title={`Probabilité, estimée par le re-classement, que ce passage réponde à la recherche (${why.text})`}
+        title={`Probability, estimated by re-ranking, that this passage answers the search (${why.text})`}
       >
         <span className="why-meter" aria-hidden="true">
           <span style={{ width: `${Math.round(why.probability * 100)}%` }} />
         </span>
-        {asPercent(why.probability)} de chances de répondre
+        {asPercent(why.probability)} likely to answer
       </span>
     );
   if (why.kind === "fallback")
     return (
       <span className="row-why" data-kind="fallback" title={why.text}>
-        Non re-classé
+        Not re-ranked
       </span>
     );
   return (

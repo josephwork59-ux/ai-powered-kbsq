@@ -1179,7 +1179,7 @@ test("the Veille feed and the Admin tab explain a key without access", async (t)
   const base = await startDemo(t, upstream.address().port);
   const response = await fetch(base + "/demo/feed");
   assert.equal(response.status, 403);
-  assert.match((await response.json()).message, /changements/);
+  assert.match((await response.json()).message, /changes/);
   // The stream is refused too, so the browser retries instead of waiting.
   const stream = await fetch(base + "/demo/feed/stream", { signal: AbortSignal.timeout(3000) });
   assert.equal(stream.status, 403);
@@ -1677,7 +1677,7 @@ test("the corpora the demo reads: search, feed and Explorer span them, any other
 
   // The corpora read, with the common fields and each one's filterable own fields.
   const listed = (await get("/demo/corpora?counts=wait")).data.items;
-  assert.deepEqual(listed.map((c) => [c.corpus_id, c.name, c.demo]), [["demo", "Espace démo", true], ["wires", "Dépêches", false]]);
+  assert.deepEqual(listed.map((c) => [c.corpus_id, c.name, c.demo]), [["demo", "Demo space", true], ["wires", "Dépêches", false]]);
   assert.ok(listed[1].common.some((f) => f.name === "metadata.language"));
   assert.deepEqual(listed[1].own.map((f) => f.name), ["desk"]);
   // Each with how many documents it holds, for the Explorer's corpus switcher.
@@ -3275,7 +3275,7 @@ test("part content proxy forwards one byte range of an original as 206 and audio
     assert.equal(refused.headers.connection, "close", connection);
     assert.deepEqual(JSON.parse(refused.data), {
       code: "demo_request_failed",
-      message: "Le fichier audio dépasse la taille maximale de 25 Mo.",
+      message: "The audio file is larger than the 25 MB limit.",
       retryable: false,
     });
   }

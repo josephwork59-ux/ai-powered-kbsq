@@ -18,18 +18,18 @@ const {
 import assert from "node:assert/strict";
 import test from "node:test";
 
-const weekday = new Intl.DateTimeFormat("fr-FR", {
+const weekday = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
   day: "numeric",
   month: "short",
 });
-const weekdayYear = new Intl.DateTimeFormat("fr-FR", {
+const weekdayYear = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
   day: "numeric",
   month: "short",
   year: "numeric",
 });
-const short = new Intl.DateTimeFormat("fr-FR", { weekday: "short" });
+const short = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 
 const refDayStart = (time) => new Date(time).setHours(0, 0, 0, 0);
 const refStartOf = (day) => {
@@ -61,8 +61,8 @@ const refDayBounds = (day) => ({
 const refDayLabel = (day, now) => {
   const start = refStartOf(day);
   const days = Math.round((refDayStart(now) - start) / 86400000);
-  if (days === 0) return "Aujourd’hui";
-  if (days === 1) return "Hier";
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
   const format =
     new Date(start).getFullYear() === new Date(now).getFullYear() ? weekday : weekdayYear;
   const label = format.format(start);
@@ -70,20 +70,20 @@ const refDayLabel = (day, now) => {
 };
 const refShortDay = (day, now) => {
   const label = refDayLabel(day, now);
-  if (label === "Aujourd’hui") return "auj.";
-  if (label === "Hier") return "hier";
+  if (label === "Today") return "today";
+  if (label === "Yesterday") return "yest.";
   const [y, m, d] = day.split("-").map(Number);
   return short.format(new Date(y, m - 1, d));
 };
 const refMomentOf = (value, now) => {
   const time = value ? Date.parse(value) : NaN;
-  if (Number.isNaN(time)) return { key: "older", label: "Plus ancien" };
-  if (now - time < 3600000) return { key: "hour", label: "Dernière heure" };
+  if (Number.isNaN(time)) return { key: "older", label: "Older" };
+  if (now - time < 3600000) return { key: "hour", label: "Last hour" };
   const days = Math.round((refDayStart(now) - refDayStart(time)) / 86400000);
-  if (days <= 0) return { key: "today", label: "Aujourd’hui" };
-  if (days === 1) return { key: "yesterday", label: "Hier" };
-  if (days < 7) return { key: "week", label: "7 derniers jours" };
-  return { key: "older", label: "Plus ancien" };
+  if (days <= 0) return { key: "today", label: "Today" };
+  if (days === 1) return { key: "yesterday", label: "Yesterday" };
+  if (days < 7) return { key: "week", label: "Last 7 days" };
+  return { key: "older", label: "Older" };
 };
 const refMoments = (rows, when, now) => {
   const out = [];
@@ -170,9 +170,9 @@ test("moment labels agree with the previous implementation for every fixture", (
   }
   assert.deepEqual(momentOf("2026-10-03T11:30:00Z", NOWS[0]), {
     key: "hour",
-    label: "Dernière heure",
+    label: "Last hour",
   });
-  assert.deepEqual(momentOf(undefined, NOWS[0]), { key: "older", label: "Plus ancien" });
+  assert.deepEqual(momentOf(undefined, NOWS[0]), { key: "older", label: "Older" });
 });
 
 test("grouping rows keeps the same consecutive moments and row order", () => {
@@ -220,11 +220,11 @@ test("day and short-day labels keep their exact French wording", () => {
     assert.equal(dayLabel(day, now), refDayLabel(day, now));
     assert.equal(shortDay(day, now), refShortDay(day, now));
   }
-  assert.equal(dayLabel("2026-10-03", now), "Aujourd’hui");
-  assert.equal(dayLabel("2026-10-02", now), "Hier");
-  assert.equal(dayLabel("2026-10-01", now), "Jeudi 1 oct.");
-  assert.equal(dayLabel("2025-12-31", now), "Mercredi 31 déc. 2025");
-  assert.equal(shortDay("2026-10-03", now), "auj.");
-  assert.equal(shortDay("2026-10-02", now), "hier");
-  assert.equal(shortDay("2026-10-01", now), "jeu.");
+  assert.equal(dayLabel("2026-10-03", now), "Today");
+  assert.equal(dayLabel("2026-10-02", now), "Yesterday");
+  assert.equal(dayLabel("2026-10-01", now), "Thursday 1 Oct");
+  assert.equal(dayLabel("2025-12-31", now), "Wednesday, 31 Dec 2025");
+  assert.equal(shortDay("2026-10-03", now), "today");
+  assert.equal(shortDay("2026-10-02", now), "yest.");
+  assert.equal(shortDay("2026-10-01", now), "Thu");
 });

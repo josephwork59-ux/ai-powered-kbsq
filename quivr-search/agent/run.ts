@@ -37,7 +37,7 @@ import { MAX_SCOPE_REFUSALS, Turn, type Chunk } from "./turn.ts";
 import { reachableCorpora, verifyCurrent, verifyPassages, type Lookup } from "./verify.ts";
 
 /** The only text a browser gets about a failure. Never provider, engine or exception text. */
-export const FAILURE_TEXT = "L’agent n’a pas pu terminer la recherche. Réessayez dans un instant.";
+export const FAILURE_TEXT = "The agent could not finish the search. Try again in a moment.";
 
 export interface TurnLog {
   event: "agent_turn";
@@ -318,7 +318,7 @@ export function runTurn(deps: RunDeps, request: ParsedRequest, signal: AbortSign
         // 2. Verify.
         turn.phase("verify");
         const passages = turn.ledger.all().length;
-        if (passages) turn.tell([`Je vérifie ${passages} passage${passages > 1 ? "s" : ""} contre le texte en vigueur de chaque document.`], true);
+        if (passages) turn.tell([`I’m checking ${passages} passage${passages === 1 ? "" : "s"} against the current text of each document.`], true);
         const verifyId = turn.stepId();
         turn.step(verifyId, { kind: "lookup", status: "running" });
         const { ok, dropped } = await verifyCurrent(turn.ledger.all(), deps.lookup, signal);
@@ -352,7 +352,7 @@ export function runTurn(deps: RunDeps, request: ParsedRequest, signal: AbortSign
 
         // 3. Synthesize.
         turn.phase("synthesize");
-        if (offered.length) turn.tell([`Je rédige la réponse à partir de ${offered.length} passage${offered.length > 1 ? "s" : ""} vérifié${offered.length > 1 ? "s" : ""}.`], true);
+        if (offered.length) turn.tell([`I’m writing the answer from ${offered.length} verified passage${offered.length === 1 ? "" : "s"}.`], true);
         const gate = new AnswerGate(new Set(offered.map((e) => e.handle)), new Map(offered.map((e) => [e.handle, e.quote])));
         const textId = `t_${randomUUID()}`;
         let synthesisSteps: { usage: LanguageModelUsage }[] = [];

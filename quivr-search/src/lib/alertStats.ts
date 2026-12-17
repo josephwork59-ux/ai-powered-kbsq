@@ -8,7 +8,7 @@ import { dayOf } from "./moments.ts";
 
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
-const dayMonth = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
+const dayMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 
 /** An article the index or the feed dates. */
 export type Dated = Pick<FeedItem, "record_id" | "version_id" | "namespace" | "received_at" | "published_at">;
@@ -189,10 +189,10 @@ export function alertStats({
 }
 
 const PERIODS: [string, number[]][] = [
-  ["la nuit", [23, 0, 1, 2, 3, 4]],
-  ["le matin", [5, 6, 7, 8, 9, 10, 11]],
-  ["l’après-midi", [12, 13, 14, 15, 16, 17]],
-  ["le soir", [18, 19, 20, 21, 22]],
+  ["at night", [23, 0, 1, 2, 3, 4]],
+  ["in the morning", [5, 6, 7, 8, 9, 10, 11]],
+  ["in the afternoon", [12, 13, 14, 15, 16, 17]],
+  ["in the evening", [18, 19, 20, 21, 22]],
 ];
 
 /** "le soir" when most catches arrive then. */

@@ -62,7 +62,7 @@ export const FacetColumn = memo(function FacetColumn({
           <p className="facets-note" role="status">
             {count.error}{" "}
             <button type="button" className="link-button" onClick={onRetry}>
-              Réessayer<span className="visually-hidden"> {label}</span>
+              Try again<span className="visually-hidden"> {label}</span>
             </button>
           </p>
         </section>
@@ -80,7 +80,7 @@ export const FacetColumn = memo(function FacetColumn({
     );
   };
   return (
-    <aside className="facets" aria-label="Filtres" tabIndex={-1}>
+    <aside className="facets" aria-label="Filters" tabIndex={-1}>
       {excluded.length > 0 && (
         <p className="facets-warning" role="note">
           <WarningCircle size={16} aria-hidden="true" />
@@ -90,7 +90,7 @@ export const FacetColumn = memo(function FacetColumn({
       {FIRST.map(box)}
       {single && own.length > 0 && (
         <>
-          <h2 className="facets-corpus">Champs de {single.name}</h2>
+          <h2 className="facets-corpus">Fields of {single.name}</h2>
           {own.map(box)}
         </>
       )}
@@ -100,11 +100,11 @@ export const FacetColumn = memo(function FacetColumn({
           open={rest.some((field) => selection[field]?.length) || undefined}
           onToggle={(event) => event.currentTarget.open && onMore()}
         >
-          <summary>Autres champs</summary>
+          <summary>Other fields</summary>
           {more && rest.map(box)}
           {more &&
             rest.every((field) => counts.get(field)?.fields?.[0]?.values.length === 0 && !selection[field]?.length) && (
-              <p className="facets-note">Aucune valeur pour ces filtres.</p>
+              <p className="facets-note">No values for these filters.</p>
             )}
         </details>
       )}
@@ -134,7 +134,7 @@ function FacetHead({ label, error, onRetry, children }: Omit<Shown, "facet" | "s
         <p className="facets-note facet-error" role="status">
           {error}{" "}
           <button type="button" className="link-button" onClick={onRetry}>
-            Réessayer<span className="visually-hidden"> {label}</span>
+            Try again<span className="visually-hidden"> {label}</span>
           </button>
         </p>
       )}
@@ -173,12 +173,12 @@ function ValueList({
       </ul>
       {rest > 0 ? (
         <button type="button" className="link-button" onClick={() => setLimit(limit + MORE_VALUES)}>
-          {Math.min(rest, MORE_VALUES)} de plus
+          {Math.min(rest, MORE_VALUES)} more
         </button>
       ) : (
         values.length > SHOWN_VALUES && (
           <button type="button" className="link-button" onClick={() => setLimit(SHOWN_VALUES)}>
-            Moins de valeurs
+            Fewer values
           </button>
         )
       )}
@@ -221,7 +221,7 @@ function FacetBox({
               );
             }}
           >
-            Effacer<span className="visually-hidden"> {label}</span>
+            Clear<span className="visually-hidden"> {label}</span>
           </button>
         )}
       </FacetHead>
@@ -235,9 +235,9 @@ function FacetBox({
 }
 
 const STEP: Record<Interval, string> = {
-  year: "Périodes par année",
-  month: "Périodes par mois",
-  day: "Périodes par jour",
+  year: "Periods by year",
+  month: "Periods by month",
+  day: "Periods by day",
 };
 
 /** The period around a picked one: a day's month, a month's year, nothing around a year. */
@@ -294,10 +294,10 @@ function DateFacet({
     >
       <FacetHead label={label} error={head.error} onRetry={head.onRetry} />
       {picked && (
-        <ol className="facet-path" aria-label="Période choisie">
+        <ol className="facet-path" aria-label="Selected period">
           <li>
             <button type="button" className="link-button" onClick={() => pick(undefined)}>
-              Toutes les dates
+              All dates
             </button>
           </li>
           {path.map((p) => (
@@ -324,7 +324,7 @@ function DateFacet({
           onClick={(p) => pick(p === picked ? widen(p) : p)}
         />
       ) : (
-        <p className="facets-note">Aucun document daté dans cette période.</p>
+        <p className="facets-note">No dated documents in this period.</p>
       )}
     </section>
   );

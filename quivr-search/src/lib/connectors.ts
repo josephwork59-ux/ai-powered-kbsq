@@ -181,29 +181,29 @@ export const pollChanges = (cursor: string | null, signal?: AbortSignal) =>
 // French messages for the stable public codes of connector commands.
 export function connectorMessage(error: unknown, minInterval = 30): string {
   if (!(error instanceof APIError))
-    return error instanceof Error ? error.message : "La demande a échoué.";
+    return error instanceof Error ? error.message : "The request failed.";
   switch (error.code) {
     case "invalid_config":
-      return "Cette valeur n’est pas acceptée par le connecteur.";
+      return "The connector does not accept this value.";
     case "invalid_credential":
-      return "Cet identifiant n’a pas le format attendu.";
+      return "This credential is not in the expected format.";
     case "invalid_interval":
-      return `L’intervalle doit être compris entre ${formatInterval(minInterval)} et 24 h.`;
+      return `The interval must be between ${formatInterval(minInterval)} and 24 h.`;
     case "invalid_schema":
     case "invalid_input":
-      return "Cette valeur n’est pas valide.";
+      return "This value is not valid.";
     case "source_namespace_in_use":
-      return "Un connecteur actif utilise déjà cet espace de noms.";
+      return "An active connector already uses this namespace.";
     case "unsupported_connector_kind":
-      return "Ce type de connecteur n’est pas disponible sur ce déploiement.";
+      return "This connector type is not available on this deployment.";
     case "credentials_unavailable":
-      return "Le dépôt d’identifiants est désactivé sur ce déploiement.";
+      return "Adding credentials is disabled on this deployment.";
     case "connector_disabled":
-      return "Ce connecteur est désactivé.";
+      return "This connector is disabled.";
     case "idempotency_conflict":
-      return "Une demande précédente différente est en cours de traitement. Vérifiez la liste puis réessayez.";
+      return "A different earlier request is being processed. Check the list and try again.";
     case "forbidden":
-      return "Les connecteurs ne sont pas activés sur ce déploiement.";
+      return "Connectors are not enabled on this deployment.";
     default:
       return error.message;
   }
@@ -215,8 +215,8 @@ export function formatInterval(seconds: number): string {
   return `${seconds} s`;
 }
 
-const relative = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
-const absolute = new Intl.DateTimeFormat("fr", {
+const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+const absolute = new Intl.DateTimeFormat("en", {
   dateStyle: "medium",
   timeStyle: "short",
 });
@@ -236,7 +236,7 @@ export function formatRelative(value: string, now = Date.now()): string {
     if (Math.abs(seconds) >= size)
       return relative.format(Math.round(seconds / size), unit);
   return Math.abs(seconds) < 10
-    ? "à l’instant"
+    ? "just now"
     : relative.format(seconds, "second");
 }
 
@@ -287,6 +287,6 @@ export function groupSources(connectors: Connector[]) {
     .sort(
     (a, b) =>
       Number(b.enabled) - Number(a.enabled) ||
-      (a.display_name || a.source_namespace).localeCompare(b.display_name || b.source_namespace, "fr"),
+      (a.display_name || a.source_namespace).localeCompare(b.display_name || b.source_namespace, "en"),
   );
 }

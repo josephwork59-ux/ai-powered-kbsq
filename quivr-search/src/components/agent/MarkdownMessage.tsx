@@ -76,7 +76,7 @@ export const MarkdownMessage = memo(function MarkdownMessage({
       span: ({ className, children, node: _node, ...rest }: ComponentProps<"span"> & { node?: unknown }) =>
         className === "agent-blocked-image" ? (
           <span className="agent-blocked-image" role="note">
-            Image externe bloquée
+            External image blocked
           </span>
         ) : (
           <span className={className} {...rest}>
@@ -85,7 +85,7 @@ export const MarkdownMessage = memo(function MarkdownMessage({
         ),
       img: ({ alt }: ComponentProps<"img">) => (
         <span className="agent-blocked-image" role="note">
-          Image externe bloquée{alt ? ` : ${alt}` : ""}
+          External image blocked{alt ? `: ${alt}` : ""}
         </span>
       ),
     }),

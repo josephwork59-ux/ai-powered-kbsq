@@ -8,13 +8,13 @@ import { headlineWord, resultsFor } from '../support/headline.ts';
 test('a word from a headline finds articles, with and without close ideas', { session: 'demo', tags: ['live'] }, async ({ app, screen }) => {
   await app.open('/');
   const word = await headlineWord(screen);
-  const box = screen.getByRole('searchbox', 'Rechercher dans le fil');
+  const box = screen.getByRole('searchbox', 'Search the feed');
   await box.fill(word);
   await box.press('Enter');
   const results = screen.getByRole('heading', resultsFor(word));
   await expect(results).toBeVisible({ timeout: 15_000 });
 
-  const close = screen.getByRole('switch', 'Idées proches');
+  const close = screen.getByRole('switch', 'Similar ideas');
   const before = await close.isChecked();
   await close.tap();
   await expect(close).toHaveAttribute('aria-checked', String(!before));

@@ -6,7 +6,7 @@ import { expect } from 'e2e';
  * live data moves, so journeys search for what is on screen, never a fixed word.
  */
 export async function headlineWord(screen: Screen): Promise<string> {
-  const first = screen.getByRole('list', 'Derniers éléments').getByRole('link').first();
+  const first = screen.getByRole('list', 'Latest items').getByRole('link').first();
   await expect(first).toBeVisible({ timeout: 15_000 });
   const word = ((await first.textContent()) ?? '')
     .split(/[^\p{L}]+/u)

@@ -19,7 +19,7 @@ export const SOURCE_FIELD = "source";
 
 /** How a Source Namespace reads in the app. */
 export const sourceName = (namespace: string) =>
-  namespace === HAND_NAMESPACE ? "Ajouté à la main" : displayName(namespace);
+  namespace === HAND_NAMESPACE ? "Added manually" : displayName(namespace);
 
 const fold = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();

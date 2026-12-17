@@ -74,8 +74,8 @@ export function searchImages(
   );
 }
 
-const scoreFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
-const imageDateFormat = new Intl.DateTimeFormat("fr-FR", {
+const scoreFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
+const imageDateFormat = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
   year: "numeric",
@@ -84,7 +84,7 @@ const imageDateFormat = new Intl.DateTimeFormat("fr-FR", {
 /** Format a similarity score cleanly for card badges. */
 export function formatScore(score?: number): string {
   if (typeof score !== "number" || !Number.isFinite(score)) return "";
-  if (score >= 0 && score <= 1) return `${Math.round(score * 100)} %`;
+  if (score >= 0 && score <= 1) return `${Math.round(score * 100)}%`;
   return scoreFormat.format(score);
 }
 
@@ -94,7 +94,7 @@ export function formatImageTiming(
   mode: ImageSearchMode,
 ): string {
   const ms = timing?.core_ms ?? timing?.total_ms;
-  const label = mode === "text_to_image" ? "Texte → Image" : "Image → Image";
+  const label = mode === "text_to_image" ? "Text → Image" : "Image → Image";
   if (typeof ms !== "number" || !Number.isFinite(ms)) return label;
   return `${Math.round(ms)} ms · ${label}`;
 }

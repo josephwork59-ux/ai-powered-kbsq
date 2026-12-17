@@ -70,15 +70,15 @@ function SectionLoading({ id, title, children }: { id: string; title: string; ch
 // stored are sections
 // of their own (admin/, built on AdminSection), shown without their frame.
 const TABS = [
-  { key: "flow", label: "Flux", title: "Ce qui passe dans le tuyau" },
+  { key: "flow", label: "Flow", title: "What is moving through the pipeline" },
   { key: "plugins", label: "Plugins", title: "Plugins" },
-  { key: "usage", label: "Utilisation", title: "Utilisation" },
-  { key: "search", label: "Recherche", title: "Phases d’une recherche" },
-  { key: "history", label: "En base", title: "Documents en base" },
+  { key: "usage", label: "Usage", title: "Usage" },
+  { key: "search", label: "Search", title: "Phases of a search" },
+  { key: "history", label: "Stored", title: "Stored documents" },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
 
-const clock = new Intl.DateTimeFormat("fr-FR", {
+const clock = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
   second: "2-digit",
@@ -166,13 +166,13 @@ export function AdminView({
           >
             <span className="admin-live-dot" aria-hidden="true" />
             {!admin.connected
-              ? "Reconnexion…"
+              ? "Reconnecting…"
               : admin.live
-                ? "En direct"
-                : "Toutes les 5 s"}
+                ? "Live"
+                : "Every 5 s"}
           </span>
         )}
-        <span className="admin-scope">Espace démo · lecture seule</span>
+        <span className="admin-scope">Demo space · read-only</span>
       </header>
       <p className="visually-hidden" role="status" aria-live="polite">
         {admin.announcement}
@@ -182,12 +182,12 @@ export function AdminView({
       ) : admin.status === "unavailable" ? (
         <Notice
           tone="info"
-          title="Le suivi n’est pas activé sur ce déploiement."
+          title="Monitoring is not enabled on this deployment."
         >
           {admin.error}
         </Notice>
       ) : admin.status === "error" ? (
-        <Notice title="Suivi indisponible." onRetry={admin.reload}>
+        <Notice title="Monitoring unavailable." onRetry={admin.reload}>
           {admin.error}
         </Notice>
       ) : (
@@ -204,11 +204,11 @@ export function AdminView({
               <h2 id="admin-tabs-title">{TABS.find((t) => t.key === tab)?.title}</h2>
               {tab === "flow" && admin.rows.length > 0 && (
                 <span className="admin-tabs-count">
-                  {admin.rows.length} dernier{admin.rows.length > 1 ? "s" : ""} document
-                  {admin.rows.length > 1 ? "s" : ""}
+                  {admin.rows.length} latest document
+                  {admin.rows.length === 1 ? "" : "s"}
                 </span>
               )}
-              <div className="admin-tablist segmented" role="tablist" aria-label="Que montrer">
+              <div className="admin-tablist segmented" role="tablist" aria-label="What to show">
                 {TABS.map((t) => (
                   <button
                     key={t.key}
@@ -246,17 +246,17 @@ export function AdminView({
                 </SectionLoading>
               )}
               {tab === "usage" && (
-                <SectionLoading id="usage" title="Utilisation">
+                <SectionLoading id="usage" title="Usage">
                   <Usage onUnauthorized={onUnauthorized} stats={admin.stats} bare />
                 </SectionLoading>
               )}
               {tab === "search" && (
-                <SectionLoading id="search-phases" title="Phases d’une recherche">
+                <SectionLoading id="search-phases" title="Phases of a search">
                   <SearchPhases onUnauthorized={onUnauthorized} bare />
                 </SectionLoading>
               )}
               {tab === "history" && (
-                <SectionLoading id="history" title="Documents en base">
+                <SectionLoading id="history" title="Stored documents">
                   <History onUnauthorized={onUnauthorized} bare />
                 </SectionLoading>
               )}
@@ -342,44 +342,42 @@ function FlowSection({
     <div className="admin-main" data-open={selected ? "" : undefined}>
       <section className="admin-flow" aria-labelledby="flow-title">
         <h2 id="flow-title" className="visually-hidden" tabIndex={-1}>
-          Flux en direct
+          Live flow
         </h2>
         {offline && (
           <p className="admin-banner" role="status">
             <span className="admin-banner-dot" aria-hidden="true" />
             {!connected
-              ? "Connexion au suivi perdue. Reconnexion automatique…"
-              : "Le flux des changements est coupé : la liste se met à jour toutes les 5 s en attendant."}
+              ? "Connection to monitoring lost. Reconnecting automatically…"
+              : "The change stream is down: the list updates every 5 s in the meantime."}
           </p>
         )}
         {busy > 0 && (
           <p className="admin-banner" data-tone="busy" role="status">
-            Débit élevé : {busy} documents en 10 s. La liste garde les 50 plus récents, sans
-            animation.
+            High volume: {busy} documents in 10 s. The list keeps the 50 most recent, without animation.
           </p>
         )}
         {rows.length === 0 ? (
           <EmptyState
             className="admin-empty"
             icon={<Pulse size={26} aria-hidden="true" />}
-            title="Aucun document pour l’instant"
+            title="No documents yet"
             actions={
               <>
                 <button type="button" className="button primary" onClick={onAdd}>
-                  Ajouter du texte
+                  Add text
                 </button>
                 <button type="button" className="button" onClick={onSources}>
-                  Ajouter une source
+                  Add a source
                 </button>
               </>
             }
           >
-            Chaque document apparaît ici dès sa réception, puis avance étape par étape : lu, découpé,
-            trouvable, vecteurs, alertes. Ajoutez un texte pour le voir passer.
+            Each document appears here as soon as it is received, then moves forward step by step: read, split, searchable, vectors, alerts. Add a text to watch it go through.
           </EmptyState>
         ) : (
           <div className="flow-table">
-            <ol className="flow-rows" aria-label="Derniers documents">
+            <ol className="flow-rows" aria-label="Latest documents">
               {rows.map((r) => (
                 <FlowRow
                   key={r.version_id}
@@ -474,15 +472,15 @@ const HEALTH_ICONS = {
 function StatusLine({ stats }: { stats: AdminStats }) {
   const { tone, text } = verdict(stats);
   const Icon = HEALTH_ICONS[tone];
-  const cut = text.indexOf(" : ");
+  const cut = text.indexOf(": ");
   const head = cut > 0 ? text.slice(0, cut) : text.replace(/\.$/, "");
   // All well, the numbers say the rest; otherwise the sentence does.
-  const rest = cut > 0 && tone !== "ok" ? text.slice(cut + 3) : "";
-  const perMinute = stats.per_minute.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+  const rest = cut > 0 && tone !== "ok" ? text.slice(cut + 2) : "";
+  const perMinute = stats.per_minute.toLocaleString("en-GB", { maximumFractionDigits: 1 });
   return (
     <section className="admin-status" data-tone={tone} aria-labelledby="health-title">
       <h2 id="health-title" className="visually-hidden">
-        État de la dernière heure
+        Status of the last hour
       </h2>
       <p className="admin-status-line">
         <Icon size={20} weight="fill" aria-hidden="true" />
@@ -491,19 +489,19 @@ function StatusLine({ stats }: { stats: AdminStats }) {
         <span className="admin-status-figures">
           {stats.searchable_p95_ms !== null && (
             <span data-tone={slower(stats) ? "warn" : undefined}>
-              Reçu → trouvable en {short(stats.searchable_p95_ms)} (p95
-              {stats.searchable_day_p95_ms !== null && `, ${short(stats.searchable_day_p95_ms)} sur 24\u00a0h`})
+              Received → searchable in {short(stats.searchable_p95_ms)} (p95
+              {stats.searchable_day_p95_ms !== null && `, ${short(stats.searchable_day_p95_ms)} over 24 h`})
             </span>
           )}
           <span>
-            {perMinute} document{stats.per_minute >= 2 ? "s" : ""}/min
+            {perMinute} document{stats.per_minute === 1 ? "" : "s"}/min
           </span>
           <span data-tone={stats.stuck ? "warn" : undefined}>
-            {stats.waiting} en attente
-            {stats.stuck ? ` dont ${stats.stuck} plus lent${stats.stuck > 1 ? "s" : ""} que d’habitude` : ""}
+            {stats.waiting} waiting
+            {stats.stuck ? `, ${stats.stuck} slower than usual` : ""}
           </span>
           <span data-tone={stats.errors ? "bad" : undefined}>
-            {stats.errors} erreur{stats.errors > 1 ? "s" : ""}
+            {stats.errors} error{stats.errors === 1 ? "" : "s"}
           </span>
         </span>
       </p>
@@ -561,19 +559,19 @@ const FlowRow = memo(function FlowRow({
             {at && (
               <time
                 dateTime={at}
-                title={`Reçu à ${clock.format(new Date(at))}`}
+                title={`Received at ${clock.format(new Date(at))}`}
               >
                 {clock.format(new Date(at))}
               </time>
             )}
             {failed && (
               <span className="flow-badge" data-tone="bad">
-                En erreur
+                Failed
               </span>
             )}
-            {withdrawn && <span className="flow-badge">Retiré</span>}
+            {withdrawn && <span className="flow-badge">Withdrawn</span>}
             {row.replaced && (
-              <span className="flow-badge">Remplacé</span>
+              <span className="flow-badge">Replaced</span>
             )}
           </span>
         </span>
@@ -590,7 +588,7 @@ const FlowRow = memo(function FlowRow({
             <span className="flow-total-value">{short(total)}</span>
           ) : failed ? (
             <span className="flow-total-note" data-tone="bad">
-              échec
+              failed
             </span>
           ) : waited !== undefined && waited >= 1000 ? (
             <span className="flow-total-note">{short(waited)}…</span>
@@ -618,7 +616,7 @@ function StepCell({
   const usual =
     cell.limit === null
       ? ""
-      : `d’habitude ${short(cell.limit)} au plus (p95 sur 24\u00a0h)`;
+      : `usually ${short(cell.limit)} at most (p95 over 24 h)`;
   if (cell.state === "run") {
     const since = cell.since ? Date.parse(cell.since) : NaN;
     const waited = Number.isNaN(since) ? 0 : Math.max(0, now - since);
@@ -626,27 +624,27 @@ function StepCell({
     text = waited >= 1000 || late ? short(waited) : "";
     if (late) {
       state = "slow";
-      hint = `en cours depuis ${short(waited)}, plus que d’habitude`;
+      hint = `running for ${short(waited)}, longer than usual`;
     } else
-      hint = waited >= 1000 ? `en cours depuis ${short(waited)}` : "en cours";
-  } else if (cell.state === "done") hint = `en ${duration(cell.ms ?? 0)}`;
+      hint = waited >= 1000 ? `running for ${short(waited)}` : "in progress";
+  } else if (cell.state === "done") hint = `in ${duration(cell.ms ?? 0)}`;
   else if (cell.state === "slow")
-    hint = `en ${duration(cell.ms ?? 0)}, lent : ${usual}`;
+    hint = `in ${duration(cell.ms ?? 0)}, slow: ${usual}`;
   else if (cell.reason === "no_alert")
-    hint = "aucune alerte ne suit ce corpus";
-  else if (cell.state === "none") hint = "non enregistré";
-  else if (cell.state === "error") hint = "échec, document mis en quarantaine";
-  else hint = "à venir";
-  if (cell.state === "error") text = "échec";
+    hint = "no alert follows this corpus";
+  else if (cell.state === "none") hint = "not recorded";
+  else if (cell.state === "error") hint = "failed, document quarantined";
+  else hint = "to come";
+  if (cell.state === "error") text = "failed";
   return (
     <span
       className="cell"
       data-state={state}
       data-running={cell.state === "run" || undefined}
-      title={`${label[0].toUpperCase()}${label.slice(1)} : ${hint}`}
+      title={`${label[0].toUpperCase()}${label.slice(1)}: ${hint}`}
     >
       <span className="visually-hidden">
-        {label} : {hint}
+        {label}: {hint}
       </span>
       <span className="cell-body" aria-hidden="true">
         {state === "slow" && <WarningCircle size={13} weight="bold" />}
@@ -656,7 +654,7 @@ function StepCell({
         {text && <span className="cell-text">{text}</span>}
         {cell.state === "none" &&
           (cell.reason === "no_alert" ? (
-            <span className="cell-text cell-note">Aucune alerte</span>
+            <span className="cell-text cell-note">No alerts</span>
           ) : (
             <span className="cell-text">—</span>
           ))}
@@ -669,7 +667,7 @@ function AdminSkeleton() {
   return (
     <div className="admin-skeleton" aria-busy="true">
       <p role="status" className="visually-hidden">
-        Chargement du suivi…
+        Loading monitoring…
       </p>
       <div className="admin-top" aria-hidden="true">
         <div className="panel skeleton-block skeleton-health" />

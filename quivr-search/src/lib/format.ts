@@ -1,11 +1,11 @@
 // Times and source states as the dashboard shows them, in plain French.
 import type { DisplayState } from "../components/connectors/HealthBadge";
 
-const clock = new Intl.DateTimeFormat("fr-FR", {
+const clock = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
 });
-const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
+const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 
 /** "HH:MM" */
 export const hhmm = (value: string) => clock.format(new Date(value));
@@ -101,7 +101,7 @@ function dayLabel(at: number): string {
 export function shortTime(value: string, now = Date.now()) {
   const at = Date.parse(value);
   const minutes = Math.floor((now - at) / 60000);
-  if (minutes < 1) return "maint.";
+  if (minutes < 1) return "now";
   if (minutes < 60) return `${minutes} min`;
   const bounds = localDayBounds(now);
   return at >= bounds.start && at < bounds.end
@@ -113,26 +113,26 @@ export function shortTime(value: string, now = Date.now()) {
 export function longTime(value: string, now = Date.now()) {
   const at = Date.parse(value);
   const minutes = Math.floor((now - at) / 60000);
-  if (minutes < 1) return "à l’instant";
-  if (minutes < 60) return `il y a ${minutes} min`;
-  if (minutes < 24 * 60) return `il y a ${Math.floor(minutes / 60)} h`;
-  return `le ${dayLabel(at)}`;
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h ago`;
+  return `on ${dayLabel(at)}`;
 }
 
 export const plural = (n: number, one: string, many = one + "s") =>
-  `${n} ${n > 1 ? many : one}`;
+  `${n} ${n === 1 ? one : many}`;
 
 export type Tone = "ok" | "quiet" | "warn" | "error";
 
 const STATES: Record<DisplayState, { label: string; tone: Tone }> = {
-  active: { label: "À jour", tone: "ok" },
-  silent: { label: "Rien de neuf depuis un moment", tone: "ok" },
-  starting: { label: "Premier relevé en cours…", tone: "quiet" },
-  paused: { label: "En pause", tone: "quiet" },
-  disabled: { label: "Désactivée", tone: "quiet" },
-  failing: { label: "Ne répond plus", tone: "error" },
-  access_error: { label: "Accès refusé", tone: "error" },
-  credential_expiring: { label: "Connexion à renouveler", tone: "warn" },
+  active: { label: "Up to date", tone: "ok" },
+  silent: { label: "Nothing new for a while", tone: "ok" },
+  starting: { label: "First check in progress…", tone: "quiet" },
+  paused: { label: "Paused", tone: "quiet" },
+  disabled: { label: "Disabled", tone: "quiet" },
+  failing: { label: "Stopped responding", tone: "error" },
+  access_error: { label: "Access denied", tone: "error" },
+  credential_expiring: { label: "Connection to renew", tone: "warn" },
 };
 
 /** How a source's state reads in a list: a few words and a tone. */
@@ -149,11 +149,11 @@ export const needsCheck = (state: DisplayState) =>
 export function sourceProblem(state: DisplayState) {
   switch (state) {
     case "failing":
-      return "Le site ne répond pas. Quivr réessaie tout seul ; les articles déjà reçus sont conservés.";
+      return "The site is not responding. Quivr keeps retrying by itself; articles already received are kept.";
     case "access_error":
-      return "L’accès a été refusé. Renouvelez la connexion pour recevoir de nouveau les articles.";
+      return "Access was denied. Renew the connection to receive articles again.";
     case "credential_expiring":
-      return "La connexion expire bientôt. Renouvelez-la pour continuer à recevoir les articles.";
+      return "The connection expires soon. Renew it to keep receiving articles.";
     default:
       return "";
   }

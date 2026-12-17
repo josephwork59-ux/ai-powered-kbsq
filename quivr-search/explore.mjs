@@ -131,7 +131,7 @@ export function predicatesOf(raw) {
   try {
     list = JSON.parse(raw);
   } catch {
-    throw failure(422, "Ce filtre n’est pas valide.");
+    throw failure(422, "This filter is not valid.");
   }
   const scalar = (v) =>
     (typeof v === "string" && v.length <= 200) || typeof v === "number" || typeof v === "boolean";
@@ -152,7 +152,7 @@ export function predicatesOf(raw) {
         (p.any_of || p.gte || p.lte),
     )
   )
-    throw failure(422, "Ce filtre n’est pas valide.");
+    throw failure(422, "This filter is not valid.");
   return list;
 }
 
@@ -164,14 +164,14 @@ export function windowOf(raw) {
   if (!raw) return undefined;
   const [gte, lte, ...rest] = raw.split(",");
   if (rest.length || !RFC3339.test(gte || "") || !RFC3339.test(lte || "") || !(Date.parse(gte) < Date.parse(lte)))
-    throw failure(422, "Cette période n’est pas valide.");
+    throw failure(422, "This period is not valid.");
   return { gte, lte };
 }
 
 /** The modality filter a browser sends (?modality=all|image|text|audio), default "all". */
 export function modalityOf(raw) {
   if (!raw) return "all";
-  if (!VALID_MODALITIES.has(raw)) throw failure(422, "Ce type de contenu n’est pas valide.");
+  if (!VALID_MODALITIES.has(raw)) throw failure(422, "This content type is not valid.");
   return raw;
 }
 
@@ -686,18 +686,18 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
         if (fresh && Date.now() - fresh.at < CORPUS_TTL_MS) return fresh.value;
         const response = await upstream(`/v0/corpora/${encodeURIComponent(id)}`, "GET", undefined, sharedTimeout, sharedSignal);
         sharedSignal.throwIfAborted();
-        if (response.status >= 500) throw failure(503, "Le moteur est momentanément indisponible. Réessayez.");
+        if (response.status >= 500) throw failure(503, "The engine is temporarily unavailable. Try again.");
         // A corpus the key cannot read, or that is gone, is not offered; any
         // other answer is passing, and the corpus is described again later.
         if (response.status === 403 || response.status === 404) {
           corpora.delete(id);
-          throw failure(404, "Corpus introuvable.");
+          throw failure(404, "Corpus not found.");
         }
-        if (response.status !== 200) throw failure(503, "Le moteur est momentanément indisponible. Réessayez.");
+        if (response.status !== 200) throw failure(503, "The engine is temporarily unavailable. Try again.");
         const data = response.data;
         const value = {
           corpus_id: id,
-          name: data.name || (id === demo() ? "Espace démo" : id),
+          name: data.name === "Espace démo" || (!data.name && id === demo()) ? "Demo space" : data.name || id,
           demo: id === demo(),
           ...fieldsOf(data),
         };
@@ -758,7 +758,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
         sharedSignal,
       );
       if (recordReads.droppedSince(record, revision) || response.status === 404) return null;
-      if (response.status !== 200) throw failure(503, "Ces documents sont momentanément indisponibles. Réessayez.");
+      if (response.status !== 200) throw failure(503, "These documents are temporarily unavailable. Try again.");
       sharedSignal.throwIfAborted();
       rememberVersion(record, id, response.data);
       return response.data;
@@ -925,27 +925,27 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
     if (response.status === 422 && response.data?.code === "metadata_filter_unavailable")
       throw failure(
         422,
-        "Un corpus choisi ne peut pas encore être filtré par métadonnées : il doit être reconstruit.",
+        "A selected corpus cannot be filtered by metadata yet: it must be rebuilt.",
         "metadata_filter_unavailable",
       );
     if (response.status === 422 && response.data?.code === "modality_filter_unavailable")
       throw failure(
         422,
-        "Un corpus choisi ne peut pas encore être filtré par type de contenu : il doit être reconstruit.",
+        "A selected corpus cannot be filtered by content type yet: it must be rebuilt.",
         "modality_filter_unavailable",
       );
     if (response.status === 422 && response.data?.code === "filter_too_broad")
-      throw failure(422, "Ce filtre couvre trop de documents : précisez-le, par exemple avec une période.", "filter_too_broad");
+      throw failure(422, "This filter covers too many documents: narrow it down, for example with a period.", "filter_too_broad");
     if (response.status === 422 && response.data?.code === "query_too_long")
-      throw failure(422, "Cette recherche est trop longue.");
+      throw failure(422, "This search is too long.");
     if (response.status === 422 && response.data?.code === "unsupported_search")
-      throw failure(422, "La recherche par sens est indisponible. Réessayez par mots-clés.", "unsupported_search");
+      throw failure(422, "Search by meaning is unavailable. Try again with keywords.", "unsupported_search");
     if (response.status === 401 || response.status === 403)
-      throw failure(403, "Corpus non autorisé.");
+      throw failure(403, "Corpus not allowed.");
     if (response.status === 409)
-      throw failure(409, "La recherche est en conflit. Réessayez.", response.data?.code);
-    if (response.status === 422) throw failure(422, "Cette recherche n’est pas valide.");
-    if (response.status !== 200) throw failure(503, "La recherche est momentanément indisponible. Réessayez.");
+      throw failure(409, "The search is in conflict. Try again.", response.data?.code);
+    if (response.status === 422) throw failure(422, "This search is not valid.");
+    if (response.status !== 200) throw failure(503, "Search is temporarily unavailable. Try again.");
     const excluded = [...(response.data.excluded_corpora || []), ...left];
     const seen = new Set();
     const hits = [...(response.data.items || [])]
@@ -1116,7 +1116,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
     const firstVersionError = versionErrors.find(Boolean);
     if (firstVersionError) throw firstVersionError;
     if (hits.length > 0 && resolvedCount === 0 && hydrationFailed)
-      throw failure(503, "La recherche est momentanément indisponible. Réessayez.");
+      throw failure(503, "Search is temporarily unavailable. Try again.");
     const timing = parseServerTiming(response.serverTiming);
     const rows = hydratedRows.filter((value) =>
       value && !dropped(value.record.record_id) && ids.includes(value.record.source?.corpus_id));
@@ -1185,7 +1185,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
         recordReads.dropRecord(record);
         return null;
       }
-      if (response.status !== 200) throw failure(503, "Ces documents sont momentanément indisponibles. Réessayez.");
+      if (response.status !== 200) throw failure(503, "These documents are temporarily unavailable. Try again.");
       sharedSignal.throwIfAborted();
       rememberSource(record, response.data.source);
       return response.data.source;
@@ -1208,11 +1208,11 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
     if (response.status === 422 && response.data?.code === "metadata_filter_unavailable")
       throw failure(
         422,
-        "Un corpus choisi doit être reconstruit avant que ses valeurs soient comptées.",
+        "A selected corpus must be rebuilt before its values can be counted.",
         "metadata_filter_unavailable",
       );
-    if (response.status === 422) throw failure(422, "Ce filtre n’est pas valide.");
-    if (response.status !== 200) throw failure(503, "Les nombres sont momentanément indisponibles. Réessayez.");
+    if (response.status === 422) throw failure(422, "This filter is not valid.");
+    if (response.status !== 200) throw failure(503, "The counts are temporarily unavailable. Try again.");
     return response.data;
   }
 
@@ -1224,7 +1224,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
     if (!shown.length) return [];
     const readTimeout = () => {
       const ms = remaining(READ_TIMEOUT_MS);
-      if (!ms) throw failure(503, "Ces documents sont momentanément indisponibles. Réessayez.");
+      if (!ms) throw failure(503, "These documents are temporarily unavailable. Try again.");
       return ms;
     };
     const missing = shown
@@ -1288,7 +1288,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
     const predicates = predicatesOf(params.get("metadata"));
     const modality = modalityOf(params.get("modality"));
     const query = (params.get("q") || "").trim();
-    if (query.length > QUERY_CHARS) throw failure(422, "Cette recherche est trop longue.");
+    if (query.length > QUERY_CHARS) throw failure(422, "This search is too long.");
     const requestedProfiles = params.getAll("profile");
     const profile = requestedProfiles.length === 1 && SEARCH_PROFILES.has(requestedProfiles[0])
       ? requestedProfiles[0]
@@ -1296,7 +1296,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
     const rawLimit = params.get("limit");
     const limit = query && rawLimit !== null ? Number(rawLimit) : SEARCH_LIMIT;
     if (query && (!Number.isInteger(limit) || limit < 1 || limit > SEARCH_LIMIT))
-      throw failure(422, "Ce nombre de résultats n’est pas valide.");
+      throw failure(422, "This number of results is not valid.");
     return { ids, predicates, modality, query, profile, limit, cursor: params.get("cursor") };
   }
 
@@ -1382,14 +1382,14 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
     const predicates = predicatesOf(params.get("metadata"));
     const modality = modalityOf(params.get("modality"));
     const accuracy = params.get("accuracy") || defaultAccuracy;
-    if (!["exact", "fast"].includes(accuracy)) throw failure(422, "Cette précision de comptage n’est pas valide.");
+    if (!["exact", "fast"].includes(accuracy)) throw failure(422, "This count precision is not valid.");
     const field = params.get("field");
     const multiple = params.get("fields");
     const names = multiple === null ? (field ? [field] : []) : multiple.split(",");
     if ((multiple !== null && (params.has("field") || params.getAll("fields").length > 1)) ||
         names.length > FACET_FIELDS || new Set(names).size !== names.length ||
         names.some((name) => !FIELD.test(name)))
-      throw failure(422, "Ce filtre n’est pas valide.");
+      throw failure(422, "This filter is not valid.");
     const timeline = !names.length || names.includes(TIMELINE_FIELD)
       ? { field: TIMELINE_FIELD, window: windowOf(params.get("window")) }
       : undefined;
@@ -1403,7 +1403,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
         if (names.length) {
           const byName = new Map(fields.map((spec) => [spec.name, spec]));
           fields = names.map((name) => byName.get(name));
-          if (fields.some((spec) => !spec)) throw failure(422, "Ce filtre n’est pas valide.");
+          if (fields.some((spec) => !spec)) throw failure(422, "This filter is not valid.");
         }
       }
       return countFacets({
@@ -1464,7 +1464,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
       // explicit refresh resolves configured names immediately.
       const fallback = (id) => ({
         corpus_id: id,
-        name: id === demo() ? "Espace démo" : id,
+        name: id === demo() ? "Demo space" : id,
         demo: id === demo(),
         common: COMMON_FIELDS,
         own: [],
@@ -1554,7 +1554,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
         if (clientSignal?.aborted) return;
         if (signal.aborted) return onEvent?.("error", serializeError(signal.reason));
         if (delivered && visiblePage(delivered, revision) !== delivered) {
-          return onEvent?.("error", serializeError(failure(409, "Un document a été retiré. Réessayez.")));
+          return onEvent?.("error", serializeError(failure(409, "A document was withdrawn. Try again.")));
         }
         return degraded
           ? onEvent?.("done", { stage, degraded }, DONE_FRAMES.fastDegraded)
@@ -1749,7 +1749,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
       searchCacheGeneration++;
       for (const id of ids) {
         corpora.delete(id);
-        corporaInFlight.get(id)?.controller.abort(failure(403, "Corpus non autorisé."));
+        corporaInFlight.get(id)?.controller.abort(failure(403, "Corpus not allowed."));
         corporaInFlight.delete(id);
         corpusStats.delete(id);
       }
@@ -1774,15 +1774,15 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
       const key = recordReads.flightKey(id);
       const response = await readDetail(recordsInFlight, key, `/v0/records/${encodeURIComponent(id)}`, clientSignal);
       clientSignal?.throwIfAborted();
-      if (recordReads.droppedSince(id, revision)) throw failure(404, "Document introuvable.");
-      if (response.status >= 500) throw failure(503, "Ce document est momentanément indisponible. Réessayez.");
+      if (recordReads.droppedSince(id, revision)) throw failure(404, "Document not found.");
+      if (response.status >= 500) throw failure(503, "This document is temporarily unavailable. Try again.");
       const record = response.data;
       if ([403, 404].includes(response.status) || record?.withdrawn) {
         recordReads.dropRecord(id);
       }
       if (response.status !== 200 || record?.withdrawn || !(await readable()).includes(record.source?.corpus_id) ||
           recordReads.droppedSince(id, revision))
-        throw failure(404, "Document introuvable.");
+        throw failure(404, "Document not found.");
       const signal = recordReads.signal([record.source.corpus_id], clientSignal);
       signal.throwIfAborted();
       rememberSource(id, record.source);
@@ -1795,7 +1795,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
       };
       const [{ current, blobs }, info] = await Promise.all([readVersion(), corpus(record.source.corpus_id, signal)]);
       signal.throwIfAborted();
-      if (recordReads.droppedSince(id, revision)) throw failure(404, "Document introuvable.");
+      if (recordReads.droppedSince(id, revision)) throw failure(404, "Document not found.");
       // The current Version heads the history, even one read long ago.
       if (current) history.note(id, current.version_id, current.accepted_at);
       return {

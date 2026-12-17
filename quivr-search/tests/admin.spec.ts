@@ -20,28 +20,28 @@ test("un texte ajouté passe dans le flux en direct jusqu’à trouvable, puis o
   await expect(
     page.getByRole("heading", { name: "Admin", level: 1 }),
   ).toBeVisible();
-  await expect(page.locator(".admin-live")).toHaveText("En direct");
+  await expect(page.locator(".admin-live")).toHaveText("Live");
 
   await page
-    .getByRole("button", { name: "Ajouter du texte", exact: true })
+    .getByRole("button", { name: "Add text", exact: true })
     .first()
     .click();
-  const dialog = page.getByRole("dialog", { name: "Ajouter du texte" });
+  const dialog = page.getByRole("dialog", { name: "Add text" });
   await dialog
-    .getByLabel("Votre texte")
+    .getByLabel("Your text")
     .fill(`${title}\nUn texte collé pour suivre ses étapes.`);
-  await dialog.getByRole("button", { name: "Ajouter à la démo" }).click();
-  await expect(dialog.getByText("Texte enregistré")).toBeVisible();
+  await dialog.getByRole("button", { name: "Add to the demo" }).click();
+  await expect(dialog.getByText("Text saved")).toBeVisible();
   await page.keyboard.press("Escape");
 
   // The row arrives without a reload and fills in step by step.
   const row = page
-    .getByRole("list", { name: "Derniers documents" })
+    .getByRole("list", { name: "Latest documents" })
     .getByRole("button")
     .filter({ hasText: title });
   await expect(row).toBeVisible();
   await expect(row).toContainText(/trouvable : en \d/);
-  await expect(row).toContainText("À la main");
+  await expect(row).toContainText("By hand");
   await page.screenshot({
     path: info.outputPath("admin-flow.png"),
     fullPage: true,
@@ -50,14 +50,14 @@ test("un texte ajouté passe dans le flux en direct jusqu’à trouvable, puis o
   // Its timeline opens beside the flow, with each step's duration.
   await row.click();
   const panel = page.getByRole("complementary", { name: title });
-  await expect(panel.getByText("Trouvable en")).toBeVisible();
+  await expect(panel.getByText("Searchable in")).toBeVisible();
   const steps = panel
-    .getByRole("list", { name: "Étapes" })
+    .getByRole("list", { name: "Steps" })
     .getByRole("listitem");
-  await expect(steps.filter({ hasText: "Découpé" })).toHaveAccessibleName(
+  await expect(steps.filter({ hasText: "Split" })).toHaveAccessibleName(
     /Découpé : \d/,
   );
-  await expect(steps.filter({ hasText: "Trouvable" })).toHaveAccessibleName(
+  await expect(steps.filter({ hasText: "Searchable" })).toHaveAccessibleName(
     /Trouvable : \d/,
   );
   await page.screenshot({
@@ -72,8 +72,8 @@ test("un texte ajouté passe dans le flux en direct jusqu’à trouvable, puis o
 
   // The documents stored read the engine's count. Other specs share the
   // Corpus and totals are cached 30 s, so this text is not singled out.
-  await page.getByRole("tab", { name: "En base" }).click();
-  const stored = page.getByRole("region", { name: "Documents en base" });
+  await page.getByRole("tab", { name: "Stored" }).click();
+  const stored = page.getByRole("region", { name: "Stored documents" });
   await expect(stored.locator(".usage-figure").first()).toContainText(
     /^[1-9][\d\s]*documents? en base/,
   );

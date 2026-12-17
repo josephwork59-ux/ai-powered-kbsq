@@ -38,7 +38,7 @@ const unavailable = () => ({
   status: 503,
   data: {
     code: "demo_unavailable",
-    message: "Le suivi est momentanément indisponible. Réessayez.",
+    message: "Monitoring is temporarily unavailable. Try again.",
     retryable: true,
   },
 });
@@ -149,7 +149,7 @@ export function alertRoutes({
   const key = (body) => {
     const value = body?.idempotency_key;
     if (typeof value !== "string" || !/^[\w-]{8,80}$/.test(value))
-      throw fail(400, "Requête invalide.");
+      throw fail(400, "Invalid request.");
     return value;
   };
   // The core validates the keyword tree against the plugin's schema; the
@@ -160,14 +160,14 @@ export function alertRoutes({
       if (!described)
         throw fail(
           400,
-          "Les alertes décrites ne sont pas activées sur ce déploiement.",
+          "Described alerts are not enabled on this deployment.",
         );
       const text =
         typeof value.description === "string" ? value.description.trim() : "";
       if (text.length < DESCRIPTION.min || text.length > DESCRIPTION.max)
         throw fail(
           400,
-          `Décrivez l’alerte en ${DESCRIPTION.min} à ${DESCRIPTION.max} caractères.`,
+          `Describe the alert in ${DESCRIPTION.min} to ${DESCRIPTION.max} characters.`,
         );
       const sources = value.sources ?? [];
       if (
@@ -177,7 +177,7 @@ export function alertRoutes({
           (s) => typeof s !== "string" || !s.trim() || s.length > 256,
         )
       )
-        throw fail(400, "Requête invalide.");
+        throw fail(400, "Invalid request.");
       const watched = [...new Set(sources)];
       return {
         kind: "described",
@@ -190,14 +190,14 @@ export function alertRoutes({
       typeof value.match !== "object" ||
       value.match === null
     )
-      throw fail(400, "Requête invalide.");
+      throw fail(400, "Invalid request.");
     return value;
   };
   // An alert's name, 1 to 120 characters.
   const alertName = (body) => {
     const name = typeof body.name === "string" ? body.name.trim() : "";
     if (!name || name.length > 120)
-      throw fail(400, "Donnez un nom à l’alerte.");
+      throw fail(400, "Give the alert a name.");
     return name;
   };
   // Expressions compared whatever the order of their keys.
@@ -253,12 +253,12 @@ export function alertRoutes({
       : await upstream(`/v0/subscriptions/${encodeURIComponent(id)}`);
     if (sub.status >= 500) return { response: sub };
     if (sub.status !== 200 || sub.data.owner !== owner || sub.data.deleted)
-      throw fail(404, "Alerte introuvable.");
+      throw fail(404, "Alert not found.");
     const query = await queryVersion(sub.data);
     if (query.status >= 500) return { response: query };
     const corpora = query.definition?.corpus_ids;
     if (query.status || corpora?.length !== 1 || corpora[0] !== corpus)
-      throw fail(404, "Alerte introuvable.");
+      throw fail(404, "Alert not found.");
     return { sub: sub.data, query };
   }
 
@@ -718,7 +718,7 @@ export function alertRoutes({
           status: 504,
           data: {
             code: "preview_deadline_exceeded",
-            message: "Le test de l’alerte a pris trop de temps. Réessayez dans un instant.",
+            message: "Testing the alert took too long. Try again in a moment.",
             retryable: true,
           },
         };

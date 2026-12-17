@@ -35,7 +35,7 @@ test("All refreshes the active list and preview only when the readable corpora c
     await counts.pending;
     return route.fulfill({ json: { items: engine.ws.corpora.filter((c) => c.demo) } });
   });
-  const preview = page.getByRole("complementary", { name: "Aperçu" }).getByRole("heading", { level: 2 });
+  const preview = page.getByRole("complementary", { name: "Preview" }).getByRole("heading", { level: 2 });
   try {
     await page.goto("/?view=explorer&modality=text&q=port");
     await expect(preview).toHaveText("Port reopens after three-day closure");
@@ -72,7 +72,7 @@ for (const view of ["feed", "explorer", "images"]) {
     const profiles = page.waitForRequest("**/v0/search/profiles");
     try {
       await page.goto(`/?view=${view}`);
-      await expect(page.getByRole("status")).toHaveText("Connexion à votre espace…");
+      await expect(page.getByRole("status")).toHaveText("Connecting to your space…");
     } finally {
       session.release();
     }
@@ -126,7 +126,7 @@ test("typing stays local until commit and the wire reuses its date formatters", 
   await page.goto("/?view=explorer&corpora=wires&q=port");
   const rows = page.getByRole("listbox", { name: "Documents" }).getByRole("option");
   await expect(rows).toHaveCount(2);
-  const field = page.getByRole("searchbox", { name: "Chercher dans les documents" });
+  const field = page.getByRole("searchbox", { name: "Search the documents" });
   // Freeze the debounce while typing and count the date-format work in the
   // published-date labels. This also catches the implicit Intl calls on Date.
   await page.clock.pauseAt(new Date(Date.now() + 1000));
@@ -193,7 +193,7 @@ test("hover shares the pending preview, reads older diffs on demand, and Back ke
   page.on("request", (r) => lookedUp.push(pathname(r.url())));
   await page.goto("/?view=explorer&corpora=wires&q=grain");
   const row = page.getByRole("option", { name: new RegExp(target.title) });
-  const preview = page.getByRole("complementary", { name: "Aperçu" });
+  const preview = page.getByRole("complementary", { name: "Preview" });
   await expect(row).toBeVisible();
   const original = await row.elementHandle();
   const warm = page.waitForRequest((r) => pathname(r.url()) === recordPath);
@@ -207,16 +207,16 @@ test("hover shares the pending preview, reads older diffs on demand, and Back ke
   } finally {
     details.release();
   }
-  await expect(preview.getByText("titre corrigé")).toBeVisible();
+  await expect(preview.getByText("title corrected")).toBeVisible();
   expect(lookedUp.filter((path) => path.startsWith(versionPath))).toEqual([`${versionPath}v2`]);
 
-  await preview.getByRole("button", { name: "Voir les changements" }).click();
-  await expect(preview.getByText("titre corrigé")).toHaveCount(2);
+  await preview.getByRole("button", { name: "See the changes" }).click();
+  await expect(preview.getByText("title corrected")).toHaveCount(2);
   expect(lookedUp.filter((path) => path.startsWith(versionPath))).toEqual([`${versionPath}v2`, `${versionPath}v1`]);
 
-  await preview.getByRole("button", { name: "Ouvrir" }).click();
+  await preview.getByRole("button", { name: "Open" }).click();
   await expect(page.locator("#record-title")).toHaveText(target.title);
-  await page.getByRole("button", { name: "Tous les documents" }).click();
+  await page.getByRole("button", { name: "All documents" }).click();
   await expect(row).toHaveAttribute("aria-selected", "true");
   expect(await row.evaluate((node, first) => node === first, original)).toBe(true);
   expect(lookedUp.filter((path) => path === recordPath || path === "/demo/explore"))
@@ -233,8 +233,8 @@ test("an open record refreshes when the delayed wire lists a newer version", asy
   const title = page.locator("#record-title");
   try {
     await page.goto(`/?view=explorer&corpora=wires&selected=${target.record_id}`);
-    const preview = page.getByRole("complementary", { name: "Aperçu" });
-    await preview.getByRole("button", { name: "Ouvrir" }).click();
+    const preview = page.getByRole("complementary", { name: "Preview" });
+    await preview.getByRole("button", { name: "Open" }).click();
     await expect(title).toHaveText(target.title);
     target.title = "Le port rouvre après inspection";
     target.version_id = "ver_port_corrected";
@@ -299,8 +299,8 @@ test("an Explorer session reads the filters column once, whatever is filtered", 
     for (const field of (url.searchParams.get("fields") || url.searchParams.get("field") || "").split(","))
       asked.push({ field, accuracy: url.searchParams.get("accuracy") });
   });
-  const column = page.getByRole("complementary", { name: "Filtres" });
-  const language = column.getByRole("region", { name: "Langue" });
+  const column = page.getByRole("complementary", { name: "Filters" });
+  const language = column.getByRole("region", { name: "Language" });
   await page.goto("/?view=explorer&corpora=wires");
   await expect(language.getByRole("button", { name: "anglais" })).toBeVisible();
   await expect(column.getByRole("region", { name: "Desk" }).getByRole("button", { name: "politics" })).toBeVisible();
@@ -312,17 +312,17 @@ test("an Explorer session reads the filters column once, whatever is filtered", 
   await language.getByRole("button", { name: "anglais" }).click();
   await next;
   await expect(language.getByRole("button", { name: "anglais" })).toHaveAttribute("aria-pressed", "true");
-  const modality = page.getByRole("group", { name: "Type de contenu" });
+  const modality = page.getByRole("group", { name: "Content type" });
   next = listed();
-  await modality.getByRole("button", { name: "Textes" }).click();
+  await modality.getByRole("button", { name: "Texts" }).click();
   await next;
   // Tout was read with this filter already: it comes back from the cache.
-  await modality.getByRole("button", { name: "Tout" }).click();
+  await modality.getByRole("button", { name: "All" }).click();
   await expect(language.getByRole("button", { name: "anglais" })).toHaveAttribute("aria-pressed", "true");
 
   // A date span: the timeline opened is read, the column is not.
-  await page.getByRole("button", { name: "Chronologie" }).click();
-  const bars = page.getByRole("region", { name: "Chronologie" }).getByRole("group", { name: "Documents par jour" }).getByRole("button");
+  await page.getByRole("button", { name: "Timeline" }).click();
+  const bars = page.getByRole("region", { name: "Timeline" }).getByRole("group", { name: "Documents par jour" }).getByRole("button");
   await expect(bars).toHaveCount(2);
   next = listed();
   await bars.nth(0).click();
@@ -357,7 +357,7 @@ test("a held filter batch leaves room for the corpus's own field and the timelin
     // One request in flight, not three fields: the corpus's own field is read beside the batch.
     await own;
     const timeline = page.waitForRequest((r) => facetPath(r) && new URL(r.url()).searchParams.get("field") === "metadata.published_at");
-    await page.getByRole("button", { name: "Chronologie" }).click();
+    await page.getByRole("button", { name: "Timeline" }).click();
     await timeline;
     expect(sent).toEqual([
       ["metadata.language", "metadata.subjects", "metadata.country"],

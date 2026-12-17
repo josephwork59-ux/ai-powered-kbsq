@@ -16,13 +16,13 @@ test.afterEach(async () => {
 
 test("chaque phase d’une recherche a son p50 et son p95", async ({ page }) => {
   await page.goto("/?view=admin");
-  await page.getByRole("tab", { name: "Recherche" }).click();
-  const panel = page.getByRole("region", { name: "Phases d’une recherche" });
+  await page.getByRole("tab", { name: "Search" }).click();
+  const panel = page.getByRole("region", { name: "Phases of a search" });
   await expect(panel).toContainText("Sur les 42 dernières recherches");
   // Each phase of the fixture, with its p50 and p95, in the engine's order.
   for (const [phase, p50, p95] of [
-    ["Aiguillage", "1 ms", "2 ms"],
-    ["Encodage de la requête", "38 ms", "95 ms"],
+    ["Routing", "1 ms", "2 ms"],
+    ["Query encoding", "38 ms", "95 ms"],
     ["Index", "12 ms", "40 ms"],
   ]) {
     const row = panel.getByRole("row", { name: new RegExp(`^${phase}`) });

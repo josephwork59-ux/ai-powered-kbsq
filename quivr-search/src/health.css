@@ -603,7 +603,7 @@
     content: "p95";
   }
   .neck-row td:nth-child(5)::before {
-    content: "En attente";
+    content: "Waiting";
   }
   .neck-legend-note {
     margin-left: 0;

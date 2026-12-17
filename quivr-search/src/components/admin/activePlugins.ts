@@ -29,7 +29,7 @@ export function useActivePlugins(onUnauthorized: () => void) {
           if (controller.signal.aborted) return;
           if (e instanceof APIError && e.status === 401)
             return onUnauthorized();
-          setError(e instanceof Error ? e.message : "Liste indisponible.");
+          setError(e instanceof Error ? e.message : "List unavailable.");
           // A failed poll keeps the list already on show; a refusal does not.
           setStatus((s) =>
             e instanceof APIError && e.status === 403

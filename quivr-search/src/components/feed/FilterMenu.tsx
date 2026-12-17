@@ -53,7 +53,7 @@ export function FilterMenu({
         data-active={summary ? true : undefined}
         aria-expanded={open}
         aria-controls={id}
-        aria-label={summary || placeholder ? `${title} : ${summary || placeholder}` : title}
+        aria-label={summary || placeholder ? `${title}: ${summary || placeholder}` : title}
         title={summary || placeholder || title}
         onClick={() => {
           if (!open) onOpen?.();

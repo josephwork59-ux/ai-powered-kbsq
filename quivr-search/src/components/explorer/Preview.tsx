@@ -108,7 +108,7 @@ export const Preview = memo(function Preview({
           .catch((e) => {
             if (!active || controller.signal.aborted) return;
             if (e instanceof APIError && e.status === 401) return onUnauthorized();
-            setError(e instanceof APIError ? e.message : "Ce document ne s’affiche pas.");
+            setError(e instanceof APIError ? e.message : "This document cannot be shown.");
           });
       },
       { hasItem: hasInlineItem, cached: peekRecord(id, expectedVersion) !== undefined },
@@ -137,7 +137,7 @@ export const Preview = memo(function Preview({
 
   if (error)
     return (
-      <Notice title="Ce document ne s’affiche pas." onRetry={() => setAttempt((n) => n + 1)}>
+      <Notice title="This document cannot be shown." onRetry={() => setAttempt((n) => n + 1)}>
         {error}
       </Notice>
     );
@@ -146,7 +146,7 @@ export const Preview = memo(function Preview({
 
   const { record, blobs } = detail;
   if (!version || !contents)
-    return <p className="facets-note">Ce document n’a plus de version lisible.</p>;
+    return <p className="facets-note">This document no longer has a readable version.</p>;
   const versions = detail.versions.slice(0, MAX_VERSIONS);
   const values = (name: string) => {
     const f = fields.get(name);
@@ -162,7 +162,7 @@ export const Preview = memo(function Preview({
     rawCaption?.split("\n")[0] ||
     texts[0]?.text.trim().split("\n")[0] ||
     filenameFrom(record.source.record_key) ||
-    "Sans titre";
+    "Untitled";
   const captionBody =
     rawCaption && !title && !imageMeta?.headline && !imageMeta?.title
       ? rawCaption.split(/\n+/).slice(1).join(" ").trim()
@@ -176,11 +176,11 @@ export const Preview = memo(function Preview({
   const corrected = detail.versions.length > 1;
   const list = (name: string) => values(name).map((v) => valueLabel(v, undefined, name)).join(", ");
   const rows = [
-    ["Lieu", list("metadata.place")],
-    ["Pays", list("metadata.country")],
-    ["Sujets", list("metadata.subjects")],
+    ["Place", list("metadata.place")],
+    ["Country", list("metadata.country")],
+    ["Topics", list("metadata.subjects")],
     ["Source", list("metadata.source")],
-    ...(words > 0 ? [["Mots", countLabel(words)]] : []),
+    ...(words > 0 ? [["Words", countLabel(words)]] : []),
   ].filter(([, v]) => v);
   const exifRows = imageMeta ? imageFactRows(imageMeta) : [];
   const xml = blobs.some((b) => /xml/i.test(b.media_type));
@@ -201,8 +201,8 @@ export const Preview = memo(function Preview({
             {dayLabel(at)} <span className="preview-time">{timeLabel(at)}</span>
           </time>
         )}
-        {corrected && <span className="preview-corrected">corrigée</span>}
-        {record.withdrawn && <span className="record-withdrawn">Retiré</span>}
+        {corrected && <span className="preview-corrected">corrected</span>}
+        {record.withdrawn && <span className="record-withdrawn">Withdrawn</span>}
       </p>
       <h2 id="preview-title" dir="auto">
         {headline}
@@ -262,9 +262,9 @@ export const Preview = memo(function Preview({
                 {v.accepted_at && <time dateTime={v.accepted_at}>{when(v.accepted_at)}</time>}
                 <span className="preview-version-change">
                   {!before && n === 1 ? (
-                    "première version"
+                    "first version"
                   ) : !before ? (
-                    "versions plus anciennes non lues"
+                    "older versions not read"
                   ) : (
                     <VersionChange
                       id={id}
@@ -283,7 +283,7 @@ export const Preview = memo(function Preview({
       </section>
       <div className="preview-actions">
         <button type="button" className="button preview-open" onClick={() => onOpen(id)}>
-          Ouvrir <ArrowSquareOut size={14} aria-hidden="true" />
+          Open <ArrowSquareOut size={14} aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -292,13 +292,13 @@ export const Preview = memo(function Preview({
           aria-controls={source ? "preview-source" : undefined}
           onClick={() => setSource((open) => !open)}
         >
-          {xml ? "Source XML" : "Source brute"}
+          {xml ? "XML source" : "Raw source"}
           <CaretDown size={12} aria-hidden="true" />
         </button>
       </div>
       {source && (
-        <section id="preview-source" className="preview-source" aria-label={xml ? "Source XML" : "Source brute"}>
-          <p className="facets-note">Ce que Quivr garde de la source : ses extensions, sa provenance et ses parties d’origine.</p>
+        <section id="preview-source" className="preview-source" aria-label={xml ? "XML source" : "Raw source"}>
+          <p className="facets-note">What Quivr keeps from the source: its extensions, its provenance and its original parts.</p>
           <pre>{rawSource(version)}</pre>
         </section>
       )}
@@ -324,21 +324,21 @@ function InitialPreview({ item, onOpen }: { item: ExploreItem; onOpen: (id: stri
   const at = dateOf(item);
   const language = String(item.metadata["metadata.language"]?.[0] || "");
   const rows = [
-    ["Lieu", "metadata.place"],
-    ["Pays", "metadata.country"],
-    ["Sujets", "metadata.subjects"],
+    ["Place", "metadata.place"],
+    ["Country", "metadata.country"],
+    ["Topics", "metadata.subjects"],
     ["Source", "metadata.source"],
   ].flatMap(([label, field]) => {
     const values = item.metadata[field];
     return values?.length ? [[label, values.map((value) => valueLabel(value, undefined, field)).join(", ")]] : [];
   });
-  const headline = item.title || "Sans titre";
+  const headline = item.title || "Untitled";
   return (
     <article className="preview" aria-labelledby="preview-title" aria-busy="true">
       <p className="preview-meta">
         {language && <span className="wire-lang">{language.slice(0, 3).toUpperCase()}</span>}
         {at && <time dateTime={at}>{dayLabel(at)} <span className="preview-time">{timeLabel(at)}</span></time>}
-        {(item.version || 1) > 1 && <span className="preview-corrected">corrigée</span>}
+        {(item.version || 1) > 1 && <span className="preview-corrected">corrected</span>}
       </p>
       <h2 id="preview-title" dir="auto">{headline}</h2>
       {item.media?.part_key && item.version_id && (
@@ -362,7 +362,7 @@ function InitialPreview({ item, onOpen }: { item: ExploreItem; onOpen: (id: stri
       )}
       <div className="preview-actions">
         <button type="button" className="button preview-open" onClick={() => onOpen(item.record_id)}>
-          Ouvrir <ArrowSquareOut size={14} aria-hidden="true" />
+          Open <ArrowSquareOut size={14} aria-hidden="true" />
         </button>
       </div>
     </article>
@@ -421,16 +421,16 @@ function VersionChange({
   if (failed)
     return (
       <>
-        changements illisibles pour l’instant{" "}
+        changes not readable yet{" "}
         <button type="button" className="link-button" onClick={() => setAttempt((n) => n + 1)}>
-          Réessayer
+          Try again
         </button>
       </>
     );
   if (!latest && !requested)
     return (
       <button type="button" className="link-button" onClick={() => setRequested(true)}>
-        Voir les changements
+        See the changes
       </button>
     );
   return <span ref={placeholder}>…</span>;
@@ -442,7 +442,7 @@ function PreviewSkeleton() {
   return (
     <div className="preview preview-skeleton">
       <p role="status" className="visually-hidden">
-        Chargement de l’aperçu…
+        Loading the preview…
       </p>
       <div aria-hidden="true">
         <span className="skeleton-bar" style={{ width: "40%" }} />

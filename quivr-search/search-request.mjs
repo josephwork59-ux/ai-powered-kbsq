@@ -18,7 +18,7 @@ export function serializeError(error) {
           : "demo_request_failed",
     message: error?.status
       ? error.message
-      : "Le moteur est momentanément indisponible. Réessayez.",
+      : "The engine is temporarily unavailable. Try again.",
     retryable: status === 503,
   };
 }
@@ -34,7 +34,7 @@ export function createSearchBudget(signal) {
   // A required request must never start with a fresh (or zero) timeout.
   function timeout(cap) {
     const ms = remaining(cap);
-    if (!ms) throw failure(503, "La recherche est momentanément indisponible. Réessayez.");
+    if (!ms) throw failure(503, "Search is temporarily unavailable. Try again.");
     return ms;
   }
   return { remaining, timeout };
@@ -123,6 +123,6 @@ export function abortCorpusReads(inFlight, ids) {
     const [scope] = JSON.parse(key);
     if (!scope.some((id) => ids.has(id))) continue;
     inFlight.delete(key);
-    entry.controller.abort(failure(403, "Corpus non autorisé."));
+    entry.controller.abort(failure(403, "Corpus not allowed."));
   }
 }

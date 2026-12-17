@@ -29,7 +29,7 @@ const sourceLabel = (namespace?: string) =>
   !namespace
     ? "Source"
     : namespace === HAND_NAMESPACE
-      ? "Ajouté à la main"
+      ? "Added manually"
       : displayName(namespace);
 
 /** "liberation.fr" for an article's address. */
@@ -53,7 +53,7 @@ function readable(detail: VersionDetail | null, fallback?: string) {
     titlePart?.content.text.trim() ||
     fallback ||
     texts[0]?.content.text.trim().split("\n")[0] ||
-    "Sans titre";
+    "Untitled";
   return { title, texts };
 }
 
@@ -77,12 +77,12 @@ function Diff({ changes, label }: { changes: Change[]; label: string }) {
 function why(alert: Alert, match?: CaughtArticle) {
   if (!match) return "";
   if (match.score !== null)
-    return `Quivr a jugé qu’il correspond à votre description (confiance ${Math.round(match.score * 100)} %).`;
+    return `Quivr judged that it matches your description (confidence ${Math.round(match.score * 100)}%).`;
   const words = [...new Set(match.terms.map((t) => t.term))];
   return words.length
-    ? `Il contient ${words.map((w) => `« ${w} »`).join(", ")}.`
+    ? `It contains ${words.map((w) => `“${w}”`).join(", ")}.`
     : alert.kind === "keywords"
-      ? "Il correspond aux règles de l’alerte."
+      ? "It matches the alert’s rules."
       : "";
 }
 
@@ -325,32 +325,32 @@ export function Reader({
         <button
           type="button"
           className="reader-tool"
-          title="Fermer (Échap)"
+          title="Close (Esc)"
           onClick={onClose}
         >
           <ChevronsRightIcon />
-          <span className="visually-hidden">Fermer</span>
+          <span className="visually-hidden">Close</span>
         </button>
         <span className="reader-steps">
           <button
             type="button"
             className="reader-tool"
-            title="Article précédent (↑)"
+            title="Previous article (↑)"
             disabled={!canStep.back}
             onClick={() => onStep(-1)}
           >
             <ChevronUpIcon />
-            <span className="visually-hidden">Article précédent</span>
+            <span className="visually-hidden">Previous article</span>
           </button>
           <button
             type="button"
             className="reader-tool"
-            title="Article suivant (↓)"
+            title="Next article (↓)"
             disabled={!canStep.forward}
             onClick={() => onStep(1)}
           >
             <ChevronDownIcon size={16} />
-            <span className="visually-hidden">Article suivant</span>
+            <span className="visually-hidden">Next article</span>
           </button>
         </span>
         <span className="reader-meta">
@@ -364,7 +364,7 @@ export function Reader({
           <span className="reader-source">{sourceLabel(item?.namespace)}</span>
           {at && (
             <span className="reader-when">
-              {item?.received_at ? "Arrivé à" : "Publié à"} {hhmm(at)} · {longTime(at)}
+              {item?.received_at ? "Arrived at" : "Published at"} {hhmm(at)} · {longTime(at)}
             </span>
           )}
         </span>
@@ -374,10 +374,10 @@ export function Reader({
           {shown.title}
         </h2>
         {caught.length > 0 && (
-          <ul className="reader-caught" aria-label="Pourquoi cet article">
+          <ul className="reader-caught" aria-label="Why this article">
             {caught.map((a) => (
               <li key={a.alert_id}>
-                <strong>Attrapé par votre alerte « {a.name} »</strong>
+                <strong>Caught by your alert “{a.name}”</strong>
                 {why(a, matches.get(a.alert_id)) &&
                   ` — ${why(a, matches.get(a.alert_id))}`}
               </li>
@@ -388,8 +388,8 @@ export function Reader({
           <div className="reader-updated">
             <p>
               {view === "previous"
-                ? `Version précédente, remplacée ${longTime(item.updated_at)}.`
-                : `Article corrigé ${longTime(item.updated_at)} : Quivr a reçu une nouvelle version et affiche celle-ci.`}
+                ? `Previous version, replaced ${longTime(item.updated_at)}.`
+                : `Corrected article ${longTime(item.updated_at)}: Quivr received a new version and is showing it.`}
               {changes &&
                 ` ${summarize([...changes.title, ...changes.body])}`}
             </p>
@@ -404,8 +404,8 @@ export function Reader({
                   }
                 >
                   {view === "changes"
-                    ? "Masquer les changements"
-                    : "Voir les changements"}
+                    ? "Hide the changes"
+                    : "See the changes"}
                 </button>
                 <button
                   type="button"
@@ -415,23 +415,23 @@ export function Reader({
                   }
                 >
                   {view === "previous"
-                    ? "Revenir à la version actuelle"
-                    : "Lire la version précédente"}
+                    ? "Back to the current version"
+                    : "Read the previous version"}
                 </button>
               </div>
             )}
             {changes && view === "changes" && (
               <div className="reader-diff">
-                <Diff changes={changes.title} label="Changements du titre" />
-                <Diff changes={changes.body} label="Changements du texte" />
+                <Diff changes={changes.title} label="Title changes" />
+                <Diff changes={changes.body} label="Text changes" />
               </div>
             )}
           </div>
         )}
-        {!detail && !error && <LoadingState label="Chargement de l’article…" rows={3} />}
+        {!detail && !error && <LoadingState label="Loading the article…" rows={3} />}
         {error && (
           <Notice
-            title="L’article ne s’affiche pas."
+            title="The article cannot be shown."
             onRetry={() => setAttempt((n) => n + 1)}
           >
             {error}
@@ -449,7 +449,7 @@ export function Reader({
           ))}
         {neighbours.length > 0 && (
           <section className="reader-near" aria-labelledby="reader-near-title">
-            <h3 id="reader-near-title">Sur le même sujet</h3>
+            <h3 id="reader-near-title">On the same topic</h3>
             <ul>
               {neighbours.map((n) => (
                 <li key={n.record_id}>
@@ -489,7 +489,7 @@ export function Reader({
             rel="noopener noreferrer"
           >
             <ExternalLinkIcon />
-            Ouvrir l’original
+            Open the original
             <span className="reader-host">{host(item.link)}</span>
           </a>
         )}
@@ -499,7 +499,7 @@ export function Reader({
           onClick={() => onSimilar(title)}
         >
           <SearchIcon size={15} />
-          Creuser le sujet
+          Explore the topic
         </button>
       </div>
     </aside>

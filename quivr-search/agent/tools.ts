@@ -336,12 +336,12 @@ export async function runSearch(turn: Turn, input: SearchInput, title?: string, 
 
 /** What the harness says of a search it runs, from what its step shows: the query, the filters, the count seen. */
 function searchLines(turn: Turn, query: string, filters: string[], title: string | undefined, opening: boolean): string[] {
-  if (title !== undefined) return [`Je cherche le document intitulé « ${title} ».`, "Je cherche un document cité par son titre."];
-  if (opening) return ["Je cherche d’abord la question telle qu’elle est posée."];
+  if (title !== undefined) return [`I’m looking for the document titled “${title}”.`, "I’m looking for a document cited by its title."];
+  if (opening) return ["I’m first searching for the question as it was asked."];
   const seen = turn.seen.size;
-  const why = seen ? ` pour compléter les ${seen} document${seen > 1 ? "s" : ""} déjà vu${seen > 1 ? "s" : ""}` : "";
+  const why = seen ? ` to add to the ${seen} document${seen === 1 ? "" : "s"} already seen` : "";
   const narrowed = filters.length ? ` (${filters.slice(0, 2).join(", ")})` : "";
-  return [`Je cherche « ${query} »${narrowed}${why}.`, `Je lance une nouvelle recherche${why}.`];
+  return [`I’m searching for “${query}”${narrowed}${why}.`, `I’m running another search${why}.`];
 }
 
 /** The documents a search kept, one per Record, as the reader names them: never a passage. */
@@ -429,8 +429,8 @@ export async function runRead(turn: Turn, input: ReadInput, afterTitle = false):
   }
   turn.counts.read++;
   turn.tell([
-    ...(known && known.title !== "Document sans titre" ? [`Je lis « ${plainTitle(known.title)} » pour situer le passage dans son contexte.`] : []),
-    "Je lis un document trouvé pour situer le passage dans son contexte.",
+    ...(known && known.title !== "Untitled document" ? [`I’m reading “${plainTitle(known.title)}” to see the passage in context.`] : []),
+    "I’m reading a document I found to see the passage in context.",
   ]);
   turn.step(id, { ...base, status: "running" });
   const started = turn.options.now();
@@ -600,7 +600,7 @@ export function buildTools(turn: Turn): ToolSet {
         return refuse("Plus de comptages disponibles.");
       }
       turn.counts.facets++;
-      turn.tell(["Je regarde ce que contiennent les corpus (dates, langues, sujets) pour cibler les recherches."]);
+      turn.tell(["I’m looking at what the corpora contain (dates, languages, topics) to focus the searches."]);
       turn.step(id, { ...base, status: "running" });
       const started = turn.options.now();
       const fields = input.fields.map((f) => ({ ...f, field: field(f.field), ...(f.field === "published_at" && !f.interval ? { interval: "month" as const } : {}) }));

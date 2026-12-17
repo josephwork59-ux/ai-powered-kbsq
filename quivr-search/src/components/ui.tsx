@@ -124,7 +124,7 @@ export function Notice({
           <div className="notice-actions">
             {onRetry && (
               <button className="button" onClick={onRetry}>
-                <ArrowClockwiseIcon size={16} /> Réessayer
+                <ArrowClockwiseIcon size={16} /> Try again
               </button>
             )}
             {actions}

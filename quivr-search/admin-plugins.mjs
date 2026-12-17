@@ -10,7 +10,7 @@ const unavailable = () => ({
   status: 503,
   data: {
     code: "demo_unavailable",
-    message: "Le suivi est momentanément indisponible. Réessayez.",
+    message: "Monitoring is temporarily unavailable. Try again.",
     retryable: true,
   },
 });
@@ -28,7 +28,7 @@ export function activePlugins({ upstream, clock = Date.now }) {
             data: {
               code: "demo_request_failed",
               message:
-                "Le suivi n’est pas activé sur ce déploiement : la clé du moteur n’a pas le droit observability:read (QUIVR_DEMO_ADMIN).",
+                "Monitoring is not enabled on this deployment: the engine key does not have the observability:read permission (QUIVR_DEMO_ADMIN).",
               retryable: false,
             },
           };

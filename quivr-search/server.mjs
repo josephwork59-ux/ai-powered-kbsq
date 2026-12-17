@@ -217,7 +217,7 @@ const uploadMedia = createMediaUpload({
   async authorizeCorpus(mode, requested, demo) {
     const corpus = requested || demo;
     const allowed = mode === "query" ? (await readable()).includes(corpus) : corpus === demo;
-    if (!allowed) throw fail(403, "Corpus non autorisé.");
+    if (!allowed) throw fail(403, "Corpus not allowed.");
     return corpus;
   },
 });
@@ -300,7 +300,7 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 // A write for a demo corpus that is no longer the demo's (its databases were
 // reset): the page reloads its session on this code.
 const changed = () =>
-  Object.assign(fail(409, "La démo a été réinitialisée. La page se recharge."), {
+  Object.assign(fail(409, "The demo was reset. The page is reloading."), {
     code: "demo_corpus_changed",
   });
 // The engine's answer to a write on the demo corpus; a 404 because the
@@ -311,18 +311,18 @@ async function written(response) {
 }
 async function jsonBody(req) {
   if (!req.headers["content-type"]?.startsWith("application/json"))
-    throw fail(415, "Requête JSON attendue.");
+    throw fail(415, "JSON request expected.");
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 1 << 20) throw fail(413, "Le texte est trop volumineux.");
+    if (size > 1 << 20) throw fail(413, "The text is too large.");
     chunks.push(chunk);
   }
   try {
     return JSON.parse(Buffer.concat(chunks).toString("utf8"));
   } catch {
-    throw fail(400, "Requête invalide.");
+    throw fail(400, "Invalid request.");
   }
 }
 // What the request being answered waited on in the core, for its
@@ -364,7 +364,7 @@ function readBounded(stream, limit) {
         stream.on("error", () => {});
         stream.destroy();
         reject(
-          Object.assign(fail(502, "Réponse du moteur invalide."), {
+          Object.assign(fail(502, "Invalid response from the engine."), {
             oversized: true,
           }),
         );
@@ -512,7 +512,7 @@ function decodeSegment(raw) {
   try {
     decoded = decodeURIComponent(raw);
   } catch {
-    throw fail(400, "Identifiant invalide.");
+    throw fail(400, "Invalid identifier.");
   }
   if (
     !decoded ||
@@ -522,7 +522,7 @@ function decodeSegment(raw) {
     decoded.includes("\\") ||
     /[\x00-\x1f\x7f]/.test(decoded)
   )
-    throw fail(400, "Identifiant invalide.");
+    throw fail(400, "Invalid identifier.");
   return decoded;
 }
 // Node's built-in fetch does not expose its Agent in Node 22. Reuse the
@@ -892,7 +892,7 @@ async function authorizeRecordCorpus(id, signal) {
       }
       // Cached corpus is no longer in readable(): evict and fail closed.
       recordCorpora.delete(id);
-      throw fail(404, "Document introuvable.");
+      throw fail(404, "Document not found.");
     }
     recordCorpora.delete(id);
   }
@@ -902,7 +902,7 @@ async function authorizeRecordCorpus(id, signal) {
   if (record.status !== 200 || record.data?.withdrawn || !corpusId || !(await readable()).includes(corpusId)) {
     recordReads.dropRecord(id);
     recordCorpora.delete(id);
-    throw fail(404, "Document introuvable.");
+    throw fail(404, "Document not found.");
   }
   signal?.throwIfAborted();
   rememberRecordCorpus(id, corpusId);
@@ -922,7 +922,7 @@ async function authorizeRecord(id, signal) {
   if (record.status !== 200 || record.data?.withdrawn || !corpusId || !(await readable()).includes(corpusId)) {
     recordReads.dropRecord(id);
     recordCorpora.delete(id);
-    throw fail(404, "Document introuvable.");
+    throw fail(404, "Document not found.");
   }
   rememberRecordCorpus(id, corpusId);
   return record;
@@ -985,7 +985,7 @@ async function connectorRoute(req, path, url, corpus) {
     const body = await jsonBody(req);
     if (body.corpus_id !== corpus) throw changed();
     if (body.source_namespace === "web-demo")
-      throw fail(422, "Cet espace de noms est réservé aux textes ajoutés.");
+      throw fail(422, "This namespace is reserved for added texts.");
     if (body.kind === "rss") await feeds.check(body.config?.url);
     return withName(await written(await mutateConnector(path, "POST", body)));
   }
@@ -1028,9 +1028,9 @@ const withName = (response) =>
 async function renameSource(req, corpus) {
   const body = await jsonBody(req);
   if (typeof body.connector_id !== "string" || typeof body.name !== "string")
-    throw fail(400, "Requête invalide.");
+    throw fail(400, "Invalid request.");
   const name = body.name.replace(/\s+/g, " ").trim();
-  if (name.length > 80) throw fail(422, "Le nom d’une source tient en 80 caractères.");
+  if (name.length > 80) throw fail(422, "A source name can have at most 80 characters.");
   const current = await ownConnector(body.connector_id, corpus);
   if (current.status >= 500) return current;
   const namespace = current.data.source_namespace;
@@ -1051,7 +1051,7 @@ async function ownConnector(id, corpus) {
     current.data.corpus_id !== corpus ||
     removed.has(current.data.connector_id)
   )
-    throw fail(404, "Connecteur introuvable.");
+    throw fail(404, "Connector not found.");
   return current;
 }
 function rememberLogoOwner(connector, corpus) {
@@ -1078,7 +1078,7 @@ async function connectorFeedURL(id, corpus) {
 async function removeSource(req, corpus) {
   const body = await jsonBody(req);
   if (typeof body.connector_id !== "string")
-    throw fail(400, "Requête invalide.");
+    throw fail(400, "Invalid request.");
   const current = await ownConnector(body.connector_id, corpus);
   if (current.status >= 500) return current;
   const namespace = current.data.source_namespace;
@@ -1231,7 +1231,7 @@ async function handle(req, res) {
         ? origin === expected
         : req.headers["sec-fetch-site"] === "same-origin" ||
           (path === "/demo/login" && !req.headers["sec-fetch-site"]);
-      if (!sameOrigin) throw fail(403, "Origine non autorisée.");
+      if (!sameOrigin) throw fail(403, "Origin not allowed.");
     }
     if (path === "/healthz" && req.method === "GET") {
       res.writeHead(draining ? 503 : 204);
@@ -1244,7 +1244,7 @@ async function handle(req, res) {
         password &&
         (typeof body.password !== "string" || !equal(body.password, password))
       )
-        throw fail(401, "Mot de passe incorrect.");
+        throw fail(401, "Incorrect password.");
       const expires = String(Date.now() + 86400000);
       res.setHeader(
         "Set-Cookie",
@@ -1281,20 +1281,20 @@ async function handle(req, res) {
       path.startsWith("/demo/admin/")
     ) {
       if (!authenticated(req))
-        throw fail(401, "Ouvrez la démo pour continuer.");
+        throw fail(401, "Open the demo to continue.");
       // Ordinary requests serve the known corpus while a stale check refreshes
       // in the background. Session always waits for the latest check.
       await corpora.confirm({ fresh: path === "/demo/session" });
       const id = await corpora.ready();
       if (path === "/demo/session" && req.method === "GET") {
-        await send(res, 200, { corpus_id: id, name: "Espace démo", ...agentSession() });
+        await send(res, 200, { corpus_id: id, name: "Demo space", ...agentSession() });
         return;
       }
       // The research agent: a UIMessageStream over server-sent events. It answers
       // its own errors before the stream starts and inside it.
       if (path === "/demo/agent/stream" && req.method === "POST") {
         const body = await jsonBody(req);
-        if (!agent) throw fail(503, "L’agent n’est pas activé.");
+        if (!agent) throw fail(503, "The agent is not enabled.");
         await agent.stream(req, res, body, { readable: await readable(), predicatesOf: (raw) => predicatesOf(raw) });
         return;
       }
@@ -1394,7 +1394,7 @@ async function handle(req, res) {
         const rawVariant = url.searchParams.get("variant");
         const variant = rawVariant === null ? "thumbnail" : rawVariant;
         if (!CONTENT_VARIANTS.has(variant))
-          throw fail(422, "Variante de contenu invalide.");
+          throw fail(422, "Invalid content variant.");
         const transfer = abortOnDisconnect(req, res);
         const authorized = await authorizeRecordCorpus(recordId, transfer.signal);
         if (authorized.status >= 500) {
@@ -1438,14 +1438,14 @@ async function handle(req, res) {
         scope.throwIfAborted();
         const image = typeof feedURL === "string" && (await logoFor(feedURL));
         scope.throwIfAborted();
-        if (removed.has(logo[1])) throw fail(404, "Connecteur introuvable.");
+        if (removed.has(logo[1])) throw fail(404, "Connector not found.");
         // A source without a logo is not asked again for an hour, like the
         // server's own cache of misses.
         if (!image) {
           await send(
             res,
             404,
-            { code: "demo_request_failed", message: "Logo introuvable.", retryable: false },
+            { code: "demo_request_failed", message: "Logo not found.", retryable: false },
             { "Cache-Control": `private, max-age=${LOGO_MISS_TTL / 1000}` },
           );
           return;
@@ -1522,7 +1522,7 @@ async function handle(req, res) {
           new Set(body.corpus_ids).size !== body.corpus_ids.length ||
           !body.corpus_ids.every((corpus) => allowed.includes(corpus))
         )
-          throw fail(403, "Corpus non autorisé.");
+          throw fail(403, "Corpus not allowed.");
         // The body goes through unchanged, profile included. A deep search
         // may take up to the engine's 25 s hard cap before it answers.
         const client = abortOnDisconnect(req, res).signal;
@@ -1540,7 +1540,7 @@ async function handle(req, res) {
       } else if (path === "/v0/records" && req.method === "POST") {
         const body = await jsonBody(req);
         if (body.source?.namespace !== "web-demo")
-          throw fail(403, "Corpus non autorisé.");
+          throw fail(403, "Corpus not allowed.");
         if (body.source.corpus_id !== id) throw changed();
         response = await written(await upstream(path, "POST", body));
       } else if (path.startsWith("/v0/connector")) {
@@ -1575,10 +1575,10 @@ async function handle(req, res) {
             response.status < 500 &&
             (response.status !== 200 || response.data.source?.corpus_id !== id)
           )
-            throw fail(404, "Ajout introuvable.");
+            throw fail(404, "Added text not found.");
         }
       }
-      if (!response) throw fail(404, "Page introuvable.");
+      if (!response) throw fail(404, "Page not found.");
       await send(
         res,
         response.status,
@@ -1588,7 +1588,7 @@ async function handle(req, res) {
       return;
     }
     if (req.method !== "GET" && req.method !== "HEAD")
-      throw fail(405, "Méthode non autorisée.");
+      throw fail(405, "Method not allowed.");
     const relative =
       decodeURIComponent(path) === "/"
         ? "/index.html"
@@ -1596,12 +1596,12 @@ async function handle(req, res) {
     const file = resolve(root, "." + relative);
     // The compressed forms answer through Accept-Encoding, never by their own path.
     if (!file.startsWith(root + sep) || BUILT_FORM.test(file))
-      throw fail(404, "Page introuvable.");
+      throw fail(404, "Page not found.");
     let data;
     try {
       data = await builtFile(file);
     } catch {
-      throw fail(404, "Page introuvable.");
+      throw fail(404, "Page not found.");
     }
     const mime =
       {

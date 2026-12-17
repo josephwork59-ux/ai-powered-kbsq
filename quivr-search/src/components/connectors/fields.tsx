@@ -8,7 +8,7 @@ export function IntervalField({
   min,
   error,
   hint,
-  label = "Intervalle de collecte (secondes)",
+  label = "Collection interval (seconds)",
 }: {
   name: string;
   defaultValue: number;
@@ -37,7 +37,7 @@ export function IntervalField({
         aria-describedby={`${id}-help${error ? ` ${id}-error` : ""}`}
       />
       <p className="schema-help" id={`${id}-help`}>
-        {hint ? `${hint} ` : ""}Entre {formatInterval(min)} et 24 h (86 400 s).
+        {hint ? `${hint} ` : ""}Between {formatInterval(min)} and 24 h (86,400 s).
       </p>
       {error && (
         <p className="error-text" id={`${id}-error`}>
@@ -54,7 +54,7 @@ export function ExpiryField({ name, error }: { name: string; error?: string }) {
   return (
     <div className="schema-field">
       <label className="field-label" htmlFor={id}>
-        Expiration de l’identifiant (facultatif)
+        Credential expiry (optional)
       </label>
       <input
         id={id}
@@ -64,7 +64,7 @@ export function ExpiryField({ name, error }: { name: string; error?: string }) {
         aria-describedby={`${id}-help`}
       />
       <p className="schema-help" id={`${id}-help`}>
-        Le connecteur signale l’expiration à l’approche de cette date.
+        The connector warns you when this date approaches.
       </p>
       {error && <p className="error-text">{error}</p>}
     </div>

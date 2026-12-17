@@ -238,7 +238,7 @@ async function fixture(t, split, mutate = () => {}, withJudge = false, shiftCran
       const result = {
         citations, caveats, usage: { total_tokens: noModel ? 0 : 400, input_tokens: noModel ? 0 : 300,
           output_tokens: noModel ? 0 : 100, steps: noModel ? 0 : 3, usage_reported: true, tool_calls: noModel ? 0 : 1 },
-        answer: [turn.abstain ? "Je n’ai trouvé aucune source qui permette de répondre à cette question." : turn.answer,
+        answer: [turn.abstain ? "I found no source that answers this question." : turn.answer,
           ...citations.map(({ handle }) => `[${handle}]`)].join(" "),
       };
       mutate(scenario.id, result, storage, body);

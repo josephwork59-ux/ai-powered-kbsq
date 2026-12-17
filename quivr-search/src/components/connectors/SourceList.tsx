@@ -9,20 +9,20 @@ import { plural } from "../../lib/format";
 // Plain words for the failure codes of the rss kind (https://docs.quivr.thevibecompany.co/guides/connect-a-source#rss-and-atom-feeds);
 // other kinds fall back to their code.
 export const FAILURES: Record<string, string> = {
-  not_found: "flux introuvable (404)",
-  gone: "flux supprimé par le site (410)",
-  unauthorized: "accès refusé par le site",
-  forbidden: "accès refusé par le site",
-  http_status: "le site a répondu par une erreur",
-  malformed_feed: "le document n’est pas un flux lisible",
-  response_too_large: "flux trop volumineux",
-  timeout: "le site ne répond pas",
-  dns_error: "adresse introuvable",
-  connection_error: "connexion impossible",
-  tls_error: "certificat du site invalide",
-  too_many_redirects: "trop de redirections",
-  insecure_redirect: "redirection non sécurisée",
-  address_not_allowed: "adresse privée refusée",
+  not_found: "feed not found (404)",
+  gone: "feed removed by the site (410)",
+  unauthorized: "access denied by the site",
+  forbidden: "access denied by the site",
+  http_status: "the site answered with an error",
+  malformed_feed: "the document is not a readable feed",
+  response_too_large: "feed too large",
+  timeout: "the site is not responding",
+  dns_error: "address not found",
+  connection_error: "could not connect",
+  tls_error: "invalid site certificate",
+  too_many_redirects: "too many redirects",
+  insecure_redirect: "insecure redirect",
+  address_not_allowed: "private address refused",
 };
 
 export { groupSources } from "../../lib/connectors";
@@ -77,7 +77,7 @@ export function WeekSpark({
       role="img"
       tabIndex={0}
       data-tips
-      aria-label={`Articles reçus sur 7 jours : ${counted ? week.map((d) => d.count).join(", ") : "comptage en cours"}`}
+      aria-label={`Articles received over 7 days: ${counted ? week.map((d) => d.count).join(", ") : "counting"}`}
     >
       {week.map((d, i) => (
         <span

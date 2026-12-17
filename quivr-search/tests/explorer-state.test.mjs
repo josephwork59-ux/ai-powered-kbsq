@@ -99,7 +99,7 @@ test("l’adresse de l’Explorer se relit à l’identique, et une date impossi
   assert.equal(writeState(state).toString(), address);
   for (const range of ["2026-02-31..2026-03-01", "2026-10-05..2026-10-03", "2026-10..2026-10-05"])
     assert.equal(readState(new URLSearchParams({ range })).range, undefined, range);
-  assert.equal(rangeLabel({ from: "2026-10-03", to: "2026-10-05" }), "3 – 5 oct. 2026");
+  assert.equal(rangeLabel({ from: "2026-10-03", to: "2026-10-05" }), "3 – 5 Oct 2026");
 });
 
 test("modality round-trips in URL state (omitted for all/invalid), defaults sort to relevance, and adds no predicate", () => {
@@ -253,25 +253,25 @@ test("imageMetadataOf, imagePartOf, imageFactRows, textsOf, and searchTimingMs h
   assert.equal(imageMetadataOf({ ...version, extensions: {} }), null);
 
   const facts = Object.fromEntries(imageFactRows(meta, { includeKeywords: true }));
-  assert.equal(facts.Dimensions, "1\u202f600 × 1\u202f200 px");
+  assert.equal(facts.Dimensions, "1,600 × 1,200 px");
   assert.equal(facts.Format, "JPEG");
-  assert.equal(facts.Appareil, "ExampleCam M5 · 50mm f/1.8");
-  assert.equal(facts.Exposition, "50 mm · f/2,8 · 1/250 s · ISO 400");
+  assert.equal(facts.Device, "ExampleCam M5 · 50mm f/1.8");
+  assert.equal(facts.Exposure, "50 mm · f/2.8 · 1/250 s · ISO 400");
   // Non-unit sub-second exposures and >= 1s exposures preserve decimal precision.
   assert.equal(
-    Object.fromEntries(imageFactRows({ exposure: { exposure_time_s: 0.4 } })).Exposition,
-    "0,4 s",
+    Object.fromEntries(imageFactRows({ exposure: { exposure_time_s: 0.4 } })).Exposure,
+    "0.4 s",
   );
   assert.equal(
-    Object.fromEntries(imageFactRows({ exposure: { exposure_time_s: 1.25 } })).Exposition,
-    "1,25 s",
+    Object.fromEntries(imageFactRows({ exposure: { exposure_time_s: 1.25 } })).Exposure,
+    "1.25 s",
   );
-  assert.equal(facts.Lieu, "Old Pier, Harborville, Exampleland");
-  assert.equal(facts.Auteur, "Alex Photographer");
-  assert.equal(facts.Crédit, "Example Photo Pool");
+  assert.equal(facts.Place, "Old Pier, Harborville, Exampleland");
+  assert.equal(facts.Author, "Alex Photographer");
+  assert.equal(facts.Credit, "Example Photo Pool");
   assert.equal(facts.Source, "Example Archive");
-  assert.equal(facts.Droits, "CC-BY Example");
-  assert.equal(facts["Mots-clés"], "harbor, dusk");
+  assert.equal(facts.Rights, "CC-BY Example");
+  assert.equal(facts["Keywords"], "harbor, dusk");
 
   const split = textsOf(version);
   assert.equal(split.title, "Harbor lights");
@@ -286,7 +286,7 @@ test("imageMetadataOf, imagePartOf, imageFactRows, textsOf, and searchTimingMs h
   assert.equal(searchTimingMs({ app: 50.2, routing: 3, plugin: 39, encode: 15, index: 20 }), 50);
   assert.equal(searchTimingMs({}), undefined);
   assert.equal(searchTimingMs(undefined), undefined);
-  assert.match(formatTimingDetail({ routing: 1.5, encode: 4.2 }), /routing : 1,5 ms · encode : 4,2 ms/);
+  assert.match(formatTimingDetail({ routing: 1.5, encode: 4.2 }), /routing: 1.5 ms · encode: 4.2 ms/);
 });
 
 test("fetchExplore gives browsing the 35-second client guideline and searches their own headroom", async (t) => {
@@ -374,7 +374,7 @@ test("streamExplore parses chunked SSE stages, falls back to fetchExplore when u
   const authUrls = [];
   t.mock.method(globalThis, "fetch", async (url) => {
     authUrls.push(new URL(String(url), "http://local").pathname);
-    return new Response(JSON.stringify({ message: "Ouvrez la démo pour continuer." }), {
+    return new Response(JSON.stringify({ message: "Open the demo to continue." }), {
       status: 401,
       headers: { "Content-Type": "application/json" },
     });

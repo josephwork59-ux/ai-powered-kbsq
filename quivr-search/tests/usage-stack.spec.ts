@@ -35,14 +35,14 @@ test("des recherches faites sur la démo apparaissent dans l’utilisation et le
   }
 
   await page.setViewportSize({ width: 1440, height: 1600 });
-  const usage = page.getByRole("region", { name: "Utilisation" });
-  const top = usage.getByRole("region", { name: "Requêtes fréquentes" });
+  const usage = page.getByRole("region", { name: "Usage" });
+  const top = usage.getByRole("region", { name: "Frequent queries" });
   // The core flushes its counts every 200 ms, but the facade caches a read
   // for 10 s and an earlier spec may have read this one: reload until the
   // counts show, at worst about 11 s, leaving the rest of the 15 s budget.
   await expect(async () => {
     await page.goto("/?view=admin");
-    await page.getByRole("tab", { name: "Utilisation" }).click();
+    await page.getByRole("tab", { name: "Usage" }).click();
     await expect(
       top
         .getByRole("listitem")
@@ -50,7 +50,7 @@ test("des recherches faites sur la démo apparaissent dans l’utilisation et le
         .locator(".usage-query-count"),
     ).toHaveText(new RegExp(`^${SEARCHES}\\s*fois$`), { timeout: 2000 });
   }).toPass({ timeout: 12000 });
-  const searches = usage.getByRole("region", { name: "Recherches" });
+  const searches = usage.getByRole("region", { name: "Searches" });
   await expect(
     searches
       .getByRole("table", { name: /temps de réponse par mode/ })
@@ -58,10 +58,10 @@ test("des recherches faites sur la démo apparaissent dans l’utilisation et le
   ).toBeVisible();
   // Every read of the section is relayed: documents per source and alerts too.
   await expect(
-    usage.getByRole("region", { name: "Documents reçus" }),
+    usage.getByRole("region", { name: "Documents received" }),
   ).toContainText(/\d documents? /);
   await expect(
-    usage.getByRole("region", { name: "Alertes déclenchées" }),
+    usage.getByRole("region", { name: "Alerts triggered" }),
   ).toContainText(/\d articles? attrapés?/);
   await usage.screenshot({ path: info.outputPath("usage-stack.png") });
 });

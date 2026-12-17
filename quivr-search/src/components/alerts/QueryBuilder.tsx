@@ -5,10 +5,10 @@ type Field = Exclude<keyof BuilderForm, "sources">;
 
 // [field, label, what to type, example]
 const ROWS: [Field, string, string, string][] = [
-  ["all", "Tous ces mots", "Chaque mot doit apparaître.", "orage tempête"],
-  ["phrase", "Cette phrase exacte", "Ces mots, côte à côte et dans cet ordre.", "marché aux fleurs"],
-  ["any", "Au moins un de ces mots", "Un seul suffit.", "grêle vent"],
-  ["none", "Aucun de ces mots", "Écarte les articles qui en parlent.", "football publicité"],
+  ["all", "All of these words", "Each word must appear.", "storm thunder"],
+  ["phrase", "This exact phrase", "These words, side by side and in this order.", "flower market"],
+  ["any", "At least one of these words", "One is enough.", "hail wind"],
+  ["none", "None of these words", "Leaves out articles that mention them.", "football advertising"],
 ];
 
 /**
@@ -29,7 +29,7 @@ export function QueryBuilder({
 }) {
   return (
     <fieldset className="query-builder">
-      <legend>Trouver les articles qui contiennent…</legend>
+      <legend>Find articles that contain…</legend>
       {ROWS.map(([field, label, hint, example]) => (
         <div className="qb-row" key={field} data-field={field}>
           <label htmlFor={`${id}-${field}`}>{label}</label>
@@ -51,7 +51,7 @@ export function QueryBuilder({
       ))}
       <div className="qb-row qb-sources" role="group" aria-labelledby={`${id}-sources`}>
         <span className="qb-label" id={`${id}-sources`}>
-          Dans ces sources
+          In these sources
         </span>
         {sourcesMenu}
       </div>

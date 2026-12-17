@@ -108,7 +108,7 @@ export function SchemaFields({
     const branches = schema.oneOf || [];
     const alternatives =
       kind === "object" && branches.length > 1
-        ? branches.map((b, i) => b.title || `option ${i + 1}`).join(", ou ")
+        ? branches.map((b, i) => b.title || `option ${i + 1}`).join(", or ")
         : "";
     const body =
       kind === "variants"
@@ -127,7 +127,7 @@ export function SchemaFields({
           text={
             [
               describe && schema.description,
-              alternatives && `Renseignez : ${alternatives}.`,
+              alternatives && `Fill in: ${alternatives}.`,
             ]
               .filter(Boolean)
               .join(" ") || undefined
@@ -138,7 +138,7 @@ export function SchemaFields({
           <div
             className="variant-choice"
             role="radiogroup"
-            aria-label={`${legend || schema.title || "Format"} : format`}
+            aria-label={`${legend || schema.title || "Format"}: format`}
           >
             {branches.map((b, i) => (
               <label key={i} className="choice">
@@ -253,9 +253,9 @@ export function SchemaFields({
         autoComplete="off"
         placeholder={
           kind === "list"
-            ? "Une valeur par ligne"
+            ? "One value per line"
             : kind === "json"
-              ? example(schema) || "Valeur JSON"
+              ? example(schema) || "JSON value"
               : undefined
         }
       />
@@ -318,7 +318,7 @@ export function collect(
   if (raw.trim() === "") return undefined;
   if (kind === "number") {
     const n = Number(raw);
-    if (Number.isNaN(n)) errors[name] = "Un nombre est attendu.";
+    if (Number.isNaN(n)) errors[name] = "A number is expected.";
     return n;
   }
   if (kind === "enum") return schema.enum!.find((v) => String(v) === raw);
@@ -330,7 +330,7 @@ export function collect(
   try {
     return JSON.parse(raw);
   } catch {
-    errors[name] = "Ce contenu n’est pas un JSON valide.";
+    errors[name] = "This content is not valid JSON.";
     return undefined;
   }
 }

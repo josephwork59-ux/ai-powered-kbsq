@@ -233,15 +233,15 @@ const count = (changes: Change[], kind: Change["kind"]) =>
     .reduce((sum, c) => sum + words(c.text).length, 0);
 
 const plural = (n: number, word: string) =>
-  `${n} ${word}${n > 1 ? "s" : ""}`;
+  `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** One line saying how much changed, in plain French. */
 export function summarize(changes: Change[]) {
   const removed = count(changes, "removed");
   const added = count(changes, "added");
-  if (!removed && !added) return "Le texte est identique.";
+  if (!removed && !added) return "The text is identical.";
   const parts = [];
-  if (removed) parts.push(`${plural(removed, "mot")} retiré${removed > 1 ? "s" : ""}`);
-  if (added) parts.push(`${plural(added, "mot")} ajouté${added > 1 ? "s" : ""}`);
+  if (removed) parts.push(`${plural(removed, "word")} removed`);
+  if (added) parts.push(`${plural(added, "word")} added`);
   return parts.join(", ") + ".";
 }

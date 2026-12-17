@@ -51,11 +51,11 @@ test("dateOf prefers the publication date in the metadata, then the item's own d
 
 test("dayLabel and timeLabel keep their French labels and reject invalid dates", () => {
   const year = new Date().getFullYear();
-  assert.equal(wire.dayLabel("not-a-date"), "Sans date");
+  assert.equal(wire.dayLabel("not-a-date"), "No date");
   assert.equal(wire.timeLabel("not-a-date"), "");
-  assert.equal(wire.dayLabel(`${year}-12-22T09:41:00`), "22 décembre");
+  assert.equal(wire.dayLabel(`${year}-12-22T09:41:00`), "22 December");
   assert.equal(wire.timeLabel(`${year}-12-22T09:41:00`), "09:41");
-  assert.equal(wire.dayLabel(`${year - 1}-12-22T09:41:00`), `22 décembre ${year - 1}`);
+  assert.equal(wire.dayLabel(`${year - 1}-12-22T09:41:00`), `22 December ${year - 1}`);
 });
 
 test("date formatting allocates at most one Date per label or row", () => {
@@ -117,14 +117,14 @@ test("wireDays labels and reads the corpus once per row, then groups by day", ()
 
   const ranked = wire.wireDays(items, false, () => "");
   assert.equal(ranked.length, 1);
-  assert.equal(ranked[0].label, "Les plus pertinents d’abord");
+  assert.equal(ranked[0].label, "Most relevant first");
   assert.deepEqual(
     ranked[0].rows.map((row) => row.item.record_id),
     ["a", "b", "c"],
   );
   assert.equal(
     ranked[0].rows[0].date,
-    new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" }).format(new Date("2026-05-02T09:41:00")),
+    new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit" }).format(new Date("2026-05-02T09:41:00")),
   );
 });
 

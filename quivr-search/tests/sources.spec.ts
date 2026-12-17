@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-const addressField = (page: Page) => page.getByLabel("Adresse du site");
+const addressField = (page: Page) => page.getByLabel("Site address");
 
 // The page, with the dialog that adds a source open.
 async function openSources(page: Page) {
@@ -21,7 +21,7 @@ async function openSources(page: Page) {
   await expect(
     page.getByRole("heading", { name: "Sources", level: 1 }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Ajouter une source", exact: true }).click();
+  await page.getByRole("button", { name: "Add a source", exact: true }).click();
   await expect(addressField(page)).toBeFocused();
 }
 
@@ -32,9 +32,9 @@ async function discover(page: Page, address: string) {
 }
 
 const addForm = (page: Page) =>
-  page.getByRole("form", { name: "Ajouter une source" });
+  page.getByRole("form", { name: "Add a source" });
 const intervals = (page: Page) =>
-  page.getByRole("group", { name: "Vérifier les nouveautés toutes les…" });
+  page.getByRole("group", { name: "Check for new items every…" });
 
 const row = (page: Page, name: string) =>
   page
@@ -56,9 +56,9 @@ test("coller l’adresse d’un site trouve son flux, dont les articles devienne
   await page.screenshot({ path: info.outputPath("sources-empty.png") });
   await discover(page, `${FEEDS}/site/?run=${run}`);
   const confirm = addForm(page);
-  await expect(confirm.getByText("Fil trouvé")).toBeVisible();
+  await expect(confirm.getByText("Feed found")).toBeVisible();
   const name = `Le Journal exemple — À la une ${run}`;
-  await expect(confirm.getByLabel("Nom de la source")).toHaveValue(name);
+  await expect(confirm.getByLabel("Source name")).toHaveValue(name);
   await expect(
     intervals(page).locator('button[aria-pressed="true"]'),
   ).toHaveCount(1);
@@ -66,7 +66,7 @@ test("coller l’adresse d’un site trouve son flux, dont les articles devienne
     path: info.outputPath("sources-confirm.png"),
     fullPage: true,
   });
-  await confirm.getByRole("button", { name: "Commencer la collecte" }).click();
+  await confirm.getByRole("button", { name: "Start collecting" }).click();
 
   const source = row(page, name);
   await expect(source).toBeVisible();
@@ -74,8 +74,8 @@ test("coller l’adresse d’un site trouve son flux, dont les articles devienne
   await expect(addForm(page)).toHaveCount(0);
   // Health follows the first run live: active, with the last article time.
   await expect(source.locator('[data-state="active"]')).toBeVisible();
-  await expect(source.getByText("Dernier article")).toBeVisible();
-  await expect(source.getByText("Aucun article pour l’instant")).toHaveCount(0);
+  await expect(source.getByText("Latest article")).toBeVisible();
+  await expect(source.getByText("No articles yet")).toHaveCount(0);
   await page.screenshot({
     path: info.outputPath("sources-list.png"),
     fullPage: true,
@@ -100,8 +100,8 @@ test("un site qui annonce plusieurs flux laisse choisir lequel suivre", async ({
   await expect(choices.getByRole("radio")).toHaveCount(2);
   await choices.getByRole("radio", { name: /Technologie/ }).check();
   const name = `La Revue exemple — Technologie ${run}`;
-  await expect(confirm.getByLabel("Nom de la source")).toHaveValue(name);
-  await confirm.getByRole("button", { name: "Commencer la collecte" }).click();
+  await expect(confirm.getByLabel("Source name")).toHaveValue(name);
+  await confirm.getByRole("button", { name: "Start collecting" }).click();
   const source = row(page, name);
   // The card shows no address; its name's tooltip has the feed followed.
   await expect(source.getByRole("button", { name, exact: true })).toHaveAttribute(
@@ -129,7 +129,7 @@ test("une adresse privée, cassée ou sans flux reçoit une erreur claire", asyn
   await discover(page, "http://");
   await expect(alert).toContainText("adresse web complète");
   await expect(
-    page.getByRole("button", { name: "Commencer la collecte" }),
+    page.getByRole("button", { name: "Start collecting" }),
   ).toBeDisabled();
 });
 
@@ -144,18 +144,18 @@ test("la pause arrête la collecte, la reprise la relance, le retrait masque la 
   await discover(page, `${FEEDS}/feeds/ticker.xml?run=${feed}`);
   const confirm = addForm(page);
   const name = `Fil continu exemple ${feed}`;
-  await confirm.getByLabel("Nom de la source").fill(name);
+  await confirm.getByLabel("Source name").fill(name);
   // The shortest interval this deployment allows (1 s in the test stack).
   await intervals(page).getByRole("button").first().click();
-  await confirm.getByRole("button", { name: "Commencer la collecte" }).click();
+  await confirm.getByRole("button", { name: "Start collecting" }).click();
   const source = row(page, name);
   const first = await shown(source);
   await expect.poll(async () => (await instance(page, first)).health?.last_success_at).toBeTruthy();
 
-  await source.getByRole("button", { name: `Mettre en pause ${name}` }).click();
+  await source.getByRole("button", { name: `Pause ${name}` }).click();
   await expect(source.locator('[data-state="paused"]')).toBeVisible();
   await expect(
-    source.getByRole("button", { name: `Reprendre ${name}` }),
+    source.getByRole("button", { name: `Resume ${name}` }),
   ).toBeFocused();
   expect(await instance(page, first)).toMatchObject({
     enabled: false,
@@ -167,7 +167,7 @@ test("la pause arrête la collecte, la reprise la relance, le retrait masque la 
   });
 
   // Resuming is the same row, collecting again: a new instance that polls.
-  await source.getByRole("button", { name: `Reprendre ${name}` }).click();
+  await source.getByRole("button", { name: `Resume ${name}` }).click();
   await expect(source.locator('[data-state="paused"]')).toHaveCount(0);
   await expect(page.getByRole("button", { name, exact: true })).toHaveCount(1);
   const resumed = await shown(source);
@@ -176,11 +176,11 @@ test("la pause arrête la collecte, la reprise la relance, le retrait masque la 
   expect(await instance(page, resumed)).toMatchObject({ enabled: true });
 
   // Removing asks first, stops collection and survives a reload.
-  await source.getByRole("button", { name: `Plus d’actions pour ${name}` }).click();
-  await source.getByRole("menuitem", { name: "Retirer" }).click();
+  await source.getByRole("button", { name: `More actions for ${name}` }).click();
+  await source.getByRole("menuitem", { name: "Remove" }).click();
   await source
-    .getByRole("group", { name: `Retirer ${name}` })
-    .getByRole("button", { name: "Oui, retirer" })
+    .getByRole("group", { name: `Remove ${name}` })
+    .getByRole("button", { name: "Yes, remove" })
     .click();
   await expect(row(page, name)).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Sources" })).toBeFocused();

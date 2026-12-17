@@ -175,7 +175,7 @@ export function AudioPlayer({
       .catch((error: unknown) => {
         if (!live) return;
         if (error instanceof APIError && error.status === 401) return onUnauthorized();
-        setTranscriptError(error instanceof APIError ? error.message : "La transcription ne s’affiche pas.");
+        setTranscriptError(error instanceof APIError ? error.message : "The transcript cannot be shown.");
       });
     return () => {
       live = false;
@@ -255,10 +255,10 @@ export function AudioPlayer({
         const code = element.error?.code;
         setErrorText(
           code === 4
-            ? "Ce fichier audio ne peut pas être lu : format non pris en charge par ce navigateur, ou contenu indisponible."
+            ? "This audio file cannot be played: the format is not supported by this browser, or the content is unavailable."
             : code === 3
-              ? "Ce fichier audio n’a pas pu être décodé."
-              : "La lecture a été interrompue. Vérifiez la connexion et réessayez.",
+              ? "This audio file could not be decoded."
+              : "Playback was interrupted. Check the connection and try again.",
         );
       },
     };
@@ -343,7 +343,7 @@ export function AudioPlayer({
   );
 
   return (
-    <Dialog title="Lecture audio" label={`Lecture audio : ${track.title}`} closeLabel="Fermer le lecteur" onClose={onClose} wide>
+    <Dialog title="Audio playback" label={`Audio playback: ${track.title}`} closeLabel="Close the player" onClose={onClose} wide>
       <div className="audio-player" onKeyDown={keys} aria-keyshortcuts="Space K ArrowLeft ArrowRight">
         <header className="audio-player-head">
           <span className="audio-badge">
@@ -353,7 +353,7 @@ export function AudioPlayer({
           <span className="audio-meta">{meta.join(" · ")}</span>
           {onOpenRecord && (
             <button type="button" className="link-button audio-open" onClick={() => onOpenRecord(record_id)}>
-              Ouvrir le document
+              Open the document
               <ArrowSquareOut size={14} aria-hidden="true" />
             </button>
           )}
@@ -377,8 +377,8 @@ export function AudioPlayer({
             <button
               type="button"
               className="audio-skip"
-              aria-label="Reculer de 10 secondes"
-              title="Reculer de 10 s (← : 5 s)"
+              aria-label="Back 10 seconds"
+              title="Back 10 s (←: 5 s)"
               disabled={status === "error"}
               onClick={() => skip(-SKIP_MS)}
             >
@@ -389,8 +389,8 @@ export function AudioPlayer({
               type="button"
               className="audio-play"
               data-autofocus
-              aria-label={playing ? "Mettre en pause" : "Lire"}
-              title={playing ? "Pause (Espace)" : "Lire (Espace)"}
+              aria-label={playing ? "Pause" : "Play"}
+              title={playing ? "Pause (Space)" : "Play (Space)"}
               aria-keyshortcuts="Space K"
               disabled={status === "error"}
               data-busy={status === "loading" || status === "buffering" || undefined}
@@ -402,8 +402,8 @@ export function AudioPlayer({
             <button
               type="button"
               className="audio-skip"
-              aria-label="Avancer de 10 secondes"
-              title="Avancer de 10 s (→ : 5 s)"
+              aria-label="Forward 10 seconds"
+              title="Forward 10 s (→: 5 s)"
               disabled={status === "error"}
               onClick={() => skip(SKIP_MS)}
             >
@@ -418,7 +418,7 @@ export function AudioPlayer({
           </p>
           <div className="audio-settings">
             <label className="audio-speed">
-              <span className="visually-hidden">Vitesse de lecture</span>
+              <span className="visually-hidden">Playback speed</span>
               <select
                 value={rate}
                 onChange={(event) => {
@@ -437,7 +437,7 @@ export function AudioPlayer({
             <button
               type="button"
               className="audio-mute"
-              aria-label={muted || volume === 0 ? "Réactiver le son" : "Couper le son"}
+              aria-label={muted || volume === 0 ? "Unmute" : "Mute"}
               aria-pressed={muted}
               onClick={() => {
                 if (media.current) media.current.muted = !media.current.muted;
@@ -470,10 +470,10 @@ export function AudioPlayer({
           </div>
         </div>
         <p className="audio-status" role="status" aria-live="polite">
-          {status === "loading" ? "Chargement de l’audio…" : status === "buffering" ? "Mise en mémoire tampon…" : ""}
+          {status === "loading" ? "Loading audio…" : status === "buffering" ? "Buffering…" : ""}
         </p>
         {status === "error" && (
-          <Notice title="Lecture impossible." onRetry={retry}>
+          <Notice title="Playback failed." onRetry={retry}>
             {errorText}
           </Notice>
         )}
@@ -581,11 +581,11 @@ function Scrubber({
         className="audio-track"
         role="slider"
         tabIndex={disabled ? -1 : 0}
-        aria-label="Position de lecture"
+        aria-label="Playback position"
         aria-valuemin={0}
         aria-valuemax={known ? Math.round(total / 1000) : undefined}
         aria-valuenow={Math.round(shown / 1000)}
-        aria-valuetext={known ? `${spokenClock(shown)} sur ${spokenClock(total)}` : spokenClock(shown)}
+        aria-valuetext={known ? `${spokenClock(shown)} of ${spokenClock(total)}` : spokenClock(shown)}
         aria-disabled={disabled || !known || undefined}
         data-dragging={drag !== null || undefined}
         onKeyDown={keys}
@@ -636,7 +636,7 @@ function Scrubber({
           {known && match && (
             <span
               className="audio-track-match"
-              title={`Passage trouvé : ${clock(match.start_ms)} – ${clock(match.end_ms)}`}
+              title={`Passage found: ${clock(match.start_ms)} – ${clock(match.end_ms)}`}
               style={{ left: pct(match.start_ms), width: `max(4px, calc(${pct(match.end_ms)} - ${pct(match.start_ms)}))` }}
             />
           )}
@@ -650,7 +650,7 @@ function Scrubber({
       </div>
       {known && match && (
         <p className="audio-scrub-legend" aria-hidden="true">
-          <span className="audio-legend-swatch" /> Passage trouvé · {clock(match.start_ms)} – {clock(match.end_ms)}
+          <span className="audio-legend-swatch" /> Passage found · {clock(match.start_ms)} – {clock(match.end_ms)}
         </p>
       )}
     </div>
@@ -768,25 +768,25 @@ const TranscriptPanel = memo(function TranscriptPanel({
   }, [only]);
 
   return (
-    <section className="audio-transcript" aria-label="Transcription">
+    <section className="audio-transcript" aria-label="Transcript">
       <header className="audio-transcript-head">
-        <h3>Transcription</h3>
+        <h3>Transcript</h3>
         {segments.length > 0 && (
           <span className="audio-transcript-count">
-            {only === null ? "" : `${shown} sur `}
-            {segments.length} segment{segments.length > 1 ? "s" : ""}
+            {only === null ? "" : `${shown} of `}
+            {segments.length} segment{segments.length === 1 ? "" : "s"}
           </span>
         )}
         {!following && activeShown && (
           <button type="button" className="link-button" onClick={() => setFollowAfter(0)}>
-            Suivre la lecture
+            Follow playback
           </button>
         )}
       </header>
       {!error && speakers.length >= 2 && (
-        <div className="audio-speakers" role="group" aria-label="Filtrer par intervenant">
+        <div className="audio-speakers" role="group" aria-label="Filter by speaker">
           <button type="button" aria-pressed={only === null} onClick={() => filter(null)}>
-            Tous les intervenants
+            All speakers
           </button>
           {speakers.map((speaker, tone) => (
             <button
@@ -804,7 +804,7 @@ const TranscriptPanel = memo(function TranscriptPanel({
         </div>
       )}
       {error ? (
-        <Notice title="La transcription ne s’affiche pas." onRetry={onRetry}>
+        <Notice title="The transcript cannot be shown." onRetry={onRetry}>
           {error}
         </Notice>
       ) : transcript === undefined ? (
@@ -814,7 +814,7 @@ const TranscriptPanel = memo(function TranscriptPanel({
           <span />
         </div>
       ) : segments.length === 0 ? (
-        <p className="audio-transcript-empty">Aucune transcription horodatée pour cet enregistrement.</p>
+        <p className="audio-transcript-empty">No timed transcript for this recording.</p>
       ) : (
         <ol className="audio-transcript-list" ref={list} onWheel={hold} onTouchMove={hold}>
           {listed.map((row) => (
@@ -868,7 +868,7 @@ const TranscriptRow = memo(function TranscriptRow({
         data-index={index}
         aria-current={active ? "true" : undefined}
         data-match={matched || undefined}
-        aria-label={`${spokenClock(segment.start_ms)} : ${segment.speaker ? `${speakerLabel(segment.speaker)}, ` : ""}${segment.text}`}
+        aria-label={`${spokenClock(segment.start_ms)}: ${segment.speaker ? `${speakerLabel(segment.speaker)}, ` : ""}${segment.text}`}
         onClick={() => onPick(segment.start_ms)}
       >
         <span className="audio-transcript-time">{clock(segment.start_ms)}</span>

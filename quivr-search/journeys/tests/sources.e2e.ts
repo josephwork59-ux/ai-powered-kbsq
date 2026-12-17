@@ -18,19 +18,19 @@ test('a source from the local test site is added, then removed', { session: 'dem
   // The test site numbers its synthetic sources; one of its own keeps this source apart.
   const site = 100 + Math.floor(Math.random() * 900);
   await app.open('/?view=sources');
-  await screen.getByRole('button', 'Ajouter une source').tap();
-  const address = screen.getByLabel('Adresse du site');
+  await screen.getByRole('button', 'Add a source').tap();
+  const address = screen.getByLabel('Site address');
   await address.fill(`${feeds}/feeds/bulk.xml?source=${site}&items=3`);
   await address.press('Enter');
-  const form = screen.getByRole('form', 'Ajouter une source');
-  await expect(form.getByText('Fil trouvé')).toBeVisible({ timeout: 15_000 });
-  await form.getByLabel('Nom de la source').fill(name);
-  await form.getByRole('button', 'Commencer la collecte').tap();
+  const form = screen.getByRole('form', 'Add a source');
+  await expect(form.getByText('Feed found')).toBeVisible({ timeout: 15_000 });
+  await form.getByLabel('Source name').fill(name);
+  await form.getByRole('button', 'Start collecting').tap();
 
   const card = screen.getByRole('list', 'Sources').getByRole('listitem').filter({ hasText: name });
   await expect(card).toBeVisible({ timeout: 15_000 });
-  await card.getByRole('button', `Plus d’actions pour ${name}`).tap();
-  await card.getByRole('menuitem', 'Retirer').tap();
-  await card.getByRole('group', `Retirer ${name}`).getByRole('button', 'Oui, retirer').tap();
+  await card.getByRole('button', `More actions for ${name}`).tap();
+  await card.getByRole('menuitem', 'Remove').tap();
+  await card.getByRole('group', `Remove ${name}`).getByRole('button', 'Yes, remove').tap();
   await expect(card).toHaveCount(0);
 });

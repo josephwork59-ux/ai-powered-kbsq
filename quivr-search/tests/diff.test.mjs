@@ -25,8 +25,8 @@ test("un mot changé au milieu d’un texte est seul marqué, et chaque version 
       .join(""),
     "un deux trois quatre",
   );
-  assert.equal(summarize(changes), "1 mot retiré, 1 mot ajouté.");
-  assert.equal(summarize(diffWords("même texte", "même  texte")), "Le texte est identique.");
+  assert.equal(summarize(changes), "1 word removed, 1 word added.");
+  assert.equal(summarize(diffWords("même texte", "même  texte")), "The text is identical.");
 });
 
 // A Version with a title and paragraphs, as the engine returns its Parts.
@@ -43,14 +43,14 @@ test("la ligne d’une version dit ce qui a changé depuis la précédente : tit
   const before = version("Le port reste fermé", "Le trafic est arrêté.", "Reprise attendue lundi.");
   assert.equal(
     changeSummary(before, version("Le port rouvre", "Le trafic est arrêté.", "Reprise attendue lundi.", "Bilan.", "Suite.")),
-    "titre corrigé · +2 §",
+    "title corrected · +2 §",
   );
   assert.equal(changeSummary(before, version("Le port reste fermé", "Le trafic est arrêté.")), "−1 §");
   assert.equal(
     changeSummary(before, version("Le port reste fermé", "Le trafic a repris.", "Reprise attendue lundi.")),
-    "texte retouché (2 mots)",
+    "text edited (2 words)",
   );
-  assert.equal(changeSummary(before, before), "sans changement de texte");
+  assert.equal(changeSummary(before, before), "no text changes");
 });
 
 // Both versions read back from the changes, word by word.
@@ -76,7 +76,7 @@ test("un long article retouché par endroits ne marque que les mots changés, vi
   const changes = diffWords(a, b);
   const elapsed = performance.now() - started;
   assert.deepEqual(sides(changes), [a, b]);
-  assert.equal(summarize(changes), "60 mots retirés, 100 mots ajoutés.");
+  assert.equal(summarize(changes), "60 words removed, 100 words added.");
   assert.ok(
     changes.every((c, i) => i === 0 || c.kind !== changes[i - 1].kind),
     "runs of one kind are joined",
@@ -102,7 +102,7 @@ test("deux longs textes sans rapport : tout l’ancien est retiré puis tout le 
   const d = text("m");
   const bounded = diffWords(c, d);
   assert.deepEqual(sides(bounded), [c, d]);
-  assert.equal(summarize(bounded), "20000 mots retirés, 20000 mots ajoutés.");
+  assert.equal(summarize(bounded), "20000 words removed, 20000 words added.");
 });
 
 test("sur des textes courts au hasard, les changements sont toujours les moins nombreux possibles", () => {

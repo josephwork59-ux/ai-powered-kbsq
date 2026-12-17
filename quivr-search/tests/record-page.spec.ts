@@ -11,7 +11,7 @@ const version = (versionId: string) => ({
   manifest: {
     parts: [
       { key: "title", role: "title", content: { kind: "text", text: `Version ${versionId}` } },
-      { key: "body", role: "body", content: { kind: "text", text: `Texte ${versionId}` } },
+      { key: "body", role: "body", content: { kind: "text", text: `Text ${versionId}` } },
     ],
   },
   extensions: {},
@@ -82,7 +82,7 @@ test("la source brute ne se construit qu’une fois dépliée et suit la version
     const raw = page.locator("details.record-raw");
     await expect(raw.locator("pre")).toHaveCount(0);
 
-    await raw.getByText("Source brute").click();
+    await raw.getByText("Raw source").click();
     await expect(raw.locator("pre")).toHaveCount(1);
     await expect(raw.locator("pre")).toContainText('"producer": "rss"');
 
@@ -90,7 +90,7 @@ test("la source brute ne se construit qu’une fois dépliée et suit la version
     await expect(page.locator("#record-title")).toHaveText("Version ver_2");
     await expect(raw.locator("pre")).toHaveCount(1);
 
-    await raw.getByText("Source brute").click();
+    await raw.getByText("Raw source").click();
     await expect(raw.locator("pre")).toHaveCount(0);
   } finally {
     await engine.close();
@@ -112,7 +112,7 @@ test("quitter la fiche interrompt la lecture d’une version en cours", async ({
       "requestfailed",
       (request) => versionIdOf(request.url()) === "ver_2",
     );
-    await page.getByRole("button", { name: "Tous les documents" }).click();
+    await page.getByRole("button", { name: "All documents" }).click();
     expect((await aborted).failure()?.errorText).toMatch(/ABORTED/i);
     release();
   } finally {

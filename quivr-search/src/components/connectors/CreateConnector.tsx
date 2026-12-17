@@ -33,8 +33,8 @@ export function CreateConnector({
   );
   return (
     <Dialog
-      title="Ajouter un connecteur"
-      closeLabel="Fermer l’ajout de connecteur"
+      title="Add a connector"
+      closeLabel="Close adding a connector"
       onClose={onClose}
     >
       {kind ? (
@@ -68,10 +68,9 @@ function KindPicker({
       <div className="modal-icon">
         <Plugs size={24} aria-hidden="true" />
       </div>
-      <h2>Quelle source voulez-vous suivre ?</h2>
+      <h2>Which source do you want to follow?</h2>
       <p className="muted">
-        Le connecteur collecte la source à intervalle régulier dans l’espace
-        démo.
+        The connector collects the source at regular intervals into the demo space.
       </p>
       <ul className="kind-list">
         {catalog.items.map((k) => {
@@ -90,8 +89,8 @@ function KindPicker({
                   {k.description}
                   {k.credential === "required" &&
                     (blocked
-                      ? " Indisponible : ce type exige un identifiant, et le dépôt d’identifiants est désactivé sur ce déploiement."
-                      : " Identifiant requis.")}
+                      ? " Unavailable: this type needs a credential, and adding credentials is disabled on this deployment."
+                      : " Credential required.")}
                 </span>
               </button>
             </li>
@@ -211,7 +210,7 @@ function ConnectorForm({
           className="text-button back-button"
           onClick={onBack}
         >
-          <ArrowLeft size={16} aria-hidden="true" /> Changer de type
+          <ArrowLeft size={16} aria-hidden="true" /> Change type
         </button>
       )}
       <h2>{kind.title}</h2>
@@ -219,7 +218,7 @@ function ConnectorForm({
       <ErrorSummary failure={failure} summary={summary} labels={labelFor} />
       <div className="schema-field">
         <label className="field-label" htmlFor={fieldId("source_namespace")}>
-          Espace de noms
+          Namespace
           <span className="required-mark" aria-hidden="true">
             {" "}
             *
@@ -238,8 +237,7 @@ function ConnectorForm({
           aria-describedby={`${fieldId("source_namespace")}-help`}
         />
         <p className="schema-help" id={`${fieldId("source_namespace")}-help`}>
-          Identifie les éléments de cette source. Un seul connecteur actif par
-          espace de noms ; réutilisez-le pour remplacer un connecteur désactivé.
+          Identifies this source’s items. Only one active connector per namespace; reuse it to replace a disabled connector.
         </p>
         {errors.source_namespace && (
           <p className="error-text">{errors.source_namespace}</p>
@@ -247,17 +245,17 @@ function ConnectorForm({
       </div>
       {isObjectStoragePrefix && (
         <div className="connector-preset">
-          <span className="schema-help">Préréglage rapide :</span>
+          <span className="schema-help">Quick preset:</span>
           <button
             type="button"
             className="button"
             onClick={applyS3ImagesPreset}
           >
-            Images S3
+            S3 images
           </button>
           {presetApplied && (
             <span className="schema-help" role="status">
-              Motifs et types MIME d’images préremplis.
+              Image patterns and MIME types filled in.
             </span>
           )}
         </div>
@@ -272,15 +270,13 @@ function ConnectorForm({
       <IntervalField
         name="schedule/interval_seconds"
         defaultValue={kind.default_interval_seconds}
-        hint={`Par défaut pour ce type : toutes les ${formatInterval(kind.default_interval_seconds)}.`}
+        hint={`Default for this type: every ${formatInterval(kind.default_interval_seconds)}.`}
         min={catalog.min_interval_seconds}
         error={errors["schedule/interval_seconds"] || errors.schedule}
       />
       {kind.credential !== "none" && !deposits && (
         <p className="inline-note">
-          <Key size={16} aria-hidden="true" /> Le dépôt d’identifiants est
-          désactivé sur ce déploiement : ce connecteur sera créé sans
-          identifiant.
+          <Key size={16} aria-hidden="true" /> Adding credentials is disabled on this deployment: this connector will be created without a credential.
         </p>
       )}
       {offersCredential && kind.credential === "optional" && (
@@ -290,7 +286,7 @@ function ConnectorForm({
             checked={withCredential}
             onChange={(event) => setWithCredential(event.target.checked)}
           />
-          Cette source demande un identifiant
+          This source needs a credential
         </label>
       )}
       {credentialShown && (
@@ -300,21 +296,20 @@ function ConnectorForm({
             name="credential/secret"
             errors={errors}
             secret
-            legend="Identifiant"
+            legend="Credential"
           />
           <ExpiryField
             name="credential/expires_at"
             error={errors["credential/expires_at"]}
           />
           <p className="schema-help">
-            <Key size={14} aria-hidden="true" /> Chiffré dès réception, jamais
-            réaffiché : seuls sa version et son expiration restent visibles.
+            <Key size={14} aria-hidden="true" /> Encrypted on receipt, never shown again: only its version and expiry remain visible.
           </p>
         </div>
       )}
       <div className="modal-actions">
         <button className="button primary" disabled={busy}>
-          {busy ? "Création…" : "Créer le connecteur"}
+          {busy ? "Creating…" : "Create the connector"}
         </button>
       </div>
     </form>

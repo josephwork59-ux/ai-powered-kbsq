@@ -13,7 +13,7 @@ import {
   type Range,
 } from "../../lib/explore";
 
-const STEP: Record<Interval, string> = { day: "par jour", month: "par mois", year: "par année" };
+const STEP: Record<Interval, string> = { day: "per day", month: "by month", year: "by year" };
 // An axis label needs about this many pixels.
 const LABEL_PX = 110;
 
@@ -275,7 +275,7 @@ export const Timeline = memo(function Timeline({
 
   const barButtons = useMemo(() => periods.map((p, i) => {
     const count = counts.get(p) || 0;
-    const documents = `${estimateLabel(count, approximate)} ${count > 1 ? "documents" : "document"}`;
+    const documents = `${estimateLabel(count, approximate)} ${count === 1 ? "document" : "documents"}`;
     const inside = dragSpan ? i >= dragSpan.lo && i <= dragSpan.hi : !!range && overlaps(p, range);
     return (
       <button
@@ -286,7 +286,7 @@ export const Timeline = memo(function Timeline({
         data-outside={(picked && !inside) || undefined}
         tabIndex={p === current ? 0 : -1}
         onFocus={() => setFocused(p)}
-        aria-label={`${periodLabels[i]} : ${documents}`}
+        aria-label={`${periodLabels[i]}: ${documents}`}
         onClick={(event) => {
           // A pointer picks on release, over the whole drag; keys pick here.
           if (event.detail !== 0) return;
@@ -302,55 +302,55 @@ export const Timeline = memo(function Timeline({
     );
   }), [periods, periodLabels, counts, most, approximate, dragSpan, range, picked, current, onRange, extend, between]);
   return (
-    <section className="timeline" aria-label="Chronologie" data-stale={stale || undefined}>
+    <section className="timeline" aria-label="Timeline" data-stale={stale || undefined}>
       <div className="timeline-head">
         <p className="timeline-caption" aria-hidden={read || dragged ? true : undefined}>
           {read ? (
             <>
               <strong>{periodLabels[readIndex]}</strong>
               <span className="timeline-figure">
-                {estimateLabel(readCount, approximate)} document{readCount > 1 ? "s" : ""}
+                {estimateLabel(readCount, approximate)} document{readCount === 1 ? "" : "s"}
               </span>
             </>
           ) : dragged ? (
             <>
               <strong>{rangeLabel(dragged)}</strong>
               <span className="timeline-figure">
-                {estimateLabel(draggedCount, approximate)} document{draggedCount > 1 ? "s" : ""}
+                {estimateLabel(draggedCount, approximate)} document{draggedCount === 1 ? "" : "s"}
               </span>
             </>
           ) : error ? (
             <>
               {error}{" "}
               <button type="button" className="link-button" onClick={onRetry}>
-                Réessayer
+                Try again
               </button>
             </>
           ) : span ? (
             <>
               <strong>{rangeLabel(span)}</strong>
               <span>{STEP[interval]}</span>
-              {asOf && ageLabel(asOf, now) && <span className="timeline-age">comptés {ageLabel(asOf, now)}</span>}
+              {asOf && ageLabel(asOf, now) && <span className="timeline-age">counted {ageLabel(asOf, now)}</span>}
             </>
           ) : stale ? (
-            "Comptage des dates…"
+            "Counting dates…"
           ) : (
             <>
-              Aucun document daté pour ces filtres.
-              {asOf && ageLabel(asOf, now) && <span className="timeline-age"> Comptés {ageLabel(asOf, now)}.</span>}
+              No dated documents for these filters.
+              {asOf && ageLabel(asOf, now) && <span className="timeline-age"> Counted {ageLabel(asOf, now)}.</span>}
             </>
           )}
         </p>
         <div className="timeline-actions">
-          {!range && periods.length > 1 && <span className="timeline-hint">Glissez pour choisir une période</span>}
+          {!range && periods.length > 1 && <span className="timeline-hint">Drag to choose a period</span>}
           {range && zoomable && (!shown || rangeLabel(shown) !== rangeLabel(range)) && (
             <button type="button" className="link-button" onClick={() => onWindow(range)}>
-              Zoomer sur la période
+              Zoom in on the period
             </button>
           )}
           {shown && (
             <button type="button" className="link-button" onClick={() => onWindow(undefined)}>
-              Vue d’ensemble
+              Overview
             </button>
           )}
         </div>

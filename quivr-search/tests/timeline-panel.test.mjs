@@ -143,10 +143,10 @@ test("the revision key ignores the flow but follows step and replacement changes
 
 test("bars sort in pipeline order, unknown keys last, without mutating input", () => {
   const bars = [
-    { key: "alerts", label: "Alertes", state: "todo" },
+    { key: "alerts", label: "Alerts", state: "todo" },
     { key: "unknown", label: "?", state: "todo" },
-    { key: "received", label: "Reçu", state: "done" },
-    { key: "materialized", label: "Arrivée", state: "mark" },
+    { key: "received", label: "Received", state: "done" },
+    { key: "materialized", label: "Arrival", state: "mark" },
   ];
   assert.deepEqual(
     sortBars(bars).map((bar) => bar.key),

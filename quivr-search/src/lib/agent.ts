@@ -22,11 +22,11 @@ export interface AgentSession {
 /** A stage of the research, in the order the timeline shows them. */
 export type ResearchPhase = "scope" | "search" | "read" | "verify" | "synthesize";
 export const PHASES: ReadonlyArray<[ResearchPhase, string]> = [
-  ["scope", "Exploration des facettes"],
-  ["search", "Recherche multi-requêtes"],
-  ["read", "Lecture des sources"],
-  ["verify", "Vérification des citations"],
-  ["synthesize", "Synthèse"],
+  ["scope", "Exploring facets"],
+  ["search", "Multi-query search"],
+  ["read", "Reading sources"],
+  ["verify", "Verifying citations"],
+  ["synthesize", "Synthesis"],
 ];
 
 export interface PhaseData {
@@ -171,7 +171,7 @@ export const anchorOf = (c: CitationData): CitationAnchor => ({
 export type AgentModality = "text" | "audio";
 
 /** The server's fixed refusal, sent with an `abstention` caveat and no citation. */
-export const ABSTENTION_TEXT = "Je n’ai trouvé aucune source qui permette de répondre à cette question.";
+export const ABSTENTION_TEXT = "I found no source that answers this question.";
 
 export interface AgentMetadata {
   model?: string;
@@ -250,7 +250,7 @@ export function scopeOfHandoff(handoff: AgentHandoff): AgentScope {
  */
 export function unsupportedScope(scope: Pick<AgentScope, "modality">) {
   return scope.modality === "image"
-    ? "L’agent ne lit pas les photos. Retirez ce type de contenu pour interroger les textes et l’audio."
+    ? "The agent does not read photos. Remove this content type to ask about texts and audio."
     : "";
 }
 
@@ -350,7 +350,7 @@ export function highlightRange(
 /** "il y a 3 s"-free latency for a step badge: "420 ms", "1,2 s". */
 export function latencyLabel(ms: number | undefined) {
   if (ms === undefined || !Number.isFinite(ms)) return "";
-  return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} s`;
+  return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toLocaleString("en-GB", { maximumFractionDigits: 1 })} s`;
 }
 
 /** "Audio · 1:05" style timestamp for an audio citation. */

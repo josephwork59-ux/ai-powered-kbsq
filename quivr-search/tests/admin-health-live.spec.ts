@@ -116,9 +116,9 @@ test("un texte ajouté devient trouvable, les durées publiées et le plugin d�
       .toBe(true),
   ]);
   await page.goto("/?view=admin");
-  const necks = page.getByRole("region", { name: "Goulots par étape" });
+  const necks = page.getByRole("region", { name: "Bottlenecks by step" });
   // Each step's card gives its p50 first.
-  for (const name of ["Reçu", "Découpé", "Trouvable"])
+  for (const name of ["Received", "Split", "Searchable"])
     await expect(
       necks
         .getByRole("listitem")
@@ -134,9 +134,9 @@ test("un texte ajouté devient trouvable, les durées publiées et le plugin d�
     .getByRole("region", { name: "Plugins" })
     .getByRole("listitem")
     .filter({ hasText: "core.ingest" });
-  await expect(ingest.getByRole("button")).toContainText("Opérationnel");
+  await expect(ingest.getByRole("button")).toContainText("Operational");
   await expect(ingest.getByRole("button")).toContainText(
-    "Découpage et vecteurs",
+    "Splitting and vectors",
   );
   await page.screenshot({
     path: info.outputPath("admin-health.png"),

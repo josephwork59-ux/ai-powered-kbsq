@@ -356,7 +356,7 @@ export async function fakeAdmin(page: Page): Promise<AdminFake> {
             })),
         ),
       );
-    return json(route, { message: "Page introuvable." }, 404);
+    return json(route, { message: "Page not found." }, 404);
   });
   await page.route(/\/v0\/connectors(\?.*)?$/, (route) =>
     json(route, { items: connectors }),

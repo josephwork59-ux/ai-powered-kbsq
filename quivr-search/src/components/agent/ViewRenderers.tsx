@@ -23,7 +23,7 @@ type Props<K extends keyof typeof viewCatalog.data.components> = ComponentContex
 const { registry } = defineRegistry(viewCatalog, {
   components: {
     View: ({ props, children }) => (
-      <section className="agent-blocks" aria-label={props.title || "Vue de la réponse"}>
+      <section className="agent-blocks" aria-label={props.title || "Answer view"}>
         {props.title && <h3 className="agent-blocks-title">{props.title}</h3>}
         {children}
       </section>
@@ -76,8 +76,8 @@ function Block({ kind, label, title, children }: { kind: string; label: string; 
 
 function TimelineView({ props: block }: Props<"Timeline">) {
   return (
-    <Block kind="timeline" label="Chronologie" title={block.title}>
-      <Timeline className="agent-timeline" aria-label={block.title || "Chronologie"}>
+    <Block kind="timeline" label="Timeline" title={block.title}>
+      <Timeline className="agent-timeline" aria-label={block.title || "Timeline"}>
         {block.events.map((e, i) => (
           <TimelineItem key={i} className="agent-timeline-item">
             <TimelineTime className="agent-timeline-time" dateTime={/^\d{4}(-\d{2}){0,2}$/u.test(e.date) ? e.date : undefined}>
@@ -100,7 +100,7 @@ function TimelineView({ props: block }: Props<"Timeline">) {
 
 function TableView({ props: block }: Props<"Table">) {
   return (
-    <Block kind="table" label="Comparaison" title={block.title}>
+    <Block kind="table" label="Comparison" title={block.title}>
       <div className="agent-table-scroll">
         <table className="agent-table">
           <thead>
@@ -134,13 +134,13 @@ function TableView({ props: block }: Props<"Table">) {
 
 function StatsView({ props: block }: Props<"Stats">) {
   return (
-    <Block kind="stats" label="Chiffres clés">
+    <Block kind="stats" label="Key figures">
       <ul className="agent-stats">
         {block.items.map((item, i) => (
           <li key={i} className="agent-stat">
             <span className="agent-stat-value">{"facet" in item ? numbers.format(Number(item.value)) : item.value}</span>
             <span className="agent-stat-label" dir="auto">
-              {item.label} {"handles" in item ? <Pills handles={item.handles} /> : <span className="agent-stat-source">· comptage du moteur</span>}
+              {item.label} {"handles" in item ? <Pills handles={item.handles} /> : <span className="agent-stat-source">· counted by the engine</span>}
             </span>
           </li>
         ))}
@@ -151,9 +151,9 @@ function StatsView({ props: block }: Props<"Stats">) {
 
 function QuoteView({ props: block }: Props<"Quote">) {
   return (
-    <Block kind="quote" label="Citation">
+    <Block kind="quote" label="Quote">
       <figure className="agent-quote">
-        <blockquote dir="auto">« {block.text} »</blockquote>
+        <blockquote dir="auto">“{block.text}”</blockquote>
         <figcaption>
           {block.attribution && <span dir="auto">{block.attribution} </span>}
           <Pills handles={[block.handle]} />
@@ -173,7 +173,7 @@ function CalloutView({ props: block }: Props<"Callout">) {
 
 function ComparisonView({ props: block }: Props<"Comparison">) {
   return (
-    <Block kind="comparison" label="Comparaison" title={block.title}>
+    <Block kind="comparison" label="Comparison" title={block.title}>
       <div className="agent-comparison">
         {block.items.map((item, i) => (
           <section key={i} className="agent-comparison-item" aria-label={item.name}>
@@ -216,7 +216,7 @@ function GalleryView({ props: block }: Props<"Gallery">) {
 
 // ── Chart: a Vega-Lite subset (mark bar | line | area | arc; one category and one count), drawn as SVG ──
 
-const numbers = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+const numbers = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 /** Categorical slots in fixed order (agent.css), never cycled: a fifth slice and beyond fold into "Autres". */
 const SLOTS = 4;
 const slot = (i: number) => `var(--series-${i + 1})`;
@@ -242,9 +242,9 @@ function ChartView({ props }: Props<"Chart">) {
   const arc = vl.mark.type === "arc";
   const [category, quantity] = arc ? [vl.encoding.color, vl.encoding.theta] : [vl.encoding.x, vl.encoding.y];
   const block = { title: props.title };
-  const tip = (label: string, count: number) => `${label} : ${numbers.format(count)}`;
+  const tip = (label: string, count: number) => `${label}: ${numbers.format(count)}`;
   return (
-    <Block kind="chart" label="Graphique" title={block.title}>
+    <Block kind="chart" label="Chart" title={block.title}>
       {arc ? <Pie values={values} title={props.title} tip={tip} /> : <Cartesian vl={vl} title={props.title} tip={tip} />}
       {arc && (
         <ul className="agent-chart-legend">
@@ -256,9 +256,9 @@ function ChartView({ props }: Props<"Chart">) {
           ))}
         </ul>
       )}
-      <p className="agent-block-note">Comptage du moteur pour cette recherche.</p>
+      <p className="agent-block-note">Engine count for this search.</p>
       <details className="agent-block-data">
-        <summary>Voir les données</summary>
+        <summary>See the data</summary>
         <table className="agent-table">
           <thead>
             <tr>
@@ -342,7 +342,7 @@ function Cartesian({ vl, title, tip }: { vl: VegaLite; title: string; tip: (labe
 function slicesOf(values: Values) {
   const sorted = [...values].sort((a, b) => b.count - a.count);
   if (sorted.length <= SLOTS + 1) return sorted;
-  return [...sorted.slice(0, SLOTS), { value: "Autres", count: sorted.slice(SLOTS).reduce((sum, v) => sum + v.count, 0) }];
+  return [...sorted.slice(0, SLOTS), { value: "Others", count: sorted.slice(SLOTS).reduce((sum, v) => sum + v.count, 0) }];
 }
 
 function Pie({ values, title, tip }: { values: Values; title: string; tip: (label: string, count: number) => string }) {

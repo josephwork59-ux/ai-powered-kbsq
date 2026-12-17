@@ -134,9 +134,9 @@ const mount = (t, onUnauthorized = () => {}) => {
 };
 
 test("day labels keep their exact French UTC strings", () => {
-  assert.equal(dayLabel("2026-10-05"), "lun. 5 oct. 2026");
-  assert.equal(dayTick("2026-10-05"), "5 oct.");
-  assert.equal(dayName("2026-10-05"), "5 octobre 2026");
+  assert.equal(dayLabel("2026-10-05"), "Mon, 5 Oct 2026");
+  assert.equal(dayTick("2026-10-05"), "5 Oct");
+  assert.equal(dayName("2026-10-05"), "5 October 2026");
 });
 
 test("a day is formatted once, and each label cache stays bounded", (t) => {
@@ -163,7 +163,7 @@ test("a day is formatted once, and each label cache stays bounded", (t) => {
 
   dayLabel("2026-10-05");
   const first = formats;
-  assert.equal(dayLabel("2026-10-05"), "lun. 5 oct. 2026");
+  assert.equal(dayLabel("2026-10-05"), "Mon, 5 Oct 2026");
   assert.equal(formats, first, "a repeated day comes from the cache");
 
   clearHistoryCache();

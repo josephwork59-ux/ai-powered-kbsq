@@ -81,14 +81,14 @@ export function Usage({ onUnauthorized, bare }: SectionProps) {
   return (
     <AdminSection
       id="usage"
-      title="Utilisation"
+      title="Usage"
       bare={bare}
       status={section}
       aside={
         <WindowPicker
           value={window}
           onChange={(w: StatsWindow) => setWindow(w as UsageWindow)}
-          label="Période de l’utilisation"
+          label="Period for usage"
           options={WINDOWS}
         />
       }
@@ -209,7 +209,7 @@ const ReceivedBlock = memo(function ReceivedBlock({
     <Block
       read={{ data, status, error, reload }}
       window={window}
-      title="Documents reçus"
+      title="Documents received"
       skeleton="chart"
       render={(list) => {
         const { series, others } = computed!;
@@ -217,17 +217,16 @@ const ReceivedBlock = memo(function ReceivedBlock({
           <>
             <Figure
               value={count(list.total)}
-              unit={list.total > 1 ? "documents" : "document"}
+              unit={list.total === 1 ? "document" : "documents"}
               detail={
                 list.sources
-                  ? `de ${plural(list.sources, "source")} en ${view.name}`
-                  : `en ${view.name}`
+                  ? `from ${plural(list.sources, "source")} in ${view.name}`
+                  : `in ${view.name}`
               }
             />
             {list.total === 0 ? (
               <Empty>
-                Ajoutez un texte ou une source : chaque nouveau document compte
-                ici dès que Quivr l’accepte, avec sa source.
+                Add a text or a source: each new document counts here as soon as Quivr accepts it, with its source.
               </Empty>
             ) : (
               <>
@@ -236,7 +235,7 @@ const ReceivedBlock = memo(function ReceivedBlock({
                   window={view.window}
                   series={series}
                   unit={["document", "documents"]}
-                  label={`Documents reçus par source, ${view.name}`}
+                  label={`Documents received by source, ${view.name}`}
                 />
                 <ul className="usage-legend" aria-label="Sources">
                   {series.map((s) => (
@@ -253,8 +252,8 @@ const ReceivedBlock = memo(function ReceivedBlock({
                         {s.slot === 0
                           ? plural(
                               others.sources,
-                              "autre source",
-                              "autres sources",
+                              "other source",
+                              "other sources",
                             )
                           : s.label}
                       </span>
@@ -306,22 +305,22 @@ const SearchesBlock = memo(function SearchesBlock({
     <Block
       read={{ data, status, error, reload }}
       window={window}
-      title="Recherches"
+      title="Searches"
       skeleton="chart"
       render={() => (
         <>
           <Figure
             value={count(total)}
-            unit={total > 1 ? "recherches" : "recherche"}
+            unit={total === 1 ? "search" : "searches"}
             detail={
               busiest?.p95 !== undefined
-                ? `en ${view.name} · p95 ${short(busiest.p95)} (${busiest.label.toLowerCase()})`
-                : `en ${view.name}`
+                ? `in ${view.name} · p95 ${short(busiest.p95)} (${busiest.label.toLowerCase()})`
+                : `in ${view.name}`
             }
             alert={
               [
-                errors ? plural(errors, "échec") : "",
-                slow ? `${count(slow)} hors objectif de temps` : "",
+                errors ? plural(errors, "failure") : "",
+                slow ? `${count(slow)} over the time target` : "",
               ]
                 .filter(Boolean)
                 .join(" · ") || undefined
@@ -329,8 +328,7 @@ const SearchesBlock = memo(function SearchesBlock({
           />
           {total === 0 ? (
             <Empty>
-              Cherchez un mot dans la barre du haut : chaque recherche compte
-              ici avec son temps de réponse.
+              Search for a word in the top bar: each search counts here with its response time.
             </Empty>
           ) : (
             <>
@@ -338,22 +336,22 @@ const SearchesBlock = memo(function SearchesBlock({
                 bins={view.bins}
                 window={view.window}
                 series={series}
-                unit={["recherche", "recherches"]}
-                label={`Recherches par mode, ${view.name}`}
+                unit={["search", "searches"]}
+                label={`Searches by mode, ${view.name}`}
               />
               <table className="usage-modes">
                 <caption className="visually-hidden">
-                  Recherches et temps de réponse par mode, {view.name}
+                  Searches and response times by mode, {view.name}
                 </caption>
                 <thead>
                   <tr>
                     <th scope="col">Mode</th>
-                    <th scope="col">Nombre</th>
+                    <th scope="col">Count</th>
                     <th scope="col">p50</th>
                     <th scope="col">p95</th>
                     <th scope="col">
-                      Évolution
-                      <span className="visually-hidden"> du p95</span>
+                      Trend
+                      <span className="visually-hidden"> of p95</span>
                     </th>
                   </tr>
                 </thead>
@@ -378,7 +376,7 @@ const SearchesBlock = memo(function SearchesBlock({
                         <Sparkline
                           values={r.p95s}
                           slot={r.slot}
-                          label={`p95 le plus lent : ${short(Math.max(0, ...r.p95s.map((v) => v ?? 0)))}`}
+                          label={`slowest p95: ${short(Math.max(0, ...r.p95s.map((v) => v ?? 0)))}`}
                         />
                       </td>
                     </tr>
@@ -412,7 +410,7 @@ const MatchesBlock = memo(function MatchesBlock({
         ? [
             {
               id: "matches",
-              label: "Articles attrapés",
+              label: "Articles caught",
               slot: 0,
               values,
               total: data.total,
@@ -425,19 +423,18 @@ const MatchesBlock = memo(function MatchesBlock({
     <Block
       read={{ data, status, error, reload }}
       window={window}
-      title="Alertes déclenchées"
+      title="Alerts triggered"
       skeleton="chart"
       render={(list) => (
         <>
           <Figure
             value={count(list.total)}
-            unit={list.total > 1 ? "articles attrapés" : "article attrapé"}
-            detail={`par vos alertes en ${view.name}`}
+            unit={list.total === 1 ? "article caught" : "articles caught"}
+            detail={`by your alerts in ${view.name}`}
           />
           {list.total === 0 ? (
             <Empty>
-              Chaque article qu’une alerte attrape compte ici, y compris la
-              nouvelle version d’un article corrigé.
+              Each article an alert catches counts here, including the new version of a corrected article.
             </Empty>
           ) : (
             <>
@@ -446,8 +443,8 @@ const MatchesBlock = memo(function MatchesBlock({
                 window={view.window}
                 tone="hot"
                 series={series}
-                unit={["article attrapé", "articles attrapés"]}
-                label={`Articles attrapés par les alertes, ${view.name}`}
+                unit={["article caught", "articles caught"]}
+                label={`Articles caught by alerts, ${view.name}`}
               />
               {list.items.length > 1 && (
                 <p className="usage-foot">
@@ -491,20 +488,19 @@ const QueriesBlock = memo(function QueriesBlock({
     <Block
       read={{ data, status, error, reload }}
       window={window}
-      title="Requêtes fréquentes"
+      title="Frequent queries"
       skeleton="list"
       render={(list) =>
         !list.recording ? (
           <Recording />
         ) : list.items.length === 0 ? (
           <Empty>
-            Aucune requête en {view.name}. Les recherches faites depuis la barre
-            du haut s’afficheront ici, les plus fréquentes d’abord.
+            No queries in {view.name}. Searches made from the top bar will appear here, most frequent first.
           </Empty>
         ) : (
           <ol
             className="usage-queries"
-            aria-label={`Requêtes les plus fréquentes, ${view.name}`}
+            aria-label={`Most frequent queries, ${view.name}`}
           >
             {queries.map(({ q, values, columns }, i) => (
               <li key={q.query}>
@@ -517,11 +513,11 @@ const QueriesBlock = memo(function QueriesBlock({
                 <Trend
                   values={columns}
                   label={trendLabel(values)}
-                  tips={columns.map((n, c) => `${ranges[c]} · ${count(n)} fois`)}
+                  tips={columns.map((n, c) => `${ranges[c]} · ${count(n)} times`)}
                 />
                 <span className="usage-query-count">
                   {count(q.count)}
-                  <span className="visually-hidden"> fois</span>
+                  <span className="visually-hidden"> times</span>
                 </span>
               </li>
             ))}
@@ -561,7 +557,7 @@ function Block<T extends { window: StatsWindow }>({
       <h3>{title}</h3>
       {read.status === "unavailable" ? (
         <p className="usage-note">
-          Ce chiffre n’est pas activé sur ce déploiement.
+          This figure is not enabled on this deployment.
         </p>
       ) : read.status === "error" && !read.data ? (
         <Failure message={read.error} onRetry={read.reload} />
@@ -615,9 +611,9 @@ function Failure({
 }) {
   return (
     <p className="usage-note" role="alert">
-      {message || "Chiffres indisponibles."}{" "}
+      {message || "Figures unavailable."}{" "}
       <button type="button" className="link-button" onClick={onRetry}>
-        <ArrowClockwise size={13} aria-hidden="true" /> Réessayer
+        <ArrowClockwise size={13} aria-hidden="true" /> Try again
       </button>
     </p>
   );
@@ -635,18 +631,14 @@ function Recording() {
       />
       <div>
         <p className="usage-recording-title">
-          Le texte des recherches n’est pas enregistré
+          Search text is not recorded
         </p>
         <p>
-          Quivr compte les recherches sans garder ce qui a été tapé. Pour voir
-          les requêtes les plus fréquentes, activez{" "}
-          <code>observability.record_query_text</code> dans la configuration du
-          moteur.
+          Quivr counts searches without keeping what was typed. To see the most frequent queries, enable{" "}
+          <code>observability.record_query_text</code> in the engine configuration.
         </p>
         <p className="usage-recording-why">
-          Désactivé par défaut : une requête peut contenir un nom ou une
-          information confidentielle. Une fois activé, le texte est gardé 7
-          jours.
+          Off by default: a query can contain a name or confidential information. Once enabled, the text is kept for 7 days.
         </p>
       </div>
     </div>
@@ -674,14 +666,14 @@ function Skeleton({ kind }: { kind: "chart" | "list" }) {
 
 const share = (part: number, total: number) => {
   const pct = total ? (part / total) * 100 : 0;
-  return pct >= 1 || pct === 0 ? `${Math.round(pct)} %` : "< 1 %";
+  return pct >= 1 || pct === 0 ? `${Math.round(pct)}%` : "< 1 %";
 };
 
 function trendLabel(values: number[]) {
   const half = Math.floor(values.length / 2);
   const early = values.slice(0, half).reduce((a, b) => a + b, 0);
   const late = values.slice(half).reduce((a, b) => a + b, 0);
-  return late > early ? "en hausse" : late < early ? "en baisse" : "stable";
+  return late > early ? "up" : late < early ? "down" : "stable";
 }
 
 /**

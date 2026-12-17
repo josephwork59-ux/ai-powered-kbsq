@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { modelLabel, unsupportedScope, type AgentMode, type AgentScope } from "../../lib/agent";
 
-const TYPE_LABELS = { text: "Textes", audio: "Audio", image: "Photos" } as const;
+const TYPE_LABELS = { text: "Texts", audio: "Audio", image: "Photos" } as const;
 
 const MODES: Array<[AgentMode, string, string]> = [
-  ["fast", "Rapide", "Quelques recherches, une réponse en quelques secondes"],
-  ["deep", "Approfondi", "Plus de requêtes et de lectures avant de répondre"],
+  ["fast", "Fast", "A few searches, an answer in seconds"],
+  ["deep", "Deep", "More queries and reading before answering"],
 ];
 
 /**
@@ -76,7 +76,7 @@ export function AgentComposer({
     ...scope.predicates.map((p, i) => ({
       key: `filter:${i}:${p.filter.field}`,
       label: p.label,
-      kind: "Filtre",
+      kind: "Filter",
       remove: () => onScope({ ...scope, predicates: scope.predicates.filter((_, j) => j !== i) }),
     })),
   ];
@@ -97,7 +97,7 @@ export function AgentComposer({
     >
       {/* The way back to the Explorer outlives the chips: the saved search is still there. */}
       {(narrowed || onExplorer) && (
-        <div className="agent-scope" role="group" aria-label="Périmètre de la recherche">
+        <div className="agent-scope" role="group" aria-label="Search scope">
           {chips.map((chip) => (
             <span key={chip.key} className="agent-chip" data-unsupported={(chip.key === "modality" && !!unsupported) || undefined}>
               <span className="agent-chip-kind">{chip.kind}</span>
@@ -105,7 +105,7 @@ export function AgentComposer({
               <button
                 type="button"
                 className="agent-chip-remove"
-                aria-label={`Retirer ${chip.kind.toLowerCase()} ${chip.label}`}
+                aria-label={`Remove ${chip.kind.toLowerCase()} ${chip.label}`}
                 onClick={chip.remove}
               >
                 <svg width={12} height={12} viewBox="0 0 24 24" aria-hidden="true">
@@ -120,12 +120,12 @@ export function AgentComposer({
               className="agent-chip-link"
               onClick={() => onScope({ corpora: [], predicates: [], explorerParams: scope.explorerParams })}
             >
-              Réinitialiser le périmètre
+              Reset the scope
             </button>
           )}
           {onExplorer && (
             <button type="button" className="agent-chip-link" onClick={onExplorer}>
-              Revenir à l’Explorer
+              Back to Explorer
             </button>
           )}
         </div>
@@ -136,14 +136,14 @@ export function AgentComposer({
         </p>
       )}
       <label className="visually-hidden" htmlFor="agent-prompt">
-        Votre question
+        Your question
       </label>
       <textarea
         ref={field}
         id="agent-prompt"
         className="agent-prompt"
         rows={1}
-        placeholder="Demandez une synthèse, une chronologie, une vérification…"
+        placeholder="Ask for a summary, a timeline, a fact check…"
         value={value}
         maxLength={4000}
         onChange={(event) => onChange(event.target.value)}
@@ -159,7 +159,7 @@ export function AgentComposer({
           corpusName={corpusName}
           onPick={(picked) => onScope({ ...scope, corpora: picked })}
         />
-        <div className="agent-modes" role="radiogroup" aria-label="Profondeur de recherche">
+        <div className="agent-modes" role="radiogroup" aria-label="Search depth">
           {MODES.map(([value, label, tip]) => (
             <button
               key={value}
@@ -185,13 +185,13 @@ export function AgentComposer({
         </div>
         <span className="agent-composer-spacer" />
         {busy ? (
-          <button type="submit" className="agent-send" data-action="stop" aria-label="Arrêter la recherche">
+          <button type="submit" className="agent-send" data-action="stop" aria-label="Stop the search">
             <svg width={14} height={14} viewBox="0 0 24 24" aria-hidden="true">
               <rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" />
             </svg>
           </button>
         ) : (
-          <button type="submit" className="agent-send" aria-label="Envoyer la question" disabled={!ready}>
+          <button type="submit" className="agent-send" aria-label="Send the question" disabled={!ready}>
             <svg width={16} height={16} viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -286,7 +286,7 @@ function PickMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
-        aria-label={`${name} : ${label}`}
+        aria-label={`${name}: ${label}`}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(event) => {
           if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -332,11 +332,11 @@ function PickMenu({
 /** The model switcher: the models the facade offers. */
 const ModelMenu = ({ models, model, onModel }: { models: string[]; model: string; onModel: (model: string) => void }) => (
   <PickMenu
-    name="Modèle"
-    menuName="Modèles"
+    name="Model"
+    menuName="Models"
     options={models.map((m) => ({ value: m, label: modelLabel(m), detail: m }))}
     value={model}
-    label={modelLabel(model) || "Modèle indisponible"}
+    label={modelLabel(model) || "Model unavailable"}
     onPick={onModel}
     glyph={<ModelGlyph />}
   />
@@ -355,17 +355,17 @@ function CorpusMenu({ corpora, picked, corpusName, onPick }: {
   onPick: (corpora: string[]) => void;
 }) {
   const options: MenuOption[] = [
-    { value: ALL, label: "Tous les corpus" },
+    { value: ALL, label: "All corpora" },
     ...corpora.map((c) => ({ value: c.corpus_id, label: c.name })),
   ];
   // A handed-over corpus the list does not hold (yet) stays offered, so it shows as picked.
   for (const id of picked.length === 1 ? picked : [])
     if (!options.some((o) => o.value === id)) options.push({ value: id, label: corpusName(id) });
   const label = !picked.length
-    ? "Tous les corpus"
+    ? "All corpora"
     : picked.length === 1
       ? corpusName(picked[0])
-      : `${picked.length} corpus : ${picked.map(corpusName).join(", ")}`;
+      : `${picked.length} corpus: ${picked.map(corpusName).join(", ")}`;
   // Nothing to choose between: every corpus is the only one.
   if (options.length < 3 && !picked.length) return null;
   return (

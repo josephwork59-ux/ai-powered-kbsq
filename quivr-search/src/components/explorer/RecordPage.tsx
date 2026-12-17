@@ -117,7 +117,7 @@ function RecordDocument({
       .catch((e) => {
         if (!active) return;
         if (e instanceof APIError && e.status === 401) return onUnauthorized();
-        setError(e instanceof APIError ? e.message : "Ce document ne s’affiche pas.");
+        setError(e instanceof APIError ? e.message : "This document cannot be shown.");
       });
     return () => { active = false; };
   }, [id, expectedVersion, loaded, attempt, onUnauthorized]);
@@ -257,14 +257,14 @@ function RecordDocument({
 
   const back = (
     <button type="button" className="link-button explorer-back" onClick={onBack}>
-      <ArrowLeft size={14} aria-hidden="true" /> Tous les documents
+      <ArrowLeft size={14} aria-hidden="true" /> All documents
     </button>
   );
   if (error)
     return (
       <div className="record-page">
         {back}
-        <Notice title="Ce document ne s’affiche pas." onRetry={() => setAttempt((n) => n + 1)}>
+        <Notice title="This document cannot be shown." onRetry={() => setAttempt((n) => n + 1)}>
           {error}
         </Notice>
       </div>
@@ -273,7 +273,7 @@ function RecordDocument({
     return (
       <div className="record-page">
         {back}
-        <LoadingState label="Chargement du document…" rows={4} />
+        <LoadingState label="Loading the document…" rows={4} />
       </div>
     );
 
@@ -292,7 +292,7 @@ function RecordDocument({
     displayCaptions[0]?.text.trim().split("\n")[0] ||
     shownText?.texts[0]?.text.trim().split("\n")[0] ||
     filenameFrom(record.source.record_key) ||
-    "Sans titre";
+    "Untitled";
   const bodyMetadata = !imageMeta ? shownText?.metadata || [] : [];
   const hasReadableContent =
     !!imagePart ||
@@ -312,7 +312,7 @@ function RecordDocument({
               {formatAbsolute(current.accepted_at)}
             </time>
           )}
-          {record.withdrawn && <span className="record-withdrawn">Retiré</span>}
+          {record.withdrawn && <span className="record-withdrawn">Withdrawn</span>}
         </p>
         <h2 id="record-title" ref={heading} tabIndex={-1}>
           {titlePart && title === shownText?.title ? marked(titlePart.key, titlePart.content.text) : title}
@@ -320,32 +320,32 @@ function RecordDocument({
         {version && current && version.version_id !== current.version_id && (
           <p className="record-older" role="note">
             {cited && version.version_id === cited
-              ? "Vous lisez la version citée ; une version plus récente existe."
-              : "Vous lisez une version antérieure."}{" "}
+              ? "You are reading the cited version; a newer version exists."
+              : "You are reading an earlier version."}{" "}
             <button type="button" className="link-button" onClick={() => onPick(null)}>
-              Revenir à la version actuelle
+              Back to the current version
             </button>
           </p>
         )}
       </header>
       <div className="record-grid">
-        <section className="panel panel-pad record-text" aria-label={imagePart ? "Image et texte" : "Texte"}>
+        <section className="panel panel-pad record-text" aria-label={imagePart ? "Image and text" : "Text"}>
           {!shown ? (
-            <p className="muted">Ce document n’a plus de version lisible.</p>
+            <p className="muted">This document no longer has a readable version.</p>
           ) : failed.has(shown) ? (
             <Notice
-              title={shown === cited ? "La version citée ne s’affiche pas." : "Cette version ne s’affiche pas."}
+              title={shown === cited ? "The cited version cannot be shown." : "This version cannot be shown."}
               onRetry={() => retryVersion(shown)}
             >
-              Le moteur n’a pas pu la lire. Réessayez dans un instant.
+              The engine could not read it. Try again in a moment.
             </Notice>
           ) : !version ? (
-            <LoadingState label="Chargement du texte…" rows={3} />
+            <LoadingState label="Loading the text…" rows={3} />
           ) : hasReadableContent ? (
             <>
               {passageMissing && (
                 <p className="record-older record-citation-missing" role="alert">
-                  Le passage cité ne se retrouve pas dans cette version : rien n’y est surligné.
+                  The cited passage is not found in this version: nothing is highlighted.
                 </p>
               )}
               {imagePart && (
@@ -377,12 +377,12 @@ function RecordDocument({
               ))}
             </>
           ) : (
-            <p className="muted">Ce document n’a pas de texte en dehors de son titre.</p>
+            <p className="muted">This document has no text other than its title.</p>
           )}
         </section>
         <div className="record-side">
           <section className="panel panel-pad record-meta" aria-labelledby="meta-title">
-            <h3 id="meta-title">Métadonnées</h3>
+            <h3 id="meta-title">Metadata</h3>
             <dl>
               {values.map(({ field, values: list }) => (
                 <div key={field.name}>
@@ -395,7 +395,7 @@ function RecordDocument({
                 <dd>{corpus.name}</dd>
               </div>
               <div>
-                <dt>Clé dans la source</dt>
+                <dt>Key in the source</dt>
                 <dd className="mono">{record.source.record_key}</dd>
               </div>
               <div>
@@ -404,7 +404,7 @@ function RecordDocument({
               </div>
               {version?.provenance?.producer && (
                 <div>
-                  <dt>Lu par</dt>
+                  <dt>Read by</dt>
                   <dd className="mono">
                     {version.provenance.producer}
                     {version.provenance.producer_version && ` ${version.provenance.producer_version}`}
@@ -437,7 +437,7 @@ function RecordDocument({
                     aria-pressed={v.version_id === shown}
                     onClick={() => onPick(v.version_id === current?.version_id ? null : v.version_id)}
                   >
-                    <span>{i === 0 && v.version_id === current?.version_id ? "Version actuelle" : `Version ${versions.length - i}`}</span>
+                    <span>{i === 0 && v.version_id === current?.version_id ? "Current version" : `Version ${versions.length - i}`}</span>
                     {v.accepted_at && (
                       <time dateTime={v.accepted_at}>{formatAbsolute(v.accepted_at)}</time>
                     )}
@@ -446,7 +446,7 @@ function RecordDocument({
               ))}
             </ol>
             <p className="facets-note">
-              Les versions que la démo a lues de ce document, la plus récente en premier.
+              The versions of this document that the demo has read, newest first.
             </p>
           </section>
         </div>
@@ -454,17 +454,17 @@ function RecordDocument({
       {before && (
         <section className="panel panel-pad record-changes reader-diff" aria-labelledby="changes-title">
           <h3 id="changes-title">
-            Changements depuis la version
-            {before.accepted_at ? ` du ${formatAbsolute(before.accepted_at)}` : " précédente"}
+            Changes since the version
+            {before.accepted_at ? ` from ${formatAbsolute(before.accepted_at)}` : " before"}
           </h3>
           {failed.has(before.version_id) ? (
-            <Notice title="La version précédente ne s’affiche pas." onRetry={() => retryVersion(before.version_id)}>
-              Les changements s’afficheront quand elle pourra être lue.
+            <Notice title="The previous version cannot be shown." onRetry={() => retryVersion(before.version_id)}>
+              The changes will appear once it can be read.
             </Notice>
           ) : changes ? (
             <>
               <p className="record-changes-summary">{summarize(changes)}</p>
-              <p className="reader-diff-text" aria-label="Texte avec les changements">
+              <p className="reader-diff-text" aria-label="Text with changes">
                 {changes.map((c, i) =>
                   c.kind === "removed" ? (
                     <del key={i}>{c.text}</del>
@@ -477,7 +477,7 @@ function RecordDocument({
               </p>
             </>
           ) : (
-            <LoadingState label="Comparaison des versions…" rows={2} />
+            <LoadingState label="Comparing versions…" rows={2} />
           )}
         </section>
       )}
@@ -487,15 +487,15 @@ function RecordDocument({
           open={rawOpen}
           onToggle={(event) => setRawOpen(event.currentTarget.open)}
         >
-          <summary>Source brute</summary>
+          <summary>Raw source</summary>
           <div className="record-raw-body">
             {/* The files the current Version was read from; another Version's are not listed. */}
             {blobs.length > 0 && version?.version_id === current?.version_id && (
-              <ul className="record-blobs" aria-label="Fichiers sources">
+              <ul className="record-blobs" aria-label="Source files">
                 {blobs.map((b) => (
                   <li key={b.blob_id}>
                     <span className="mono">{b.media_type}</span> · {sizeLabel(b.size_bytes)} ·{" "}
-                    <span className="mono" title="Empreinte SHA-256">
+                    <span className="mono" title="SHA-256 fingerprint">
                       {b.sha256.slice(0, 12)}…
                     </span>
                   </li>
@@ -504,8 +504,8 @@ function RecordDocument({
             )}
             <p className="facets-note">
               {imagePart
-                ? "Ce que Quivr garde de la source : ses extensions, sa provenance et ses parties d’origine. L’image est servie directement par le proxy de contenu."
-                : "Ce que Quivr garde de la source : ses extensions, sa provenance et ses parties d’origine. Quivr ne sert pas encore les octets des fichiers sources."}
+                ? "What Quivr keeps from the source: its extensions, its provenance and its original parts. The image is served directly by the content proxy."
+                : "What Quivr keeps from the source: its extensions, its provenance and its original parts. Quivr does not serve the bytes of source files yet."}
             </p>
             {rawOpen && <pre>{rawText}</pre>}
           </div>

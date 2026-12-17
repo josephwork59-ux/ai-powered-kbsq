@@ -111,13 +111,13 @@ export function useFeedStream(
         const waiting = pendingRef.current.length;
         if (waiting && held)
           setAnnouncement(
-            `${waiting} nouvel${waiting > 1 ? "s" : ""} article${waiting > 1 ? "s" : ""} en attente.`,
+            `${waiting} new article${waiting === 1 ? "" : "s"} waiting.`,
           );
         else if (shown.length > 1)
-          setAnnouncement(`${shown.length} nouveaux articles.`);
+          setAnnouncement(`${shown.length} new articles.`);
         else if (shown.length === 1)
           setAnnouncement(
-            `Nouveau : ${itemsRef.current.find((i) => i.record_id === shown[0])?.title}`,
+            `New: ${itemsRef.current.find((i) => i.record_id === shown[0])?.title}`,
           );
         arrived = [];
         held = false;
@@ -181,7 +181,7 @@ export function useFeedStream(
           if (e instanceof APIError && e.status === 401)
             return onUnauthorized();
           initialFailed = ticket === 1;
-          setError(e instanceof Error ? e.message : "Le fil est indisponible.");
+          setError(e instanceof Error ? e.message : "The feed is unavailable.");
           setStatus("error");
         });
     };

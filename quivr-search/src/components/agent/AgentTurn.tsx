@@ -16,24 +16,24 @@ const AnswerView = lazy(() => import("./ViewRenderers").then((m) => ({ default: 
 const ImageLightbox = lazy(() => import("../images/ImageLightbox").then((m) => ({ default: m.ImageLightbox })));
 
 const CAVEAT_TITLES: Record<CaveatData["kind"], string> = {
-  abstention: "Pas de réponse sûre",
-  low_confidence: "Confiance limitée",
-  degraded: "Recherche dégradée",
-  excluded_corpora: "Corpus écartés",
-  unverified_dropped: "Citations écartées",
-  unsupported_removed: "Affirmations retirées",
-  media_withheld: "Images non transmises",
-  budget_exhausted: "Recherche écourtée",
-  provider_filtered: "Demande refusée par le fournisseur",
+  abstention: "No reliable answer",
+  low_confidence: "Limited confidence",
+  degraded: "Degraded search",
+  excluded_corpora: "Corpora left out",
+  unverified_dropped: "Citations left out",
+  unsupported_removed: "Statements removed",
+  media_withheld: "Images not sent",
+  budget_exhausted: "Search cut short",
+  provider_filtered: "Request refused by the provider",
 };
 
 /** Caveats said as a muted segment of the research summary, not as a box. */
 const FOLDED: Partial<Record<CaveatData["kind"], (count?: number) => string>> = {
-  budget_exhausted: () => "recherche écourtée",
+  budget_exhausted: () => "search cut short",
   unsupported_removed: (n) =>
-    n ? `${n} affirmation${n > 1 ? "s" : ""} sans citation retirée${n > 1 ? "s" : ""}` : "affirmations sans citation retirées",
+    n ? `${n} uncited statement${n === 1 ? "" : "s"} removed` : "uncited statements removed",
   unverified_dropped: (n) =>
-    n ? `${n} citation${n > 1 ? "s" : ""} non vérifiée${n > 1 ? "s" : ""} retirée${n > 1 ? "s" : ""}` : "citations non vérifiées retirées",
+    n ? `${n} unverified citation${n === 1 ? "" : "s"} removed` : "unverified citations removed",
 };
 
 /**
@@ -117,10 +117,10 @@ export const AgentTurn = memo(function AgentTurn({
       <div className="agent-turn-head">
         <span className="agent-avatar" aria-hidden="true" />
         <span className="agent-turn-name">Agent</span>
-        {model && <span className="agent-badge" title="Modèle utilisé">{model}</span>}
+        {model && <span className="agent-badge" title="Model used">{model}</span>}
         {message.metadata?.mode && (
           <span className="agent-badge" data-tone="quiet">
-            {message.metadata.mode === "deep" ? "Approfondi" : "Rapide"}
+            {message.metadata.mode === "deep" ? "Deep" : "Fast"}
           </span>
         )}
       </div>
@@ -141,7 +141,7 @@ export const AgentTurn = memo(function AgentTurn({
       ))}
       {quiet && (
         <p className="agent-abstained" role="note">
-          Aucun texte vérifié ne répond directement — voici les photos correspondantes.
+          No verified text answers directly. Here are the matching photos.
         </p>
       )}
       {/* A refusal is the server's caveat, not the model's words: shown once, as the caveat. */}
@@ -157,7 +157,7 @@ export const AgentTurn = memo(function AgentTurn({
         </Suspense>
       )}
       {sources.length > 0 && !answering && (
-        <section className="agent-sources" aria-label="Sources citées">
+        <section className="agent-sources" aria-label="Cited sources">
           <h3 className="agent-sources-title">
             Sources <span>{sources.length}</span>
           </h3>
@@ -241,7 +241,7 @@ export const AgentTurn = memo(function AgentTurn({
                 strokeLinejoin="round"
               />
             </svg>
-            Régénérer
+            Regenerate
           </button>
         </div>
       )}
@@ -256,16 +256,16 @@ export const AgentTurn = memo(function AgentTurn({
 function Caveat({ caveat, corpusName }: { caveat: CaveatData; corpusName: (id: string) => string }) {
   const excluded = caveat.kind === "excluded_corpora" && !!caveat.corpora?.length;
   const access = excluded && !caveat.fields?.length;
-  const title = access ? "Corpus inaccessibles" : CAVEAT_TITLES[caveat.kind] || "À noter";
+  const title = access ? "Corpora not accessible" : CAVEAT_TITLES[caveat.kind] || "Note";
   return (
     <div className="agent-caveat" data-kind={caveat.kind} data-access={access || undefined} role="note">
       <strong>{title}</strong>
       <span>{caveat.message}</span>
       {excluded && (
         <span className="agent-caveat-detail">
-          {access ? "Non interrogés, faute d’accès : " : "Non interrogés : "}
+          {access ? "Not searched, no access: " : "Not searched: "}
           {caveat.corpora!.map(corpusName).join(", ")}
-          {!access && ` (sans ${caveat.fields!.map(fieldLabel).join(", ")})`}
+          {!access && ` (without ${caveat.fields!.map(fieldLabel).join(", ")})`}
         </span>
       )}
     </div>

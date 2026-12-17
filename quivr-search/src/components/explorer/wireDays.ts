@@ -4,12 +4,12 @@ import type { ExploreItem, PageLead } from "../../lib/explore";
 export const dateOf = (item: ExploreItem) =>
   String(item.metadata["metadata.published_at"]?.[0] || item.published_at || item.received_at || "");
 
-const dayFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
-const datedFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-const headingFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-const datedHeadingFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-const timeFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
-const shortDayFormat = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" });
+const dayFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
+const datedFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const headingFormat = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" });
+const datedHeadingFormat = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+const shortDayFormat = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit" });
 const dayKeyFormat = new Intl.DateTimeFormat("sv-SE");
 
 const thisYear = new Date().getFullYear();
@@ -22,13 +22,13 @@ const format = (at: Date, formatter: Intl.DateTimeFormat) => {
 /** "22 décembre", the year added outside the current one. */
 export function dayLabel(iso: string) {
   const at = new Date(iso);
-  if (Number.isNaN(at.getTime())) return "Sans date";
+  if (Number.isNaN(at.getTime())) return "No date";
   return (sameYear(at) ? dayFormat : datedFormat).format(at);
 }
 
 /** "Lundi 22 décembre", for a day's header in the list. */
 function dayHeading(at: Date) {
-  if (Number.isNaN(at.getTime())) return "Sans date";
+  if (Number.isNaN(at.getTime())) return "No date";
   const label = (sameYear(at) ? headingFormat : datedHeadingFormat).format(at);
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
@@ -63,7 +63,7 @@ export function wireDays(items: ExploreItem[], byDay: boolean, corpusOf: (item: 
       const count = seen.get(key) || 0;
       seen.set(key, count + 1);
       const id = count === 0 ? key : `${key}#${count}`;
-      days.push({ id, key, label: byDay ? dayHeading(date) : "Les plus pertinents d’abord", rows: [] });
+      days.push({ id, key, label: byDay ? dayHeading(date) : "Most relevant first", rows: [] });
     }
     days.at(-1)!.rows.push({
       item,

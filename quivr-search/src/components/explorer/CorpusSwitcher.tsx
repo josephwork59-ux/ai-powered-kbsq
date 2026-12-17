@@ -56,7 +56,7 @@ export const CorpusSwitcher = memo(function CorpusSwitcher({
   return (
     <div className="explorer-switch" role="group" aria-label="Corpus" ref={row}>
       <button type="button" aria-pressed={all} onClick={() => onPicked([])}>
-        Tous
+        All
         {total !== undefined && <span className="explorer-switch-count">{countLabel(total)}</span>}
       </button>
       {corpora.map((c) => (

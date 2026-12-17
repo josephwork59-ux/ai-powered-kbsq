@@ -10,12 +10,12 @@ import { SOURCE_FIELD, sourceName } from "./alertForm";
 export type Piece = string | { keyword: string };
 
 const FIELDS: Record<string, string> = {
-  producer: "le producteur",
-  origin: "l’origine",
-  connector: "le connecteur",
-  connector_kind: "le type de connecteur",
-  author: "l’auteur",
-  category: "la catégorie",
+  producer: "the producer",
+  origin: "the origin",
+  connector: "the connector",
+  connector_kind: "the connector type",
+  author: "the author",
+  category: "the category",
 };
 
 const isSource = (n: KeywordNode): n is { field: string; equals: string } =>
@@ -31,11 +31,11 @@ function list(parts: Piece[][], word: string): Piece[] {
 }
 
 function term(node: { term: string }): Piece[] {
-  return /\s/u.test(node.term) ? ["la phrase ", { keyword: node.term }] : [{ keyword: node.term }];
+  return /\s/u.test(node.term) ? ["the phrase ", { keyword: node.term }] : [{ keyword: node.term }];
 }
 
 function field(node: { field: string; equals: string }): Piece[] {
-  if (node.field === SOURCE_FIELD) return ["la source ", { keyword: sourceName(node.equals) }];
+  if (node.field === SOURCE_FIELD) return ["the source ", { keyword: sourceName(node.equals) }];
   return [`${Object.hasOwn(FIELDS, node.field) ? FIELDS[node.field] : node.field} `, { keyword: node.equals }];
 }
 
@@ -51,18 +51,18 @@ function part(node: KeywordNode): Piece[] {
     const negated = node.not;
     if ("not" in negated) return part(negated.not);
     return "any" in negated && negated.any.every((n) => "term" in n)
-      ? ["sans ", ...list(negated.any.map(part), "ni")]
-      : ["sans ", ...inner(negated)];
+      ? ["without ", ...list(negated.any.map(part), "or")]
+      : ["without ", ...inner(negated)];
   }
   if ("all" in node) {
     // « a » et « b » mais sans « c »
     const wanted = node.all.filter((n) => !("not" in n));
     const without = node.all.filter((n) => "not" in n);
-    const head = wanted.length > 1 ? ["à la fois ", ...list(wanted.map(inner), "et")] : wanted.flatMap(inner);
-    return without.length ? [...head, ...(head.length ? [" mais "] : []), ...list(without.map(part), "et")] : head;
+    const head = wanted.length > 1 ? ["all of ", ...list(wanted.map(inner), "and")] : wanted.flatMap(inner);
+    return without.length ? [...head, ...(head.length ? [" but "] : []), ...list(without.map(part), "and")] : head;
   }
-  if (node.any.every(isWord)) return ["au moins un des mots ", ...list(node.any.map(part), "ou")];
-  return node.any.flatMap((child, i) => [i === 0 ? "soit " : ", soit ", ...inner(child)]);
+  if (node.any.every(isWord)) return ["at least one of the words ", ...list(node.any.map(part), "or")];
+  return node.any.flatMap((child, i) => [i === 0 ? "either " : ", or ", ...inner(child)]);
 }
 
 /** The sentence for a keyword tree. */
@@ -90,20 +90,20 @@ export function explain(node: KeywordNode): Piece[] {
   const ordered = [...wanted.filter((n) => !isGroup(n)), ...wanted.filter(isGroup)];
   const contains =
     only && "any" in only && only.any.every((n) => "term" in n)
-      ? list(only.any.map(part), "ou")
+      ? list(only.any.map(part), "or")
       : list(
           ordered.map((n, i) => (i < ordered.length - 1 ? inner(n) : part(n))),
-          "et",
+          "and",
         );
-  const out: Piece[] = wanted.length ? ["Articles qui contiennent ", ...contains] : ["Tous les articles"];
+  const out: Piece[] = wanted.length ? ["Articles that contain ", ...contains] : ["All articles"];
   if (sources.length)
-    out.push(", venus de ", ...list(sources.map((s) => [{ keyword: sourceName(s) }]), "ou"));
+    out.push(", from ", ...list(sources.map((s) => [{ keyword: sourceName(s) }]), "or"));
   if (excluded.length)
     out.push(
-      ", sauf ceux qui parlent de ",
+      ", except those that mention ",
       ...list(
         excluded.map((n) => ("term" in n && !/\s/u.test(n.term) ? [{ keyword: n.term }] : inner(n))),
-        "ou de",
+        "or",
       ),
     );
   out.push(".");

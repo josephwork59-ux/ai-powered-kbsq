@@ -34,22 +34,22 @@ import {
 
 const STATES: Record<PluginState, { label: string; Icon: typeof CheckCircle }> =
   {
-    ok: { label: "Opérationnel", Icon: CheckCircle },
-    degraded: { label: "Dégradé", Icon: WarningCircle },
-    down: { label: "En panne", Icon: XCircle },
-    idle: { label: "Au repos", Icon: MoonStars },
+    ok: { label: "Operational", Icon: CheckCircle },
+    degraded: { label: "Degraded", Icon: WarningCircle },
+    down: { label: "Down", Icon: XCircle },
+    idle: { label: "Idle", Icon: MoonStars },
   };
 
-const integer = new Intl.NumberFormat("fr-FR");
-const decimal1 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
-const decimal0 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+const integer = new Intl.NumberFormat("en-GB");
+const decimal1 = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
+const decimal0 = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
 
 const percent = (rate: number) =>
   rate === 0
     ? "0 %"
     : rate < 0.001
       ? "< 0,1 %"
-      : `${(rate < 0.1 ? decimal1 : decimal0).format(rate * 100)} %`;
+      : `${(rate < 0.1 ? decimal1 : decimal0).format(rate * 100)}%`;
 const perMinute = (n: number) =>
   n === 0
     ? "0"
@@ -114,32 +114,31 @@ export function Plugins({
                 role="status"
               >
                 {troubled
-                  ? `${troubled} à surveiller sur ${rows.length}`
-                  : `${rows.length} plugin${rows.length > 1 ? "s" : ""}, aucun problème`}
+                  ? `${troubled} to watch out of ${rows.length}`
+                  : `${rows.length} plugin${rows.length === 1 ? "" : "s"}, no problems`}
               </span>
             )}
             <WindowPicker
               value={window}
               onChange={setWindow}
-              label="Période des plugins"
+              label="Period for plugins"
             />
           </>
         }
       >
         {rows.length === 0 ? (
           <p className="plug-empty">
-            Aucun plugin actif : ce déploiement n’en déclare aucun, et aucun appel
-            n’a été compté sur la période.
+            No active plugins: this deployment declares none, and no calls were counted in this period.
           </p>
         ) : (
           <>
             <div className="plug-columns" aria-hidden="true">
               <span>Plugin</span>
-              <span className="num">Appels / min</span>
+              <span className="num">Calls / min</span>
               <span className="num">p95</span>
-              <span className="num">Erreurs</span>
-              <span>Évolution</span>
-              <span>Dernière erreur</span>
+              <span className="num">Errors</span>
+              <span>Trend</span>
+              <span>Last error</span>
             </div>
             <ul
               className="plug-list"
@@ -193,9 +192,9 @@ function sourcesOf(row: PluginRow, connectors: Connector[]) {
 }
 
 const WINDOW_WORDS: Record<StatsWindow, string> = {
-  "1h": "sur 1 h",
-  "24h": "sur 24 h",
-  "7d": "sur 7 jours",
+  "1h": "over 1 h",
+  "24h": "over 24 h",
+  "7d": "over 7 days",
 };
 
 function PluginLine({
@@ -247,51 +246,51 @@ function PluginLine({
           <span className="plug-role">
             {row.roles.length
               ? roleLabel(row.roles)
-              : "Plus dans le plan actif"}
+              : "No longer in the active plan"}
             {sources.length > 0 && (
               <>
                 {" · "}
-                {sources.length} source{sources.length > 1 ? "s" : ""}
+                {sources.length} source{sources.length === 1 ? "" : "s"}
                 {lastSuccess &&
-                  ` · dernier relevé réussi ${longTime(lastSuccess)}`}
+                  ` · last successful check ${longTime(lastSuccess)}`}
                 {reads &&
-                  ` · ${integer.format(readToday)} lus aujourd’hui`}
+                  ` · ${integer.format(readToday)} read today`}
                 {failing > 0 && (
                   <span className="plug-failing">
                     {" · "}
-                    {failing} en échec
+                    {failing} failing
                   </span>
                 )}
               </>
             )}
           </span>
         </span>
-        <span className="num plug-metric" data-label="Appels / min">
-          <span className="visually-hidden">, appels par minute : </span>
+        <span className="num plug-metric" data-label="Calls / min">
+          <span className="visually-hidden">, calls per minute: </span>
           {perMinute(row.per_minute)}
         </span>
         <span className="num plug-metric" data-label="p95">
-          <span className="visually-hidden">, p95 : </span>
+          <span className="visually-hidden">, p95: </span>
           {row.p95 !== undefined ? short(row.p95) : "—"}
         </span>
         <span
           className="num plug-metric plug-rate"
-          data-label="Erreurs"
+          data-label="Errors"
           data-bad={row.error_rate >= 0.05 || undefined}
         >
-          <span className="visually-hidden">, erreurs : </span>
+          <span className="visually-hidden">, errors: </span>
           {row.count ? percent(row.error_rate) : "—"}
         </span>
         <Spark values={row.spark} tips={row.sparkTips} window={window} />
         <span className="plug-last">
-          <span className="visually-hidden">, dernière erreur : </span>
+          <span className="visually-hidden">, last error: </span>
           {row.last_error_code ? (
             <>
               <code>{row.last_error_code}</code>
               <span className="plug-when">{longTime(row.last_error_at!)}</span>
             </>
           ) : (
-            <span className="plug-none">aucune</span>
+            <span className="plug-none">none</span>
           )}
         </span>
         <CaretDown size={14} className="plug-caret" aria-hidden="true" />
@@ -299,27 +298,27 @@ function PluginLine({
       <div className="plug-detail" id={id} hidden={!open}>
         <p className="plug-reason">
           <strong>{state.label}.</strong>{" "}
-          {row.reason || "Aucun appel sur la période."}
+          {row.reason || "No calls in this period."}
         </p>
         {row.last_error_code && (
           <p className="plug-meaning">
-            Dernière erreur <code>{row.last_error_code}</code>{" "}
+            Last error <code>{row.last_error_code}</code>{" "}
             {longTime(row.last_error_at!)}. {errorMeaning(row.last_error_code)}
           </p>
         )}
         {row.operations.length > 0 && (
           <table className="plug-ops">
             <caption className="visually-hidden">
-              Appels de {row.plugin_id} par opération {WINDOW_WORDS[window]}
+              Calls from {row.plugin_id} by operation {WINDOW_WORDS[window]}
             </caption>
             <thead>
               <tr>
-                <th scope="col">Opération</th>
+                <th scope="col">Operation</th>
                 <th scope="col" className="num">
-                  Appels
+                  Calls
                 </th>
                 <th scope="col" className="num">
-                  Erreurs
+                  Errors
                 </th>
                 <th scope="col" className="num">
                   p50
@@ -327,7 +326,7 @@ function PluginLine({
                 <th scope="col" className="num">
                   p95
                 </th>
-                <th scope="col">Dernière erreur</th>
+                <th scope="col">Last error</th>
               </tr>
             </thead>
             <tbody>
@@ -366,14 +365,14 @@ function PluginLine({
         )}
         {row.others.length > 0 && (
           <p className="plug-note">
-            Aussi appelé {WINDOW_WORDS[window]} en version{" "}
+            Also called {WINDOW_WORDS[window]} in version{" "}
             {row.others.join(", ")}.
           </p>
         )}
         {sources.length > 0 && (
           <ul
             className="plug-sources"
-            aria-label={`Sources collectées par ${row.plugin_id}`}
+            aria-label={`Sources collected by ${row.plugin_id}`}
           >
             {sources.map((c) => (
               <li key={c.connector_id}>
@@ -382,13 +381,12 @@ function PluginLine({
                 <span className="plug-source-meta">
                   <span className="plug-when">
                     {c.health.last_success_at
-                      ? `relevé réussi ${longTime(c.health.last_success_at)}`
-                      : "aucun relevé réussi"}
+                      ? `successful check ${longTime(c.health.last_success_at)}`
+                      : "no successful check"}
                   </span>
                   {c.health.usage && (
                     <span className="plug-when">
-                      {integer.format(c.health.usage.items_read)} lus
-                      aujourd’hui
+                      {integer.format(c.health.usage.items_read)} read today
                     </span>
                   )}
                   {c.health.last_error && (
@@ -427,10 +425,10 @@ function Spark({
   const called = values.filter((v) => v !== null) as number[];
   const worst = called.length ? Math.max(...called) : 0;
   const label = !called.length
-    ? `Aucun appel ${WINDOW_WORDS[window]}`
+    ? `No calls ${WINDOW_WORDS[window]}`
     : worst === 0
-      ? `Aucune erreur ${WINDOW_WORDS[window]}`
-      : `Taux d’erreur ${WINDOW_WORDS[window]} : jusqu’à ${percent(worst)}${values.at(-1) ? `, ${percent(values.at(-1)!)} à l’instant` : ""}`;
+      ? `No errors ${WINDOW_WORDS[window]}`
+      : `Error rate ${WINDOW_WORDS[window]}: up to ${percent(worst)}${values.at(-1) ? `, ${percent(values.at(-1)!)} just now` : ""}`;
   return (
     <span className="plug-spark" data-tips>
       <svg

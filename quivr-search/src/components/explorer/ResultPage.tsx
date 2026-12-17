@@ -7,36 +7,36 @@ import { WireSkeleton } from "./WireList";
 import type { useExplorerResults } from "./useExplorerResults";
 
 const labels = {
-  text: { error: "Les documents ne s’affichent pas.", more: "Afficher plus de documents", unit: "document" },
-  image: { error: "Les images ne s’affichent pas.", more: "Afficher plus d’images", unit: "image" },
-  audio: { error: "Les enregistrements ne s’affichent pas.", more: "Afficher plus d’enregistrements", unit: "enregistrement" },
+  text: { error: "The documents cannot be shown.", more: "Show more documents", unit: "document" },
+  image: { error: "The images cannot be shown.", more: "Show more images", unit: "image" },
+  audio: { error: "The recordings cannot be shown.", more: "Show more recordings", unit: "recording" },
 };
 type PageMode = keyof typeof labels | "similar";
 
 function emptyMessage(mode: PageMode, filtered: boolean, imagesAbove: boolean): [title: string, detail: string] {
   if (mode === "similar") {
-    return ["Aucune image similaire.", "Essayez une autre image de référence, ou élargissez aux autres corpus."];
+    return ["No similar images.", "Try another reference image, or include the other corpora."];
   }
   if (mode === "audio") {
     if (filtered) {
-      return ["Aucun passage pour ces critères.", "Essayez d’autres mots, élargissez la période ou retirez un filtre."];
+      return ["No passages match these criteria.", "Try other words, widen the period or remove a filter."];
     }
     return [
-      "Aucun enregistrement pour l’instant.",
-      "Importez un fichier MP3, WAV, M4A, OGG, FLAC ou WebM : sa transcription le rend cherchable, passage par passage.",
+      "No recordings yet.",
+      "Import an MP3, WAV, M4A, OGG, FLAC or WebM file: its transcript makes it searchable, passage by passage.",
     ];
   }
-  if (imagesAbove) return ["Aucun texte pour ces critères.", "Les images trouvées sont disponibles ci-dessus."];
+  if (imagesAbove) return ["No texts match these criteria.", "The images found are available above."];
   if (filtered) {
     return [
-      mode === "image" ? "Aucune image pour ces critères." : "Aucun document pour ces critères.",
-      "Élargissez la période ou retirez un filtre pour voir plus de documents.",
+      mode === "image" ? "No images match these criteria." : "No documents match these criteria.",
+      "Widen the period or remove a filter to see more documents.",
     ];
   }
   if (mode === "image") {
-    return ["Aucune image pour l’instant.", "Importez une image JPEG, PNG ou WebP ou connectez un dossier d’images."];
+    return ["No images yet.", "Import a JPEG, PNG or WebP image or connect an image folder."];
   }
-  return ["Aucun document pour l’instant.", "Les documents de ce corpus apparaîtront ici dès leur arrivée."];
+  return ["No documents yet.", "This corpus’s documents will appear here as soon as they arrive."];
 }
 
 /** The view supplies the actions that can relax its current filters. */
@@ -79,7 +79,7 @@ export function ResultPage({
         onRetry={results.retryList}
         actions={similar ? (
           <button type="button" className="button" onClick={clearImage}>
-            Revenir à la galerie
+            Back to the gallery
           </button>
         ) : undefined}
       >
@@ -98,15 +98,15 @@ export function ResultPage({
       {more === "error" ? (
         <>
           <p className="error-text" role="alert">
-            La suite ne s’affiche pas.
+            The rest cannot be shown.
           </p>
           <button type="button" className="button" onClick={loadMore}>
-            Réessayer
+            Try again
           </button>
         </>
       ) : (
         <button type="button" className="link-button" disabled={more === "loading"} onClick={loadMore}>
-          {more === "loading" ? "Chargement…" : label.more}
+          {more === "loading" ? "Loading…" : label.more}
         </button>
       )}
     </div>
@@ -116,22 +116,22 @@ export function ResultPage({
   // An older corpus can return a whole page of captions without any media.
   if (!shown && gallery) {
     return (
-      <EmptyState icon={<ImageIcon size={26} aria-hidden="true" />} title="Aucune image sur cette page." actions={next}>
-        Les pages suivantes peuvent contenir des images.
+      <EmptyState icon={<ImageIcon size={26} aria-hidden="true" />} title="No images on this page." actions={next}>
+        The next pages may contain images.
       </EmptyState>
     );
   }
   return (
     <div data-pending={status === "loading" || undefined} className="explorer-rows">
       {mode === "image" && results.page?.low_confidence && (
-        <Notice tone="info" title="Aucune correspondance exacte">
-          Voici les images les plus proches.
+        <Notice tone="info" title="No exact match">
+          Here are the closest images.
         </Notice>
       )}
       {children}
       {next || (!similar && shown > 0 && (
         <p className="explorer-end">
-          {gallery ? "Fin de la galerie" : "Fin de la liste"} · {countLabel(shown)} {label.unit}{shown > 1 ? "s" : ""}
+          {gallery ? "End of the gallery" : "End of the list"} · {countLabel(shown)} {label.unit}{shown === 1 ? "" : "s"}
         </p>
       ))}
     </div>

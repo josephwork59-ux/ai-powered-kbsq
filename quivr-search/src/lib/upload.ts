@@ -33,8 +33,8 @@ export function inferImageType(file: File): string {
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} o`;
-  if (bytes < 1024 * 1024) return `${Math.ceil(bytes / 1024)} Ko`;
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} Mo`;
+  if (bytes < 1024 * 1024) return `${Math.ceil(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export async function uploadImage(
@@ -71,17 +71,17 @@ export async function uploadImage(
   if (!mediaType) {
     throw new APIError(
       415,
-      "Format non pris en charge. Choisissez une image JPEG, PNG ou WebP.",
+      "Format not supported. Choose a JPEG, PNG or WebP image.",
       false,
     );
   }
   if (file.size === 0) {
-    throw new APIError(400, "Ce fichier est vide.", false);
+    throw new APIError(400, "This file is empty.", false);
   }
   if (file.size > MAX_IMAGE_BYTES) {
     throw new APIError(
       413,
-      "Cette image dépasse la taille maximale de 10 Mo.",
+      "This image is larger than the 10 MB limit.",
       false,
     );
   }
@@ -108,7 +108,7 @@ export async function uploadImage(
     if (options.signal?.aborted) throw error;
     throw new APIError(
       503,
-      "Connexion interrompue. Réessayez dans un instant.",
+      "Connection interrupted. Try again in a moment.",
       true,
     );
   });
@@ -125,7 +125,7 @@ export async function uploadImage(
       response.status,
       typeof data.message === "string" && data.message
         ? data.message
-        : "L’envoi de l’image a échoué.",
+        : "Sending the image failed.",
       data.retryable === true,
       typeof data.code === "string" ? data.code : "",
       typeof data.field === "string" ? data.field : "",
@@ -139,7 +139,7 @@ export async function uploadImage(
     if (options.signal?.aborted) throw error;
     throw new APIError(
       503,
-      "Connexion interrompue pendant la lecture de la réponse. Réessayez.",
+      "Connection interrupted while reading the response. Try again.",
       true,
     );
   }
@@ -147,13 +147,13 @@ export async function uploadImage(
     mode === "ingest" &&
     (!data || typeof data.receipt !== "object" || data.receipt === null)
   ) {
-    throw new APIError(502, "Réponse du serveur incomplète.", false);
+    throw new APIError(502, "Incomplete response from the server.", false);
   }
   if (
     mode === "query" &&
     (!data || typeof data.blob_id !== "string" || !data.blob_id)
   ) {
-    throw new APIError(502, "Réponse du serveur incomplète.", false);
+    throw new APIError(502, "Incomplete response from the server.", false);
   }
   return data as unknown as ImageUploadIngestResult | ImageUploadQueryResult;
 }

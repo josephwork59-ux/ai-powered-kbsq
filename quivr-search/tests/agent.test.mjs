@@ -54,10 +54,10 @@ test("a search then a read streams phases, steps and verified citations the SDK 
   );
   // A model that never calls `annoncer` still leaves the reader a line for each move, from what the steps show.
   assert.deepEqual(parts(message, "data-narration").map((p) => p.data.text), [
-    "Je cherche « pont à haubans ouverture ».",
-    "Je lis « Chronique des travaux » pour situer le passage dans son contexte.",
-    "Je vérifie 4 passages contre le texte en vigueur de chaque document.",
-    "Je rédige la réponse à partir de 4 passages vérifiés.",
+    "I’m searching for “pont à haubans ouverture”.",
+    "I’m reading “Chronique des travaux” to see the passage in context.",
+    "I’m checking 4 passages against the current text of each document.",
+    "I’m writing the answer from 4 verified passages.",
   ]);
   assert.deepEqual(parts(message, "data-step").map((p) => [p.data.kind, p.data.status]), [
     ["search", "done"], ["read", "done"], ["lookup", "done"], ["lookup", "done"],
@@ -140,7 +140,7 @@ test("the model allowlist routes each request and an unlisted model is refused b
   const seenModel = modelRequests.length;
   const seenMcp = mcpCalls.length;
   const refused = await post(url, { model: "model-z", messages: [{ role: "user", parts: [{ type: "text", text: "Bonjour" }] }] });
-  assert.deepEqual([refused.status, refused.body], [400, { error: "Modèle non autorisé." }]);
+  assert.deepEqual([refused.status, refused.body], [400, { error: "Model not allowed." }]);
   assert.deepEqual([modelRequests.length, mcpCalls.length], [seenModel, seenMcp]);
 });
 
@@ -161,7 +161,7 @@ test("a record withdrawn or replaced after the search is never cited, and the an
       assert.equal(parts(message, "data-citation").length, 0);
       assert.equal(parts(message, "source-document").length, 0);
       const text = parts(message, "text")[0].text;
-      assert.match(text, /Je n’ai trouvé aucune source/u);
+      assert.match(text, /I found no source/u);
       assert.ok(!/\[\d+\]/u.test(text));
       const kinds = parts(message, "data-caveat").map((p) => p.data.kind);
       assert.ok(kinds.includes("unverified_dropped") && kinds.includes("abstention"), kinds.join());
@@ -198,7 +198,7 @@ test("the corpus scope is the request's selection and a corpus outside it is ref
     const { message } = await ask(url, "Quoi ?");
     assert.deepEqual(mcpCalls.filter((c) => c.name === "search"), []);
     const step = parts(message, "data-step").find((p) => p.data.kind === "search");
-    assert.deepEqual([step.data.status, step.data.message], ["error", "Corpus hors périmètre : appel refusé."]);
+    assert.deepEqual([step.data.status, step.data.message], ["error", "Corpus out of scope: call refused."]);
     assert.deepEqual(step.data.corpora, [], "the refused corpus is not echoed back");
     assert.match(JSON.stringify(modelRequests.find((r) => toolResults(r.body) === 1).body.messages.at(-1)), /hors périmètre/u);
   });
@@ -208,7 +208,7 @@ test("the corpus scope is the request's selection and a corpus outside it is ref
     await ask(url, "Quand le pont a-t-il ouvert ?", { corpora: ["crp_b", "crp_private"] });
     assert.deepEqual(mcpCalls.find((c) => c.name === "search").args.corpus_ids, ["crp_b"]);
     const none = await post(url, { corpora: ["crp_private"], messages: [{ role: "user", parts: [{ type: "text", text: "Quoi ?" }] }] });
-    assert.deepEqual([none.status, none.body], [400, { error: "Aucun corpus lisible dans la sélection." }]);
+    assert.deepEqual([none.status, none.body], [400, { error: "No readable corpus in the selection." }]);
   });
 
   await t.test("mandatory predicates and the text/audio fence reach the engine and the model can only narrow them", async (sub) => {
@@ -275,7 +275,7 @@ test("with the agent off the session says so and the stream answers 503", async 
   const { agent, url, modelRequests } = await startAgent(t, { env: { DEMO_AGENT_ENABLED: "false" } });
   assert.deepEqual(agent.sessionFields(), { agent_enabled: false, agent_models: [], agent_default_model: "" });
   const refused = await post(url, { messages: [{ role: "user", parts: [{ type: "text", text: "Bonjour" }] }] });
-  assert.deepEqual([refused.status, refused.body], [503, { error: "L’agent n’est pas activé." }]);
+  assert.deepEqual([refused.status, refused.body], [503, { error: "The agent is not enabled." }]);
   assert.equal(modelRequests.length, 0);
 
   await t.test("a missing setting turns it off, naming the setting and never a value", async (sub) => {
@@ -316,7 +316,7 @@ test("a turn leaks no reasoning, raw tool result, photo, caption or secret to th
   assert.equal(said[0], "Je cherche l’ouverture du pont pour dater la mise en service.");
   // The model's own line stands for its search (no second line from the harness); its dropped lines leave nothing,
   // and a refused read is not announced.
-  assert.deepEqual(said.slice(1), ["Je vérifie 2 passages contre le texte en vigueur de chaque document.", "Je rédige la réponse à partir de 2 passages vérifiés."]);
+  assert.deepEqual(said.slice(1), ["I’m checking 2 passages against the current text of each document.", "I’m writing the answer from 2 verified passages."]);
   // A search lists the documents it kept by title, never the photo it withheld.
   const found = parts(message, "data-step").flatMap((p) => p.data.found ?? []);
   assert.ok(found.length > 0 && found.every((f) => !/photo/iu.test(f.title)));
@@ -453,7 +453,7 @@ test("an instance at its concurrency limit answers 429 with Retry-After, and fre
   await until(() => agent.active === 1, "the first turn to start");
 
   const second = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  assert.deepEqual([second.status, second.headers.get("retry-after"), (await second.json()).error], [429, "2", "L’agent est occupé. Réessayez dans un instant."]);
+  assert.deepEqual([second.status, second.headers.get("retry-after"), (await second.json()).error], [429, "2", "The agent is busy. Try again in a moment."]);
 
   release();
   await (await first).text();

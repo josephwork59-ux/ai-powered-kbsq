@@ -30,7 +30,7 @@ test("JSON reads localize proxy errors and preserve structured API errors", asyn
       assert.ok(error instanceof APIError);
       assert.equal(error.status, expected);
       assert.equal(error.retryable, true);
-      assert.equal(error.message, "Connexion interrompue. Réessayez dans un instant.");
+      assert.equal(error.message, "Connection interrupted. Try again in a moment.");
       return true;
     });
   }
@@ -44,7 +44,7 @@ test("JSON reads localize proxy errors and preserve structured API errors", asyn
     code: "query_too_long",
     field: "query",
     retryable: false,
-    message: "Cette requête est trop longue. Raccourcissez-la.",
+    message: "This query is too long. Shorten it.",
   });
 });
 

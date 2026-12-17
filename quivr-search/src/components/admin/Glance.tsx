@@ -63,10 +63,10 @@ export function Glance({
           <div className="glance-head">
             <h2 id="glance-docs">
               <button type="button" className="glance-link" onClick={onDetail}>
-                Documents reçus
+                Documents received
               </button>
             </h2>
-            <span>{docs ? `${count(docs.total)} en 24 h` : "…"}</span>
+            <span>{docs ? `${count(docs.total)} in 24 h` : "…"}</span>
           </div>
           {docs && docs.total > 0 ? (
             <Columns
@@ -74,11 +74,11 @@ export function Glance({
               window="24h"
               series={series}
               unit={["document", "documents"]}
-              label="Documents reçus par source, 24 h"
+              label="Documents received by source, 24 h"
             />
           ) : (
             <p className="glance-empty" role={received.status === "error" ? "alert" : undefined}>
-              {docs ? "Aucun document en 24 h." : received.status === "error" ? "Chiffres indisponibles." : "Chargement…"}
+              {docs ? "No documents in 24 h." : received.status === "error" ? "Figures unavailable." : "Loading…"}
             </p>
           )}
         </section>
@@ -88,13 +88,13 @@ export function Glance({
           <div className="glance-head">
             <h2 id="glance-searches">
               <button type="button" className="glance-link" onClick={onDetail}>
-                Recherches
+                Searches
               </button>
             </h2>
-            <span>{searches.data ? `${count(searched)} en 24 h` : "…"}</span>
+            <span>{searches.data ? `${count(searched)} in 24 h` : "…"}</span>
           </div>
           {modes.length > 0 ? (
-            <ul className="glance-modes" aria-label="Recherches par mode, 24 h">
+            <ul className="glance-modes" aria-label="Searches by mode, 24 h">
               {[...modes]
                 .sort((a, b) => b.count - a.count)
                 .map((m) => (
@@ -108,15 +108,15 @@ export function Glance({
           ) : (
             <p className="glance-empty" role={searches.status === "error" ? "alert" : undefined}>
               {searches.data
-                ? "Aucune recherche en 24 h."
+                ? "No searches in 24 h."
                 : searches.status === "error"
-                  ? "Chiffres indisponibles."
-                  : "Chargement…"}
+                  ? "Figures unavailable."
+                  : "Loading…"}
             </p>
           )}
           {top && (
             <p className="glance-foot" title={top.query}>
-              Plus fréquente : « {top.query} » ({count(top.count)})
+              Most frequent: “{top.query}” ({count(top.count)})
             </p>
           )}
         </section>

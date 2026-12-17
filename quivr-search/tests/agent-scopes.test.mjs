@@ -42,7 +42,7 @@ test("a turn can be narrowed to text or to audio and never widened, whatever the
     const { url, modelRequests, mcpCalls } = await startAgent(sub);
     for (const modalities of [["image"], ["text", "video"], [], "audio"]) {
       const refused = await post(url, { modalities, messages: [{ role: "user", parts: [{ type: "text", text: "Quoi ?" }] }] });
-      assert.deepEqual([refused.status, refused.body], [400, { error: "Modalité non prise en charge." }], JSON.stringify(modalities));
+      assert.deepEqual([refused.status, refused.body], [400, { error: "Content type not supported." }], JSON.stringify(modalities));
     }
     assert.deepEqual([modelRequests.length, mcpCalls.length], [0, 0]);
   });
@@ -162,5 +162,5 @@ test("a step names its filters in the interface's words", async (t) => {
   const { url } = await startAgent(t, { script: searching("pont haubans", () => "Rien.") });
   const { message } = await ask(url, "Quoi ?", { predicates: [{ field: "metadata.language", any_of: ["fr"] }, { field: "metadata.published_at", gte: "2025-01-01T00:00:00Z" }] });
   const step = parts(message, "data-step").find((p) => p.data.kind === "search");
-  assert.deepEqual(step.data.filters, ["Langue : français", "Date de publication : depuis le 2025-01-01"]);
+  assert.deepEqual(step.data.filters, ["Language: French", "Publication date: since 2025-01-01"]);
 });

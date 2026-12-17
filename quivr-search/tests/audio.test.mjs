@@ -122,16 +122,16 @@ test("transcriptOf puts declared speakers first, then first-heard, dropping sile
 });
 
 test("speakers read as people: raw IDs counted from one, names kept, colours stable and cycling past eight", () => {
-  assert.equal(speakerLabel("speaker_0"), "Intervenant 1");
-  assert.equal(speakerLabel("SPEAKER_01"), "Intervenant 2");
-  assert.equal(speakerLabel("spk-9"), "Intervenant 10");
-  assert.equal(speakerLabel("speaker3"), "Intervenant 4");
+  assert.equal(speakerLabel("speaker_0"), "Speaker 1");
+  assert.equal(speakerLabel("SPEAKER_01"), "Speaker 2");
+  assert.equal(speakerLabel("spk-9"), "Speaker 10");
+  assert.equal(speakerLabel("speaker3"), "Speaker 4");
   // Already readable, kept as given.
   assert.equal(speakerLabel("Speaker 3"), "Speaker 3");
   assert.equal(speakerLabel("Marie Dupont"), "Marie Dupont");
   assert.equal(speakerLabel("speaker_one"), "speaker_one");
-  assert.equal(speakerCountLabel(1), "1 intervenant");
-  assert.equal(speakerCountLabel(2), "2 intervenants");
+  assert.equal(speakerCountLabel(1), "1 speaker");
+  assert.equal(speakerCountLabel(2), "2 speakers");
   const speakers = Array.from({ length: 10 }, (_, i) => `speaker_${i}`);
   assert.equal(SPEAKER_TONES, 8);
   assert.deepEqual(speakers.map((s) => speakerTone(speakers, s)), [0, 1, 2, 3, 4, 5, 6, 7, 0, 1]);
@@ -177,21 +177,21 @@ test("clock writes MM:SS at every boundary, hours past an hour, and reads aloud 
   assert.equal(clock(-5), "00:00");
   assert.equal(clock(Number.NaN), "00:00");
   assert.equal(clock(Number.POSITIVE_INFINITY), "00:00");
-  assert.equal(spokenClock(0), "0 seconde");
-  assert.equal(spokenClock(1_000), "1 seconde");
-  assert.equal(spokenClock(2_000), "2 secondes");
+  assert.equal(spokenClock(0), "0 seconds");
+  assert.equal(spokenClock(1_000), "1 second");
+  assert.equal(spokenClock(2_000), "2 seconds");
   assert.equal(spokenClock(60_000), "1 minute");
   assert.equal(spokenClock(120_000), "2 minutes");
-  assert.equal(spokenClock(61_000), "1 minute 1 seconde");
-  assert.equal(spokenClock(252_000), "4 minutes 12 secondes");
-  assert.equal(spokenClock(3_600_000), "1 heure");
-  assert.equal(spokenClock(7_200_000), "2 heures");
-  assert.equal(spokenClock(3_661_000), "1 heure 1 minute 1 seconde");
-  assert.equal(spokenClock(3_722_000), "1 heure 2 minutes 2 secondes");
-  assert.equal(spokenClock(86_399_000), "23 heures 59 minutes 59 secondes");
-  assert.equal(spokenClock(-5), "0 seconde");
-  assert.equal(spokenClock(Number.NaN), "0 seconde");
-  assert.equal(spokenClock(Number.POSITIVE_INFINITY), "0 seconde");
+  assert.equal(spokenClock(61_000), "1 minute 1 second");
+  assert.equal(spokenClock(252_000), "4 minutes 12 seconds");
+  assert.equal(spokenClock(3_600_000), "1 hour");
+  assert.equal(spokenClock(7_200_000), "2 hours");
+  assert.equal(spokenClock(3_661_000), "1 hour 1 minute 1 second");
+  assert.equal(spokenClock(3_722_000), "1 hour 2 minutes 2 seconds");
+  assert.equal(spokenClock(86_399_000), "23 hours 59 minutes 59 seconds");
+  assert.equal(spokenClock(-5), "0 seconds");
+  assert.equal(spokenClock(Number.NaN), "0 seconds");
+  assert.equal(spokenClock(Number.POSITIVE_INFINITY), "0 seconds");
 });
 
 test("audio files are typed by declared type, else extension, and bounded in size", () => {
@@ -203,33 +203,33 @@ test("audio files are typed by declared type, else extension, and bounded in siz
   assert.equal(inferAudioType({ name: "a.webm", type: "" }), "audio/webm");
   assert.equal(inferAudioType({ name: "a.png", type: "image/png" }), "");
   assert.equal(audioFileProblem({ name: "a.mp3", type: "", size: 1024 }), "");
-  assert.match(audioFileProblem({ name: "a.txt", type: "text/plain", size: 10 }), /Format non pris en charge/);
-  assert.equal(audioFileProblem({ name: "a.mp3", type: "", size: 0 }), "Ce fichier est vide.");
-  assert.match(audioFileProblem({ name: "a.mp3", type: "", size: 25 * 1024 * 1024 + 1 }), /25 Mo/);
+  assert.match(audioFileProblem({ name: "a.txt", type: "text/plain", size: 10 }), /Format not supported/);
+  assert.equal(audioFileProblem({ name: "a.mp3", type: "", size: 0 }), "This file is empty.");
+  assert.match(audioFileProblem({ name: "a.mp3", type: "", size: 25 * 1024 * 1024 + 1 }), /25 MB/);
 });
 
 test("labels name formats and languages for the cards", () => {
   assert.equal(formatLabel("audio/mpeg"), "MP3");
   assert.equal(formatLabel("audio/x-aiff"), "X-AIFF");
-  assert.equal(languageLabel("fr"), "Français");
+  assert.equal(languageLabel("fr"), "French");
   assert.equal(languageLabel("english"), "English");
   assert.equal(languageLabel("auto"), "");
   assert.equal(languageLabel(undefined), "");
 });
 
 test("speaker and language labels keep the same answer when cached, including past the bound", () => {
-  assert.equal(speakerLabel(" speaker_0 "), "Intervenant 1");
-  assert.equal(speakerLabel(" speaker_0 "), "Intervenant 1");
+  assert.equal(speakerLabel(" speaker_0 "), "Speaker 1");
+  assert.equal(speakerLabel(" speaker_0 "), "Speaker 1");
   assert.equal(speakerLabel("Marie Dupont"), "Marie Dupont");
   assert.equal(speakerLabel("Marie Dupont"), "Marie Dupont");
-  assert.equal(languageLabel("fr"), "Français");
-  assert.equal(languageLabel("fr"), "Français");
-  assert.equal(languageLabel(" en "), "Anglais");
-  assert.equal(languageLabel("en"), "Anglais");
+  assert.equal(languageLabel("fr"), "French");
+  assert.equal(languageLabel("fr"), "French");
+  assert.equal(languageLabel(" en "), "English");
+  assert.equal(languageLabel("en"), "English");
   assert.equal(languageLabel("Klingon"), "Klingon");
   assert.equal(languageLabel("Klingon"), "Klingon");
   // More distinct speakers than the cache holds; evicted entries recompute correctly.
-  for (let i = 0; i < 700; i++) assert.equal(speakerLabel(`speaker_${i}`), `Intervenant ${i + 1}`);
-  assert.equal(speakerLabel("speaker_0"), "Intervenant 1");
-  assert.equal(speakerLabel("speaker_699"), "Intervenant 700");
+  for (let i = 0; i < 700; i++) assert.equal(speakerLabel(`speaker_${i}`), `Speaker ${i + 1}`);
+  assert.equal(speakerLabel("speaker_0"), "Speaker 1");
+  assert.equal(speakerLabel("speaker_699"), "Speaker 700");
 });
