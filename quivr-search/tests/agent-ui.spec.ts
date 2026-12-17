@@ -100,7 +100,7 @@ let asked: Array<Record<string, unknown>>;
 async function serve(page: Page, session: object = SERVED, text = ANSWER) {
   engine = await fakeEngine(page);
   asked = [];
-  await page.route("**/demo/session", (route) => route.fulfill({ json: { corpus_id: "demo", name: "Espace démo", ...session } }));
+  await page.route("**/demo/session", (route) => route.fulfill({ json: { corpus_id: "demo", name: "My documents", ...session } }));
   await page.route("**/demo/agent/stream", async (route) => {
     const body = route.request().postDataJSON();
     asked.push(body);
@@ -606,18 +606,18 @@ test("searches every corpus until one is picked, resets to all, and retries a qu
   // A pick is one corpus, by keyboard, and replaces the previous one.
   await chooser.focus();
   await chooser.press("ArrowDown");
-  await expect(items).toHaveText(["All corpora", "Espace démo", "Dépêches d’agence"]);
+  await expect(items).toHaveText(["All corpora", "My documents", "Dépêches d’agence"]);
   await expect(page.getByRole("menuitemradio", { checked: true })).toHaveText(["All corpora"]);
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");
   await expect(chooser).toBeFocused();
   await expect(chooser).toHaveAccessibleName("Corpus : Dépêches d’agence");
   await chooser.click();
-  await page.getByRole("menuitemradio", { name: "Espace démo" }).click();
-  await expect(chooser).toHaveAccessibleName("Corpus : Espace démo");
+  await page.getByRole("menuitemradio", { name: "My documents" }).click();
+  await expect(chooser).toHaveAccessibleName("Corpus : My documents");
   // Reopened, the menu starts on the pick, so Enter keeps it rather than widening to every corpus.
   await chooser.press("ArrowDown");
-  await expect(page.getByRole("menuitemradio", { name: "Espace démo" })).toBeFocused();
+  await expect(page.getByRole("menuitemradio", { name: "My documents" })).toBeFocused();
   await page.keyboard.press("Escape");
 
   // A question in another scope starts a new conversation: the earlier turn stays on
@@ -636,7 +636,7 @@ test("searches every corpus until one is picked, resets to all, and retries a qu
   await expect.poll(() => asked.length).toBe(3);
   expect(asked[2]).toMatchObject({ corpora: ["demo"], trigger: "regenerate-message" });
   expect(sentTexts(2)).toEqual(["Question 2"]);
-  await expect(chooser).toHaveAccessibleName("Corpus : Espace démo");
+  await expect(chooser).toHaveAccessibleName("Corpus : My documents");
 
   // A follow-up in the same scope carries the conversation on.
   await ask(page, "Question 3");
@@ -987,7 +987,7 @@ async function recording(page: Page, timed: boolean) {
         record: { record_id: "rec_talk", source: { corpus_id: "demo", namespace: "radio", record_key: "key-rec_talk" }, withdrawn: false, current_version_id: "ver_talk" },
         version,
         versions: [{ version_id: "ver_talk", accepted_at: version.accepted_at }],
-        corpus: { corpus_id: "demo", name: "Espace démo", demo: true, common: [], own: [] },
+        corpus: { corpus_id: "demo", name: "My documents", demo: true, common: [], own: [] },
         blobs: [],
       },
     }),

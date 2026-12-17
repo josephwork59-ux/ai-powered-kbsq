@@ -56,7 +56,7 @@ test("un texte ajouté à la main puis un article RSS arrivent en direct, filtra
   await dialog
     .getByLabel("Your text")
     .fill(`${handTitle}\nUn texte collé depuis la démo.`);
-  await dialog.getByRole("button", { name: "Add to the demo" }).click();
+  await dialog.getByRole("button", { name: "Add to My documents" }).click();
   await expect(dialog.getByText("Text saved")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(items.first()).toContainText(handTitle);
@@ -155,7 +155,7 @@ test("le filtre Date compte et liste aujourd’hui depuis Quivr", async ({ page 
   await page.getByRole("button", { name: "Add text", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add text" });
   await dialog.getByLabel("Your text").fill(`${title}\nUn texte daté par Quivr.`);
-  await dialog.getByRole("button", { name: "Add to the demo" }).click();
+  await dialog.getByRole("button", { name: "Add to My documents" }).click();
   await expect(dialog.getByText("Text saved")).toBeVisible();
   await page.keyboard.press("Escape");
   const list = page.getByRole("list", { name: "Latest items" });

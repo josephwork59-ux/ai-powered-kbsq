@@ -19,6 +19,7 @@
 //
 // The engine lists no Record's Versions: the history shows those the demo
 // read since it started (the feeds reread each new Version), bounded.
+import { HOME_NAME } from "./corpora.mjs";
 import { createSearchRouter } from "./explore-search.mjs";
 import { createListing } from "./explore-listing.mjs";
 import { IMAGE_SOURCE_TYPES, rejectionCode, withModalityPredicates } from "./explore-filters.mjs";
@@ -697,7 +698,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
         const data = response.data;
         const value = {
           corpus_id: id,
-          name: data.name === "Espace démo" || (!data.name && id === demo()) ? "Demo space" : data.name || id,
+          name: data.name || (id === demo() ? HOME_NAME : id),
           demo: id === demo(),
           ...fieldsOf(data),
         };
@@ -1464,7 +1465,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
       // explicit refresh resolves configured names immediately.
       const fallback = (id) => ({
         corpus_id: id,
-        name: id === demo() ? "Demo space" : id,
+        name: id === demo() ? HOME_NAME : id,
         demo: id === demo(),
         common: COMMON_FIELDS,
         own: [],

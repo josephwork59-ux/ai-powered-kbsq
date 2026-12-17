@@ -30,7 +30,7 @@ test("un texte ajouté passe dans le flux en direct jusqu’à trouvable, puis o
   await dialog
     .getByLabel("Your text")
     .fill(`${title}\nUn texte collé pour suivre ses étapes.`);
-  await dialog.getByRole("button", { name: "Add to the demo" }).click();
+  await dialog.getByRole("button", { name: "Add to My documents" }).click();
   await expect(dialog.getByText("Text saved")).toBeVisible();
   await page.keyboard.press("Escape");
 

@@ -95,7 +95,7 @@ test("upstream read failures remain retryable; out-of-corpus resources stay hidd
 async function startDemo(t, upstreamPort, env = {}) {
   const demoCorpus = (res, status) => {
     res.writeHead(status, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } }));
+    res.end(JSON.stringify({ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }));
   };
   const core = http.createServer((req, res) => {
     if (req.method === "POST" && req.url === "/v0/corpora") return demoCorpus(res, 201);
@@ -248,7 +248,7 @@ test("the Explorer relays search phases without hashing a dynamic search answer"
     };
     const url = new URL(req.url, "http://core");
     if (url.pathname === "/v0/corpora/demo")
-      return json(200, { corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } });
+      return json(200, { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } });
     if (url.pathname === "/v0/search" && req.method === "POST") {
       return json(
         200,
@@ -1548,7 +1548,7 @@ test("the corpora the demo reads: search, feed and Explorer span them, any other
   // Two corpora read (demo, wires), one not (private). wires maps its own
   // filterable field, desk; the demo corpus maps none.
   const corpora = {
-    demo: { corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } },
+    demo: { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } },
     wires: {
       corpus_id: "wires",
       name: "Dépêches",
@@ -1677,7 +1677,7 @@ test("the corpora the demo reads: search, feed and Explorer span them, any other
 
   // The corpora read, with the common fields and each one's filterable own fields.
   const listed = (await get("/demo/corpora?counts=wait")).data.items;
-  assert.deepEqual(listed.map((c) => [c.corpus_id, c.name, c.demo]), [["demo", "Demo space", true], ["wires", "Dépêches", false]]);
+  assert.deepEqual(listed.map((c) => [c.corpus_id, c.name, c.demo]), [["demo", "My documents", true], ["wires", "Dépêches", false]]);
   assert.ok(listed[1].common.some((f) => f.name === "metadata.language"));
   assert.deepEqual(listed[1].own.map((f) => f.name), ["desk"]);
   // Each with how many documents it holds, for the Explorer's corpus switcher.
@@ -1868,7 +1868,7 @@ test("after the engine's databases are reset, the demo forgets its corpora and f
   let generation = 1;
   const demoID = () => `demo-${generation}`;
   const listed = () => [
-    { corpus_id: demoID(), name: "Espace démo" },
+    { corpus_id: demoID(), name: "My documents" },
     { corpus_id: `archive-${generation}`, name: "Archive" },
   ];
   const known = (id) => listed().some((c) => c.corpus_id === id);
@@ -2499,7 +2499,7 @@ test("POST /demo/uploads/image drives upload handshake for ingest and query mode
     if (req.method === "GET" && req.url.startsWith("/v0/corpora?")) {
       return json(200, {
         items: [
-          { corpus_id: "demo", name: "Espace démo" },
+          { corpus_id: "demo", name: "My documents" },
           { corpus_id: "extra", name: "Extra" },
         ],
       });
@@ -2945,13 +2945,13 @@ test("part content proxy seeds auth from Explorer/Images feeds, keeps 401/503 no
     if (req.method === "GET" && url.pathname === "/v0/corpora") {
       return json(200, {
         items: [
-          { corpus_id: "demo", name: "Espace démo" },
+          { corpus_id: "demo", name: "My documents" },
           ...(extraReadable ? [{ corpus_id: "extra", name: "Extra" }] : []),
         ],
       });
     }
     if (req.method === "GET" && url.pathname === "/v0/corpora/demo") {
-      return json(200, { corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } });
+      return json(200, { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } });
     }
     if (req.method === "GET" && url.pathname === "/v0/corpora/extra") {
       return extraReadable
@@ -3372,9 +3372,9 @@ test("previews share one engine read, stay revalidated, bounded and scoped, and 
       res.end(JSON.stringify(data));
     };
     if (url.pathname === "/v0/corpora" && req.method === "GET")
-      return json(200, { items: [{ corpus_id: "demo", name: "Espace démo" }] });
+      return json(200, { items: [{ corpus_id: "demo", name: "My documents" }] });
     if (url.pathname === "/v0/corpora/demo")
-      return json(200, { corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } });
+      return json(200, { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } });
     const record = url.pathname.match(/^\/v0\/records\/([^/]+)$/);
     if (record) {
       const corpus = record[1] === "rec_private" ? "private-corpus" : "demo";
@@ -3611,11 +3611,11 @@ test("concurrent thumbnails share one engine read and release a stream when its 
       res.end(JSON.stringify(data));
     };
     if (req.method === "GET" && url.pathname === "/v0/corpora")
-      return json(200, { items: [{ corpus_id: "demo", name: "Espace démo" }] });
+      return json(200, { items: [{ corpus_id: "demo", name: "My documents" }] });
     if (req.method === "POST" && url.pathname === "/v0/corpora")
-      return json(201, { corpus_id: "demo", name: "Espace démo" });
+      return json(201, { corpus_id: "demo", name: "My documents" });
     if (req.method === "GET" && url.pathname === "/v0/corpora/demo")
-      return json(200, { corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } });
+      return json(200, { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } });
     if (req.method === "GET" && url.pathname === "/v0/records/rec_thumb")
       return json(200, { record_id: "rec_thumb", source: { corpus_id: "demo", namespace: "photos" }, current_version_id: "v_1" });
     const content = url.pathname.match(
@@ -3742,9 +3742,9 @@ test("connector kinds are cached stale-while-revalidate and invalidated by mutat
       res.end(JSON.stringify(data));
     };
     if (req.method === "GET" && url.pathname === "/v0/corpora")
-      return json(200, { items: [{ corpus_id: "demo", name: "Espace démo" }] });
+      return json(200, { items: [{ corpus_id: "demo", name: "My documents" }] });
     if (req.method === "GET" && url.pathname === "/v0/corpora/demo")
-      return json(200, { corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } });
+      return json(200, { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } });
     if (req.method === "GET" && url.pathname === "/v0/connector-kinds") {
       kindReads += 1;
       return json(200, { items: [{ kind: "rss" }, { kind: "web" }], revision });
@@ -3842,9 +3842,9 @@ test("the catalog reuses the shared record and version cache", async (t) => {
       res.end(JSON.stringify(data));
     };
     if (req.method === "GET" && url.pathname === "/v0/corpora")
-      return json(200, { items: [{ corpus_id: "demo", name: "Espace démo" }] });
+      return json(200, { items: [{ corpus_id: "demo", name: "My documents" }] });
     if (req.method === "GET" && url.pathname === "/v0/corpora/demo")
-      return json(200, { corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } });
+      return json(200, { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } });
     if (req.method === "GET" && url.pathname === "/v0/changes")
       return json(200, { items: [], next_cursor: "c0" });
     if (req.method === "GET" && url.pathname === "/v0/changes/stream")
@@ -4034,11 +4034,11 @@ test("Accept-Encoding fast-path preserves q=0 refusal and GET 200 JSON reuses co
     req.resume();
     if (req.method === "POST" && req.url === "/v0/corpora") {
       res.writeHead(201, { "Content-Type": "application/json" });
-      return res.end('{"corpus_id":"demo","name":"Espace démo","effective_retrieval":{"fields":[]}}');
+      return res.end('{"corpus_id":"demo","name":"My documents","effective_retrieval":{"fields":[]}}');
     }
     if (req.method === "GET" && req.url === "/v0/corpora/demo") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end('{"corpus_id":"demo","name":"Espace démo","effective_retrieval":{"fields":[]}}');
+      return res.end('{"corpus_id":"demo","name":"My documents","effective_retrieval":{"fields":[]}}');
     }
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify(payloadFor(revision)));
@@ -4284,11 +4284,11 @@ test("GET /demo/explore/stream streams fast before deep with X-Accel-Buffering: 
 
     if (req.method === "POST" && req.url === "/v0/corpora") {
       res.writeHead(201, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } }));
+      return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }));
     }
     if (req.method === "GET" && req.url === "/v0/corpora/demo") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } }));
+      return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }));
     }
     if (req.method === "GET" && req.url === "/v0/search/profiles") {
       res.writeHead(200, { "Content-Type": "application/json" });

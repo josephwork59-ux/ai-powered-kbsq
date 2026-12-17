@@ -251,7 +251,7 @@ test("Explorer paints with stale counts while the refreshed corpus count is pend
     if (waiting) await stats.pending;
     await route.fulfill({ json: {
       items: [
-        { corpus_id: "demo", name: "Espace démo", demo: true, common: [], own: [], documents: 1 },
+        { corpus_id: "demo", name: "My documents", demo: true, common: [], own: [], documents: 1 },
         { corpus_id: "wires", name: "Archive", demo: false, common: [], own: [], documents: waiting ? 15 : 12 },
       ],
       ...(!waiting ? { counts_refreshing: true } : {}),

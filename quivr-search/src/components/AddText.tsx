@@ -322,7 +322,7 @@ export function AddText({
                   disabled={sending || !draft.text.trim() || bytes > 262144}
                 >
                   <Plus size={17} aria-hidden="true" />
-                  {sending ? "Sending…" : "Add to the demo"}
+                  {sending ? "Sending…" : "Add to My documents"}
                 </button>
               </div>
             </form>

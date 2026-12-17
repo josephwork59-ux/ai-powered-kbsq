@@ -683,11 +683,11 @@ test("server.mjs enforces auth, same-origin CSRF, corpus fence, and Server-Timin
     const url = new URL(req.url, "http://127.0.0.1");
     if (req.method === "POST" && url.pathname === "/v0/corpora") {
       res.writeHead(201, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ corpus_id: "demo", name: "Espace démo" }));
+      return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents" }));
     }
     if (req.method === "GET" && url.pathname === "/v0/corpora/demo") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ corpus_id: "demo", name: "Espace démo" }));
+      return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents" }));
     }
     if (req.method === "GET" && url.pathname === "/v0/records") {
       res.writeHead(200, { "Content-Type": "application/json" });
@@ -2155,11 +2155,11 @@ test("server.mjs enforces QUIVR_THUMBNAIL_IMG_ORIGINS in both CSP img-src and /d
     const url = new URL(req.url, "http://127.0.0.1");
     if (req.method === "POST" && url.pathname === "/v0/corpora") {
       res.writeHead(201, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ corpus_id: "demo", name: "Espace démo" }));
+      return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents" }));
     }
     if (req.method === "GET" && url.pathname === "/v0/corpora/demo") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ corpus_id: "demo", name: "Espace démo" }));
+      return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents" }));
     }
     if (req.method === "POST" && url.pathname === "/v0/search") {
       res.writeHead(200, { "Content-Type": "application/json" });

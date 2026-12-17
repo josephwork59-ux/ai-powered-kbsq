@@ -54,7 +54,7 @@ export function createMixedFakeCore() {
   };
 
   const corpora = [
-    { corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } },
+    { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } },
     { corpus_id: "archive", name: "Archive presse", effective_retrieval: { fields: [] } },
     { corpus_id: "photos", name: "Photothèque exemple", effective_retrieval: { fields: [] } },
   ];

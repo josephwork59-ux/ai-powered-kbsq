@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { fakeEngine } from "./fake-engine";
 
-const CORPUS = { corpus_id: "demo", name: "Espace démo", demo: true, common: [], own: [] };
+const CORPUS = { corpus_id: "demo", name: "My documents", demo: true, common: [], own: [] };
 const VERSIONS = ["ver_3", "ver_2", "ver_1"];
 
 const version = (versionId: string) => ({

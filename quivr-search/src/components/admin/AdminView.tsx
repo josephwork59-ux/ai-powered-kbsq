@@ -172,7 +172,7 @@ export function AdminView({
                 : "Every 5 s"}
           </span>
         )}
-        <span className="admin-scope">Demo space · read-only</span>
+        <span className="admin-scope">My documents · read-only</span>
       </header>
       <p className="visually-hidden" role="status" aria-live="polite">
         {admin.announcement}

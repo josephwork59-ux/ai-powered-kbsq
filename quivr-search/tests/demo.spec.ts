@@ -16,7 +16,7 @@ test("ajouter du texte, le retrouver et lire la source exacte", async ({
   const password = process.env.QUIVR_DEMO_PASSWORD;
   if (password) {
     await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Open the demo" }).click();
+    await page.getByRole("button", { name: "Open My documents" }).click();
   }
   await expect(
     page.getByRole("button", { name: "Add text", exact: true }),
@@ -31,10 +31,10 @@ test("ajouter du texte, le retrouver et lire la source exacte", async ({
     .click();
   const dialog = page.getByRole("dialog", { name: "Add text" });
   await expect(
-    dialog.getByRole("button", { name: "Add to the demo" }),
+    dialog.getByRole("button", { name: "Add to My documents" }),
   ).toBeDisabled();
   await dialog.getByLabel("Your text").fill(source);
-  await dialog.getByRole("button", { name: "Add to the demo" }).click();
+  await dialog.getByRole("button", { name: "Add to My documents" }).click();
   await expect(
     dialog.getByText("Available for search", { exact: true }),
   ).toBeVisible();

@@ -504,7 +504,7 @@ test("l’import audio refuse un autre format, montre le fichier, l’envoie pui
   await expect(dialog.locator(".upload-preview-name")).toHaveText("conseil.wav");
   await expect(dialog.locator(".upload-preview-info")).toHaveText("WAV · 32 Ko");
   await expect(dialog.getByRole("alert")).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Import into the demo" }).click();
+  await dialog.getByRole("button", { name: "Import into My documents" }).click();
   await expect(dialog.getByRole("heading", { name: "Your recording is ready." })).toBeVisible();
   await expect(dialog.getByText("Transcribed and available for search")).toBeVisible();
   expect(uploads).toHaveLength(1);

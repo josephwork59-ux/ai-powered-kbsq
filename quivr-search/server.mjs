@@ -18,7 +18,7 @@ import { createAdmin } from "./admin.mjs";
 import { createPhaseWindow } from "./phases.mjs";
 import { activePlugins } from "./admin-plugins.mjs";
 import { corporaPicker, createViews } from "./views.mjs";
-import { demoCorpora } from "./corpora.mjs";
+import { HOME_NAME, demoCorpora } from "./corpora.mjs";
 import { createExplorer, createHistory, FROM_SEARCH_CACHE, predicatesOf } from "./explore.mjs";
 import { serializeError } from "./search-request.mjs";
 import { createImages } from "./images.mjs";
@@ -300,7 +300,7 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 // A write for a demo corpus that is no longer the demo's (its databases were
 // reset): the page reloads its session on this code.
 const changed = () =>
-  Object.assign(fail(409, "The demo was reset. The page is reloading."), {
+  Object.assign(fail(409, "My documents was reset. The page is reloading."), {
     code: "demo_corpus_changed",
   });
 // The engine's answer to a write on the demo corpus; a 404 because the
@@ -1281,13 +1281,13 @@ async function handle(req, res) {
       path.startsWith("/demo/admin/")
     ) {
       if (!authenticated(req))
-        throw fail(401, "Open the demo to continue.");
+        throw fail(401, "Open My documents to continue.");
       // Ordinary requests serve the known corpus while a stale check refreshes
       // in the background. Session always waits for the latest check.
       await corpora.confirm({ fresh: path === "/demo/session" });
       const id = await corpora.ready();
       if (path === "/demo/session" && req.method === "GET") {
-        await send(res, 200, { corpus_id: id, name: "Demo space", ...agentSession() });
+        await send(res, 200, { corpus_id: id, name: HOME_NAME, ...agentSession() });
         return;
       }
       // The research agent: a UIMessageStream over server-sent events. It answers

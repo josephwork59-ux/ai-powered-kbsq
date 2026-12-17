@@ -314,7 +314,7 @@ export function workspace() {
     source_pointer: `/extensions/quivr.metadata/data/${name}`,
   }));
   const corpora = [
-    { corpus_id: "demo", name: "Espace démo", demo: true, common, own: [] },
+    { corpus_id: "demo", name: "My documents", demo: true, common, own: [] },
     {
       corpus_id: "wires",
       name: "Dépêches d’agence",
@@ -573,7 +573,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
     if (body !== undefined) sent.push({ path, body });
     if (path === "/demo/feed/stream") return route.continue({ url: streamURL });
     if (path === "/demo/session")
-      return json(route, { corpus_id: "demo", name: "Espace démo" });
+      return json(route, { corpus_id: "demo", name: "My documents" });
     if (path === "/demo/feed")
       return json(route, { items: inCorpora(pickedOf(url)).map(feedItem), live: true });
     if (path === "/demo/corpora")

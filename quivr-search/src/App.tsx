@@ -219,7 +219,7 @@ class TabBoundary extends Component<{ children: ReactNode }, { failed: boolean }
   render() {
     return this.state.failed ? (
       <Notice title="This page could not load." onRetry={() => location.reload()}>
-        Reload the page to get the latest version of the demo.
+        Reload the page to get the latest version of Quivr.
       </Notice>
     ) : (
       this.props.children
@@ -304,7 +304,7 @@ export default function App() {
             <path d="M128,112a28,28,0,0,0-8,54.83V184a8,8,0,0,0,16,0V166.83A28,28,0,0,0,128,112Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,128,152Zm80-72H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z" />
           </svg>
         </div>
-        <h1>Your demo space.</h1>
+        <h1>Your documents.</h1>
         <p className="muted">Follow your sources. Get notified about what matters.</p>
         {auth === "loading" ? (
           <p role="status" className="auth-status">
@@ -352,7 +352,7 @@ export default function App() {
               </p>
             )}
             <button className="button primary" disabled={!password || loginBusy}>
-              {loginBusy ? "Connecting…" : "Open the demo"}
+              {loginBusy ? "Connecting…" : "Open My documents"}
               <ArrowRightIcon size={17} />
             </button>
           </form>

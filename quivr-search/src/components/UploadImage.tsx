@@ -329,7 +329,7 @@ export function UploadImage({
                   disabled={sending || !file}
                 >
                   <UploadSimple size={17} aria-hidden="true" />
-                  {sending ? "Sending…" : "Import into the demo"}
+                  {sending ? "Sending…" : "Import into My documents"}
                 </button>
               </div>
             </form>

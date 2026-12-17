@@ -168,16 +168,16 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       const url = new URL(req.url || "/", "http://127.0.0.1");
       if (req.method === "POST" && url.pathname === "/v0/corpora") {
         res.writeHead(201, { "Content-Type": "application/json" });
-        return res.end(JSON.stringify({ corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } }));
+        return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }));
       }
       if (req.method === "GET" && url.pathname === "/v0/corpora/demo") {
         res.writeHead(200, { "Content-Type": "application/json" });
-        return res.end(JSON.stringify({ corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } }));
+        return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }));
       }
       if (req.method === "GET" && url.pathname === "/v0/corpora") {
         res.writeHead(200, { "Content-Type": "application/json" });
         return res.end(
-          JSON.stringify({ items: [{ corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } }] }),
+          JSON.stringify({ items: [{ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }] }),
         );
       }
       if (req.method === "GET" && url.pathname === "/v0/search/profiles") {
@@ -409,7 +409,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
 
       // Sign in through the real login form.
       await page.getByLabel("Password").fill(password);
-      await page.getByRole("button", { name: "Open the demo" }).click();
+      await page.getByRole("button", { name: "Open My documents" }).click();
 
       const gallery = page.getByRole("region", { name: "Images found" });
       const seedCard = gallery.locator(".photo-card").filter({ hasText: "Seed harbor photo" });
@@ -530,16 +530,16 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       const url = new URL(req.url || "/", "http://127.0.0.1");
       if (req.method === "POST" && url.pathname === "/v0/corpora") {
         res.writeHead(201, { "Content-Type": "application/json" });
-        return res.end(JSON.stringify({ corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } }));
+        return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }));
       }
       if (req.method === "GET" && url.pathname === "/v0/corpora/demo") {
         res.writeHead(200, { "Content-Type": "application/json" });
-        return res.end(JSON.stringify({ corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } }));
+        return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }));
       }
       if (req.method === "GET" && url.pathname === "/v0/corpora") {
         res.writeHead(200, { "Content-Type": "application/json" });
         return res.end(
-          JSON.stringify({ items: [{ corpus_id: "demo", name: "Espace démo", effective_retrieval: { fields: [] } }] }),
+          JSON.stringify({ items: [{ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }] }),
         );
       }
       if (req.method === "GET" && url.pathname === "/v0/search/profiles") {
@@ -619,7 +619,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       );
 
       await page.getByLabel("Password").fill(password);
-      await page.getByRole("button", { name: "Open the demo" }).click();
+      await page.getByRole("button", { name: "Open My documents" }).click();
 
       const gallery = page.getByRole("region", { name: "Images found" });
       const card = gallery.locator(".photo-card").filter({ hasText: "Default CSP photo" });

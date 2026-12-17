@@ -1,9 +1,9 @@
-// The corpora the demo reads (THE-1335): the demo corpus, created by the
-// demo itself, and the corpora QUIVR_DEMO_CORPORA names, found through the
+// The corpora the demo reads (THE-1335): the home corpus, created by the
+// app itself for what is added through it, and the corpora QUIVR_DEMO_CORPORA names, found through the
 // engine by name or id. Nothing here outlives a reset of the engine's
 // databases: a demo corpus that is gone is forgotten and created again, and
 // the names are revalidated on explicit refresh or when the cache expires.
-const NAME = "Espace démo";
+export const HOME_NAME = "My documents";
 const MAX_PAGES = 50;
 const CONFIGURED_TTL_MS = 60_000;
 const CHECK_MS = 30_000;
@@ -82,10 +82,10 @@ export function demoCorpora({ upstream, configured = "", onDropped = () => {} })
     async ready() {
       if (demo) return demo;
       const response = await upstream("/v0/corpora", "POST", {
-        name: NAME,
-        idempotency_key: "quivr-web-demo.v1",
+        name: HOME_NAME,
+        idempotency_key: "quivr-web-home.v1",
       });
-      if (response.status !== 201) throw failure(503, "The demo is getting ready. Try again in a moment.");
+      if (response.status !== 201) throw failure(503, "My documents is getting ready. Try again in a moment.");
       demo = response.data.corpus_id;
       checked = { at: Date.now() };
       return demo;
@@ -128,7 +128,7 @@ export function demoCorpora({ upstream, configured = "", onDropped = () => {} })
       const now = Date.now();
       const check = checked ?? (checked = { at: now - REFRESH_MS });
       const age = now - check.at;
-      const unavailable = () => failure(503, "The demo is getting ready. Try again in a moment.");
+      const unavailable = () => failure(503, "My documents is getting ready. Try again in a moment.");
       if (!fresh && age < REFRESH_MS) return Promise.resolve(true);
       if (!fresh && !check.promise && check.retryAt !== undefined && now < check.retryAt)
         return Promise.resolve(true);
@@ -167,7 +167,7 @@ export function demoCorpora({ upstream, configured = "", onDropped = () => {} })
         const { missing } = await refresh();
         if (!missing.length) return "";
         const named = missing.map((entry) => JSON.stringify(entry)).join(", ");
-        return `QUIVR_DEMO_CORPORA: no corpus readable with QUIVR_API_KEY is named or identified ${named}; the demo leaves them out.`;
+        return `QUIVR_DEMO_CORPORA: no corpus readable with QUIVR_API_KEY is named or identified ${named}; the app leaves them out.`;
       } catch (error) {
         return `QUIVR_DEMO_CORPORA could not be checked: the engine did not list its corpora (${error.message}).`;
       }

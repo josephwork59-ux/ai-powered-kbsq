@@ -96,7 +96,7 @@ test("the demo reports the agent in its session and keeps the stream behind its 
   const session = await (await fetch(`${base}/demo/session`, { headers: { cookie } })).json();
   assert.deepEqual(session, {
     corpus_id: "crp_a",
-    name: "Demo space",
+    name: "My documents",
     agent_enabled: true,
     agent_models: ["model-a", "model-b"],
     agent_default_model: "model-a",

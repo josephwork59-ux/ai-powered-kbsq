@@ -70,7 +70,7 @@ function KindPicker({
       </div>
       <h2>Which source do you want to follow?</h2>
       <p className="muted">
-        The connector collects the source at regular intervals into the demo space.
+        The connector collects the source at regular intervals into My documents.
       </p>
       <ul className="kind-list">
         {catalog.items.map((k) => {

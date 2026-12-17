@@ -374,7 +374,7 @@ test("streamExplore parses chunked SSE stages, falls back to fetchExplore when u
   const authUrls = [];
   t.mock.method(globalThis, "fetch", async (url) => {
     authUrls.push(new URL(String(url), "http://local").pathname);
-    return new Response(JSON.stringify({ message: "Open the demo to continue." }), {
+    return new Response(JSON.stringify({ message: "Open My documents to continue." }), {
       status: 401,
       headers: { "Content-Type": "application/json" },
     });

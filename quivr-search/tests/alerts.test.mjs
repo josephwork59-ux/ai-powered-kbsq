@@ -120,7 +120,7 @@ function fakeCore() {
     };
     // The demo creating and checking its corpus is not one of the calls these tests read.
     if (req.method === "POST" && req.url === "/v0/corpora") return send(201, { corpus_id: "demo", name: body.name });
-    if (req.method === "GET" && req.url === "/v0/corpora/demo") return send(200, { corpus_id: "demo", name: "Espace démo" });
+    if (req.method === "GET" && req.url === "/v0/corpora/demo") return send(200, { corpus_id: "demo", name: "My documents" });
     seen.push({
       method: req.method,
       url: req.url,

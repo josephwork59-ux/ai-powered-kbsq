@@ -259,7 +259,7 @@ export function UploadAudio({
                 </button>
                 <button className="button primary" type="submit" disabled={sending || !file}>
                   <UploadSimple size={17} aria-hidden="true" />
-                  {sending ? "Sending…" : "Import into the demo"}
+                  {sending ? "Sending…" : "Import into My documents"}
                 </button>
               </div>
             </form>

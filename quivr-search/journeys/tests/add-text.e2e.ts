@@ -12,7 +12,7 @@ test('a pasted note is found by search', { session: 'demo', tags: ['local'] }, a
   await screen.getByRole('button', 'Add text').first().tap();
   const dialog = screen.getByRole('dialog', 'Add text');
   await dialog.getByLabel('Your text').fill(`Note ${word}\nUne note collée par un parcours de test.`);
-  await dialog.getByRole('button', 'Add to the demo').tap();
+  await dialog.getByRole('button', 'Add to My documents').tap();
   await expect(dialog.getByText('Available for search')).toBeVisible({ timeout: 30_000 });
   await dialog.getByRole('button', 'Fermer l’ajout de texte').tap();
 

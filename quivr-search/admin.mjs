@@ -459,7 +459,7 @@ const unavailable = (status) =>
   status === 403
     ? failure(
         403,
-        "The demo’s engine key does not have the observability:read permission. On Railway, set QUIVR_DEMO_ADMIN=1 on the api service.",
+        "This app’s engine key does not have the observability:read permission. On Railway, set QUIVR_DEMO_ADMIN=1 on the api service.",
       )
     : failure(503, "Monitoring is temporarily unavailable. Try again.");
 
@@ -580,7 +580,7 @@ export function createAdmin({
         const response = await upstream(path);
         if (response.status === 200) return response.data.count;
         throw response.status === 403
-          ? failure(403, "The demo’s engine key cannot read documents.")
+          ? failure(403, "This app’s engine key cannot read documents.")
           : failure(503, "The document count is temporarily unavailable. Try again.");
       } finally {
         // The slot passes to the longest-waiting count, if any, through an

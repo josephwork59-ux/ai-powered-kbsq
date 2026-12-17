@@ -446,7 +446,7 @@ function RecordDocument({
               ))}
             </ol>
             <p className="facets-note">
-              The versions of this document that the demo has read, newest first.
+              The versions of this document that Quivr has read, newest first.
             </p>
           </section>
         </div>

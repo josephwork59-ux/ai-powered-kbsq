@@ -149,13 +149,13 @@ test("l’Explorer a son onglet après le Fil, s’ouvre sur Tous, passe d’un 
   expect(new URL(page.url()).search).toBe("?view=explorer");
   await expect(headlines(page).first()).toHaveText("Orages : la grêle frappe les vergers de la vallée");
   await expect(corpus(page, "All")).toHaveAttribute("aria-pressed", "true");
-  await expect(corpus(page, "Espace démo")).toHaveAttribute("aria-pressed", "false");
+  await expect(corpus(page, "My documents")).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("searchbox", { name: "Search the documents" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Timeline" })).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByRole("region", { name: "Timeline" })).toHaveCount(0);
   // Each corpus says how many documents it holds.
   await expect(corpus(page, "Dépêches d’agence")).toHaveText("Dépêches d’agence4");
-  await expect(page.getByRole("heading", { name: "Champs de Espace démo" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Champs de My documents" })).toHaveCount(0);
   await expect.poll(() => asked).toContain("metadata.language:fast");
   expect(asked.filter((a) => a.startsWith("metadata.published_at"))).toEqual([]);
 
@@ -212,7 +212,7 @@ test("l’Explorer a son onglet après le Fil, s’ouvre sur Tous, passe d’un 
   expect((await next).get("corpora")).toBe("*");
   await expect(page).not.toHaveURL(/corpora=/);
   await expect(page).toHaveURL(/view=explorer/);
-  await expect(page.getByRole("note")).toHaveText("Le corpus « Espace démo » est exclu : il n’a pas le champ « Desk ».");
+  await expect(page.getByRole("note")).toHaveText("Le corpus « My documents » est exclu : il n’a pas le champ « Desk ».");
   // A corpus's own field is offered only while it is picked alone.
   await expect(facets(page, "Desk")).toHaveCount(0);
   await expect(headlines(page)).toHaveText(["Cup final moved to Sunday"]);

@@ -86,13 +86,13 @@ test("text categories survive tab switches and clear after corpus removal or sig
 
     signedOut = true;
     await column.getByText("Other fields", { exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Your demo space." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your documents." })).toBeVisible();
     const beforeLogin = requests.length;
 
     signedOut = false;
     signedBackIn = true;
     await page.getByLabel("Password").fill("fixture-password");
-    await page.getByRole("button", { name: "Open the demo" }).click();
+    await page.getByRole("button", { name: "Open My documents" }).click();
     await expect(values.filter({ hasText: /^revue$/ })).toHaveCount(3);
     expect(requests.slice(beforeLogin)).toEqual([{
       corpora: "*", modality: null, accuracy: "fast", fields: ["metadata.language", "metadata.subjects", "metadata.country"],

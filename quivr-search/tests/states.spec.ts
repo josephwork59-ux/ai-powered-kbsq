@@ -92,9 +92,9 @@ test("un envoi dont la réponse est perdue se rejoue sans nouvel ajout", async (
       await route.abort();
     } else await route.continue();
   });
-  await page.getByRole("button", { name: "Add to the demo" }).click();
+  await page.getByRole("button", { name: "Add to My documents" }).click();
   await expect(page.getByRole("alert")).toBeVisible();
-  await page.getByRole("button", { name: "Add to the demo" }).click();
+  await page.getByRole("button", { name: "Add to My documents" }).click();
   await expect(page.getByText("Text saved")).toBeVisible();
   expect(ids).toHaveLength(2);
   expect(ids[0]).toBe(ids[1]);
@@ -115,7 +115,7 @@ test("le stockage de brouillon indisponible ne bloque pas un ajout", async ({
     .getByLabel("Your text")
     .fill("Un navigateur sans stockage local peut ajouter ce texte.");
   await expect(page.getByRole("status").filter({ hasText: "ne conserve pas ce brouillon" })).toBeVisible();
-  await page.getByRole("button", { name: "Add to the demo" }).click();
+  await page.getByRole("button", { name: "Add to My documents" }).click();
   await expect(page.getByText("Text saved")).toBeVisible();
 });
 
@@ -144,7 +144,7 @@ test("un enrichissement bloqué conserve la recherche lexicale sans annoncer une
   await page
     .getByLabel("Your text")
     .fill("Texte dont la recherche par sens est bloquée.");
-  await page.getByRole("button", { name: "Add to the demo" }).click();
+  await page.getByRole("button", { name: "Add to My documents" }).click();
   await expect(
     page.getByText("Available for search", { exact: true }),
   ).toBeVisible();

@@ -98,7 +98,7 @@ test("sur Tous, la galerie dit sans alerte quels corpus n’ont pas d’images",
   await page.goto("/?view=explorer&modality=image");
   expect((await next).get("corpora")).toBe("*");
   await expect(cards(page)).toHaveCount(3);
-  await expect(page.getByRole("note")).toHaveText("Sans image ici : « Espace démo ».");
+  await expect(page.getByRole("note")).toHaveText("Sans image ici : « My documents ».");
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.locator(".notice")).toHaveCount(0);
 
@@ -108,19 +108,19 @@ test("sur Tous, la galerie dit sans alerte quels corpus n’ont pas d’images",
   await harbor.hover();
   await harbor.getByRole("button", { name: "Trouver des images similaires à Harbor at dawn" }).click();
   await expect(visualPill(page)).toContainText("Images similaires à Harbor at dawn");
-  await expect(page.getByRole("note")).toHaveText("Sans image ici : « Espace démo ».");
+  await expect(page.getByRole("note")).toHaveText("Sans image ici : « My documents ».");
   await expect(page.getByRole("alert")).toHaveCount(0);
 
   // Operational exclusions (filter_too_broad, unavailable) keep their explicit reason instead of "Sans image ici".
   engine.explorer.excluded = [{ corpus_id: "demo", fields: [], reason: "filter_too_broad" }];
   await page.getByRole("button", { name: "Clear the image search" }).click();
   await expect(page.getByRole("note")).toHaveText(
-    "Le corpus « Espace démo » est exclu : ce filtre y couvre trop de documents, précisez-le.",
+    "Le corpus « My documents » est exclu : ce filtre y couvre trop de documents, précisez-le.",
   );
   engine.explorer.excluded = [{ corpus_id: "demo", fields: [], reason: "unavailable" }];
   await page.goto("/?view=explorer&modality=image");
   await expect(page.getByRole("note")).toHaveText(
-    "Le corpus « Espace démo » est exclu : il ne répond pas pour l’instant.",
+    "Le corpus « My documents » est exclu : il ne répond pas pour l’instant.",
   );
   expect(await csp(page)).toEqual([]);
 });
@@ -550,7 +550,7 @@ test("la visionneuse affiche titre, légende complète et métadonnées quivr.me
           availability: { state: "retrieval_ready", is_current: true, searchable: true },
         },
         versions: [{ version_id: "ver_wire_photo", accepted_at: "2026-11-01T12:00:00Z" }],
-        corpus: { corpus_id: "demo", name: "Espace démo", demo: true, common: [], own: [] },
+        corpus: { corpus_id: "demo", name: "My documents", demo: true, common: [], own: [] },
         blobs: [],
       },
     }),
