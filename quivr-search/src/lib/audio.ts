@@ -162,7 +162,7 @@ export function speakerLabel(speaker: string): string {
   return rememberLabel(speakerLabels, key, id ? `Speaker ${Number(id[1]) + 1}` : key);
 }
 
-/** "2 intervenants", for a recording's card. */
+/** "2 speakers", for a recording's card. */
 export const speakerCountLabel = (count: number) => `${count} speaker${count === 1 ? "" : "s"}`;
 
 /** How many colours the speaker pills cycle through; a ninth speaker reuses the first, with its own label. */

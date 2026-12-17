@@ -282,10 +282,10 @@ Only core.retrieve remains pinned for retrieval. No migration or projection rebu
 ## Connectors in the web app (optional)
 
 The web app has a **Sources** view (THE-679, THE-732). By default the demo key cannot use
-it, so the view shows "Les connecteurs ne sont pas activés sur ce déploiement". To
+it, so the view shows "Connectors are not enabled on this deployment". To
 enable it, set `QUIVR_DEMO_CONNECTORS=1` on api and worker, then redeploy them. The
 demo key then also gets `connectors:read` and `connectors:write`; it always has
-`changes:read`, which the live health and the **Veille** feed use. Without `QUIVR_CREDENTIAL_KEY` only credential-free kinds, such as
+`changes:read`, which the live health and the **Feed** use. Without `QUIVR_CREDENTIAL_KEY` only credential-free kinds, such as
 public RSS, can be created, and the view says so. Unset the variable and redeploy to
 turn it off again. Instances created meanwhile keep polling; pause or remove them
 first from the view if they should stop.
@@ -303,7 +303,7 @@ deliveries; without the variable, X lists only poll.
 
 ## Keyword alerts and PDF text (optional)
 
-The core image bakes in [`alerts`](../../plugins/alerts/README.md), which the **Alertes** tab needs, and [`pdf-text`](../../plugins/pdf-text/README.md).
+The core image bakes in [`alerts`](../../plugins/alerts/README.md), which the **Alerts** tab needs, and [`pdf-text`](../../plugins/pdf-text/README.md).
 Set `QUIVR_DEMO_PLUGINS=1` on api and worker, then redeploy them. `core-entrypoint.py`:
 
 - pins pdf-text on `127.0.0.1:9900` (`application/pdf`) and alerts on `127.0.0.1:9910`; worker runs both, api also runs alerts for previews. A sidecar exit stops its container for Railway to restart;
