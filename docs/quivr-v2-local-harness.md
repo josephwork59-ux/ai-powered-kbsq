@@ -47,7 +47,8 @@ process checks ask `ps` instead of reading `/proc`. The pinned TEI image is
 published for amd64 only, and the engine checks its `/info` version and sha, so
 Docker Desktop runs that same image under x86_64 emulation. Docker Desktop does
 not route container IPs to the host, so `deploy/compose/compose.macos.yaml` also
-publishes TEI on a loopback port.
+publishes TEI on a loopback port. The harness adds that file on macOS and
+whenever `docker info` reports Docker Desktop, including on Linux and WSL.
 
 `QUIVR_PROJECT=<name>` selects another project for `down`, `reset` and `migrate`,
 for example a verification run kept with `QUIVR_KEEP_ON_FAILURE=1`.

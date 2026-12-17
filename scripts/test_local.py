@@ -73,6 +73,30 @@ class Isolation(unittest.TestCase):
                 for variable, value in expected.items():
                     self.assertEqual(pathlib.Path(bindings[variable + '_FILE']).read_text(), value, variable)
 
+    def test_embedder_address_is_reachable_from_the_host_on_each_docker_engine(self):
+        # Docker Desktop, on Linux and WSL too, does not route container IPs to the host.
+        for engine, address, published in (('Docker Desktop', 'http://127.0.0.1:43001', True),
+                                           ('Ubuntu 24.04.3 LTS', 'http://172.20.0.2:80', False)):
+            commands = []
+
+            def run(command, **_kwargs):
+                commands.append(command)
+                output = '127.0.0.1:43001'
+                if command[:2] == ['docker', 'info']:
+                    output = engine
+                elif command[:2] == ['docker', 'inspect']:
+                    output = '172.20.0.2'
+                return subprocess.CompletedProcess(command, 0, output + '\n', '')
+
+            with self.subTest(engine=engine), mock.patch.object(local, 'MACOS', False), \
+                    mock.patch.object(local, 'run', side_effect=run):
+                stack = local.Stack(self.names[published])
+                local.connector_plugin.select_first_party(stack, [])
+                stack.config()
+                self.assertEqual(json.loads((stack.directory / 'config.json').read_text())['tei_url'], address)
+                stack.compose('up', '-d')
+                self.assertEqual(any(part.endswith('compose.macos.yaml') for part in commands[-1]), published)
+
     def test_keyless_environment_discards_credentials_before_files_exist(self):
         stack = local.Stack(self.names[0])
         for name in ('keyless.json', 'keyless-worker.json'):

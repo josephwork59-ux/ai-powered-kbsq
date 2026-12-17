@@ -22,7 +22,7 @@ import core_ingest_plugin
 import queue_workers
 import ingestion_plugin
 import retrieval_plugin
-import argparse, base64, json, math, os, pathlib, re, secrets, signal, subprocess, sys, threading, time, urllib.request, uuid
+import argparse, base64, functools, json, math, os, pathlib, re, secrets, signal, subprocess, sys, threading, time, urllib.request, uuid
 from concurrent.futures import ThreadPoolExecutor
 from deploy import infrastructure as infrastructure_settings
 GO=os.environ.get('GO','go')
@@ -30,7 +30,7 @@ GO=os.environ.get('GO','go')
 def run(args, **kwargs):
     return subprocess.run(args, **{'check':True,'cwd':ROOT,**kwargs})
 
-# macOS has no /proc: process checks ask ps, and TEI is reached on a published loopback port (THE-808).
+# macOS has no /proc: process checks ask ps (THE-808).
 MACOS=sys.platform=='darwin'
 
 def ps(pid,field):
@@ -201,6 +201,12 @@ class Stack:
         return 'full' if self.verifying else self.state.get('dev_profile','full')
     def uses_tei(self):
         return self.dev_profile!='fast'
+    @functools.cached_property
+    def publishes_tei(self):
+        """Whether TEI needs a published loopback port: Docker Desktop, on any host, does not route container IPs."""
+        if MACOS:return True
+        engine=run(['docker','info','--format','{{.OperatingSystem}}'],check=False,capture_output=True,text=True).stdout
+        return engine.strip()=='Docker Desktop'
     def uses_fast_ingestion(self):
         return self.dev_profile=='fast'
     def use_push_plugin(self):
@@ -213,7 +219,7 @@ class Stack:
         cached=go_bin_cache.ensure('quivr',self.source,'./cmd/quivr',go=GO)
         return go_bin_cache.materialize(cached,self.directory/'quivr')
     def compose(self,*args,**kwargs):
-        files=['-f',str(self.source/'deploy/compose/compose.yaml')]+(['-f',str(self.source/'deploy/compose/compose.macos.yaml')] if MACOS else [])
+        files=['-f',str(self.source/'deploy/compose/compose.yaml')]+(['-f',str(self.source/'deploy/compose/compose.macos.yaml')] if self.publishes_tei else [])
         declaration=self.source/'deploy/infrastructure.json'
         if declaration.exists():
             overlay=infrastructure_settings.write_overlay(self.directory/'infrastructure.json',
@@ -230,7 +236,7 @@ class Stack:
         seaweed=self.compose('port','seaweed','8333',capture_output=True,text=True).stdout.strip()
         scope=lambda org,actions,corpora:dict(organization=org,actions=actions,corpora=corpora)
         if self.uses_tei():
-            if MACOS:tei=self.compose('port','tei','80',capture_output=True,text=True).stdout.strip()
+            if self.publishes_tei:tei=self.compose('port','tei','80',capture_output=True,text=True).stdout.strip()
             else:
                 tei_container=self.compose('ps','-q','tei',capture_output=True,text=True).stdout.strip()
                 tei=run(['docker','inspect',tei_container,'--format','{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'],capture_output=True,text=True).stdout.strip()+':80'
