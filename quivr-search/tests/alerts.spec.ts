@@ -1,17 +1,17 @@
 import { test, expect, type Page } from "@playwright/test";
 
 // Alerts on the real local stack: the alerts plugin decides every new article
-// of the demo corpus. Each run writes its own id into its query and its
+// of the home corpus. Each run writes its own id into its query and its
 // articles, so other tests' texts never match. Described alerts are judged by
 // the fake System One server (alerts.fake_system_one), never by TypeSafe.
-const FEEDS = process.env.QUIVR_DEMO_FEEDS_URL || "";
+const FEEDS = process.env.QUIVR_APP_FEEDS_URL || "";
 const run = `r${Date.now().toString(36)}`;
 
 test.skip(!FEEDS, "needs the local test feeds (make verify-demo)");
 
 test.beforeEach(async ({ page }) => {
-  await page.request.post("/demo/login", {
-    data: { password: process.env.QUIVR_DEMO_PASSWORD || "local-browser-demo" },
+  await page.request.post("/app/login", {
+    data: { password: process.env.QUIVR_APP_PASSWORD || "local-browser-app" },
   });
 });
 
@@ -20,14 +20,14 @@ const sameOrigin = (page: Page) => ({ Origin: new URL(page.url()).origin });
 
 /** Adds a text through the facade, as the "Ajouter du texte" dialog does, and waits until it is searchable. */
 async function addText(page: Page, text: string, enriched = false) {
-  const { corpus_id } = await (await page.request.get("/demo/session")).json();
+  const { corpus_id } = await (await page.request.get("/app/session")).json();
   const key = `alert-${run}-${Math.random().toString(36).slice(2)}`;
   const receipt = await (
     await page.request.post("/v0/records", {
       headers: sameOrigin(page),
       data: {
         idempotency_key: key,
-        source: { corpus_id, namespace: "web-demo", record_key: key },
+        source: { corpus_id, namespace: "web-app", record_key: key },
         content: { kind: "text", text },
       },
     })
@@ -108,7 +108,7 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
     page,
     `Orage de grêle sur le port ${run} : les quais restent fermés jusqu’à demain.`,
   );
-  const { corpus_id } = await (await page.request.get("/demo/session")).json();
+  const { corpus_id } = await (await page.request.get("/app/session")).json();
   const source = await page.request.post("/v0/connectors", {
     headers: sameOrigin(page),
     data: {
@@ -314,8 +314,8 @@ test("une alerte décrite en langage courant trouve un article formulé autremen
 test("sans classifieur, la page ne propose que les mots-clés et dit pourquoi", async ({
   page,
 }) => {
-  // The deployment's answer as a facade without DEMO_DESCRIBED_ALERTS gives it.
-  await page.route("**/demo/alerts", async (route) => {
+  // The deployment's answer as a facade without APP_DESCRIBED_ALERTS gives it.
+  await page.route("**/app/alerts", async (route) => {
     const response = await route.fetch();
     await route.fulfill({
       response,

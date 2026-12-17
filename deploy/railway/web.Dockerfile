@@ -28,6 +28,6 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/dist-server ./dist-server
 # Every server module: server.mjs imports its siblings (feeds, feed, alerts, ...).
 COPY quivr-search/*.mjs ./
-ENV HOST=0.0.0.0 PORT=3000 DEMO_SECURE_COOKIE=true
+ENV HOST=0.0.0.0 PORT=3000 APP_SECURE_COOKIE=true
 USER node
 CMD ["node", "server.mjs"]

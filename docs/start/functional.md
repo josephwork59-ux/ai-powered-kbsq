@@ -19,8 +19,8 @@ What Quivr does, how to run it, and how to send it content to search and monitor
 - [Scale bulk workers on Railway](../../deploy/railway/autoscaler/README.md): scale Railway bulk workers from queue backlog
 - [Rebuild Corpora from text.embed to multimodal.embed](../../deploy/railway/hosted-embeddings.md): rebuild a Corpus into the multimodal embedding space
 - [docs-site/operate/install.mdx](../../docs-site/operate/install.mdx): run a complete CPU evaluation stack from one Compose release bundle
-- [Quivr Search demo (THE-663)](../../quivr-search/README.md): the demo web app: search, sources, live feed and the admin view
-- [Research agent](../../quivr-search/agent/README.md): configure and develop the demo's research agent: its stream, guarantees and local stubs
+- [Quivr Search app (THE-663)](../../quivr-search/README.md): the web app: search, sources, live feed and the admin view
+- [Research agent](../../quivr-search/agent/README.md): configure and develop the web app's research agent: its stream, guarantees and local stubs
 
 ## Reference
 

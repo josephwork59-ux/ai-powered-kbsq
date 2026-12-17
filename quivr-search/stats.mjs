@@ -1,4 +1,4 @@
-// The demo's numbers, counted over every indexed article of the corpus
+// The app's numbers, counted over every indexed article of the corpus
 // (catalog.mjs) rather than over the browser's latest ones. Pure functions:
 // the facade and the browser tests' fake engine count the same way.
 //

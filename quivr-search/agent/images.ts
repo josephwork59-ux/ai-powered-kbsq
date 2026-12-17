@@ -1,12 +1,12 @@
 // The photos shown beside an answer. The harness searches them itself, with the user's
-// question, over the turn's corpora and predicates, through the demo's own image search
+// question, over the turn's corpora and predicates, through the app's own image search
 // (the Explorer's server-side path and its access checks). Nothing of what it finds is
 // sent to the model or written into the answer: the browser alone sees it, as one
 // `data-images` part after the citations.
 import { MAX_TURN_IMAGES, type ImageData, type MetadataFilter } from "./contract.ts";
 import { asArray, asObject, asString, type Json } from "./util.ts";
 
-/** What the server's image search answers: `{ items, low_confidence? }` in the shape of `/demo/images/search`. */
+/** What the server's image search answers: `{ items, low_confidence? }` in the shape of `/app/images/search`. */
 export type ImageSearch = (
   request: { query: string; corpora: string[]; predicates: MetadataFilter[]; limit: number },
   signal: AbortSignal,

@@ -430,8 +430,8 @@
         "QUIVR_API_KEY": "${QUIVR_API_KEY:?}",
         "QUIVR_ADMIN_URL": "http://api:8082",
         "QUIVR_ADMIN_KEY": "${QUIVR_DEMO_ADMIN_KEY:?}",
-        "DEMO_PASSWORD": "${DEMO_PASSWORD:?}",
-        "DEMO_SECURE_COOKIE": "false",
+        "APP_PASSWORD": "${APP_PASSWORD:?}",
+        "APP_SECURE_COOKIE": "false",
         "HOST": "0.0.0.0",
         "PORT": "3000"
       },

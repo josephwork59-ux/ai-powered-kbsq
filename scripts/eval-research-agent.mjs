@@ -246,12 +246,12 @@ async function seed({ split, quivrUrl, token }) {
 }
 
 async function openSession({ agentUrl, model, password }) {
-  const response = await request(agentUrl, "/demo/login", { body: { password }, headers: { Origin: agentUrl } });
-  const cookie = response.headers.getSetCookie().find((value) => value.startsWith("quivr_demo="))?.split(";")[0];
+  const response = await request(agentUrl, "/app/login", { body: { password }, headers: { Origin: agentUrl } });
+  const cookie = response.headers.getSetCookie().find((value) => value.startsWith("quivr_app="))?.split(";")[0];
   await response.body?.cancel();
   requireValue(cookie, "Demo login did not issue a session cookie");
   const headers = { Cookie: cookie, Origin: agentUrl };
-  const session = await (await request(agentUrl, "/demo/session", { headers })).json();
+  const session = await (await request(agentUrl, "/app/session", { headers })).json();
   requireValue(session.agent_enabled === true, "Research agent is disabled in the demo session");
   const selected = model ?? session.agent_default_model;
   requireValue(validString(selected) && Array.isArray(session.agent_models) && session.agent_models.includes(selected),
@@ -660,7 +660,7 @@ for demo setup, the optional rubric judge and report labels.`);
     case_count: scenarios.length, passed_cases: 0, cases: [], layer2: { status: "disabled" },
   };
   try {
-    const session = await openSession({ agentUrl, model: values.model, password: process.env.DEMO_PASSWORD });
+    const session = await openSession({ agentUrl, model: values.model, password: process.env.APP_PASSWORD });
     requireValue(/^[\w./:-]{1,128}$/.test(session.model), "Session returned an invalid model label");
     report.model = session.model;
     const { corpora, catalog } = await seed({ split, quivrUrl, token });
@@ -672,7 +672,7 @@ for demo setup, the optional rubric judge and report labels.`);
         const id = `eval-${scenario.id}-${index + 1}`;
         messages.push({ id, role: "user", parts: [{ type: "text", text: turn.question }] });
         try {
-          const response = await request(agentUrl, "/demo/agent/stream", {
+          const response = await request(agentUrl, "/app/agent/stream", {
             headers: session.headers, timeout: 180000,
             body: { id: `eval-${scenario.id}`, messages, trigger: "submit-message", messageId: id,
               model: session.model, mode, corpora: [...corpora.values()], predicates: predicates(turn) },

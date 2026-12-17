@@ -25,14 +25,14 @@ def main():
             headers={'Content-Type': 'application/json'})
         with client.open(request, timeout=30) as response:
             return json.load(response)
-    call('/demo/login', {'password': os.environ['QUIVR_DEMO_PASSWORD']})
+    call('/app/login', {'password': os.environ['QUIVR_APP_PASSWORD']})
     assert any(c.secure and c.has_nonstandard_attr('HttpOnly') for c in jar), 'Expected Secure HttpOnly session'
-    corpus = call('/demo/session')['corpus_id']
+    corpus = call('/app/session')['corpus_id']
     if args.phase == 'before':
         identity = uuid.uuid4().hex
         text = f'La bibliothèque de Quivr conserve les notes de voyage.\n\nÉtoile 🌟 : départ pour Marseille, puis la Corse. Repère {identity}.'
         receipt = call('/v0/records', {'idempotency_key': identity,
-            'source': {'corpus_id': corpus, 'namespace': 'web-demo', 'record_key': identity},
+            'source': {'corpus_id': corpus, 'namespace': 'web-app', 'record_key': identity},
             'content': {'kind': 'text', 'text': text}})
         deadline = time.monotonic() + 120
         while not (receipt.get('availability', {}).get('searchable') and receipt['processing']['state'] == 'idle'):

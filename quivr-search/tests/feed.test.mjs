@@ -7,7 +7,7 @@ test("a cold feed page batches versions and uses single reads on an older engine
     after: "2026-01-01T00:00:00Z", before: "2026-01-02T00:00:00Z",
   });
   const listed = ["two", "one"].map((id) => ({
-    record_id: id, current_version_id: `v-${id}`, source: { corpus_id: "demo", namespace: "archive" },
+    record_id: id, current_version_id: `v-${id}`, source: { corpus_id: "home", namespace: "archive" },
   }));
   const version = (id) => ({
     version_id: `v-${id}`, accepted_at: "2026-01-01T12:00:00Z",
@@ -16,7 +16,7 @@ test("a cold feed page batches versions and uses single reads on an older engine
   for (const lookup of ["supported", "unsupported", "version-miss"]) {
     const calls = [];
     const feed = createFeed({
-      corpus: "demo",
+      corpus: "home",
       upstream: async (path, method = "GET", body) => {
         calls.push(path.split("?")[0]);
         if (path.startsWith("/v0/records?")) return { status: 200, data: { items: listed } };
@@ -52,7 +52,7 @@ test("a cold feed page batches versions and uses single reads on an older engine
   }
 });
 
-// /demo/feed/days: counts a minute old answer at once and are counted again
+// /app/feed/days: counts a minute old answer at once and are counted again
 // behind, once; much older ones, or a corpus left, wait for a recount.
 test("day counts are served stale while one recount runs, and dropped when the corpus is left", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-03-10T12:00:00Z") });
@@ -60,7 +60,7 @@ test("day counts are served stale while one recount runs, and dropped when the c
   let hold = null;
   const asked = [];
   const feed = createFeed({
-    corpus: "demo",
+    corpus: "home",
     upstream: async (path) => {
       assert.match(path, /^\/v0\/records\/count\?/);
       asked.push(path);
@@ -118,10 +118,10 @@ test("a full feed drops its oldest item for a live arrival", async (t) => {
   const at = "2026-01-01T12:00:00Z";
   const id = (n) => `r${String(n).padStart(4, "0")}`;
   const listed = Array.from({ length: 1000 }, (_, n) => ({
-    record_id: id(n), current_version_id: `v-${id(n)}`, withdrawn: false, source: { corpus_id: "demo", namespace: "archive" },
+    record_id: id(n), current_version_id: `v-${id(n)}`, withdrawn: false, source: { corpus_id: "home", namespace: "archive" },
   }));
   const record = (rid) => listed.find((r) => r.record_id === rid) ||
-    { record_id: rid, current_version_id: `v-${rid}`, withdrawn: false, source: { corpus_id: "demo", namespace: "archive" } };
+    { record_id: rid, current_version_id: `v-${rid}`, withdrawn: false, source: { corpus_id: "home", namespace: "archive" } };
   const encoder = new TextEncoder();
   // The live arrivals: a tie that sorts after every item, then one that sorts before most.
   const arrivals = ["r9999", "r0000a"];
@@ -139,7 +139,7 @@ test("a full feed drops its oldest item for a live arrival", async (t) => {
   const feed = createFeed({
     core: "http://core",
     key: "key",
-    corpus: "demo",
+    corpus: "home",
     upstream: async (path) => {
       const url = new URL(path, "http://core");
       if (url.pathname === "/v0/changes") return { status: 200, data: { next_cursor: "c0" } };
@@ -176,9 +176,9 @@ test("a full feed drops its oldest item for a live arrival", async (t) => {
 test("snapshot caches sorted items, isolates caller mutations, and invalidates on insert, update, removal, and eviction", async (t) => {
   const encoder = new TextEncoder();
   const records = new Map([
-    ["r2", { record_id: "r2", current_version_id: "v-r2-1", withdrawn: false, source: { corpus_id: "demo", namespace: "src" } }],
-    ["r1", { record_id: "r1", current_version_id: "v-r1-1", withdrawn: false, source: { corpus_id: "demo", namespace: "src" } }],
-    ["r3", { record_id: "r3", current_version_id: "v-r3-1", withdrawn: false, source: { corpus_id: "demo", namespace: "src" } }],
+    ["r2", { record_id: "r2", current_version_id: "v-r2-1", withdrawn: false, source: { corpus_id: "home", namespace: "src" } }],
+    ["r1", { record_id: "r1", current_version_id: "v-r1-1", withdrawn: false, source: { corpus_id: "home", namespace: "src" } }],
+    ["r3", { record_id: "r3", current_version_id: "v-r3-1", withdrawn: false, source: { corpus_id: "home", namespace: "src" } }],
   ]);
   const versions = new Map([
     ["v-r1-1", { version_id: "v-r1-1", accepted_at: "2026-02-01T10:00:00.000Z", manifest: { parts: [{ role: "title", content: { kind: "text", text: "One" } }] } }],
@@ -195,7 +195,7 @@ test("snapshot caches sorted items, isolates caller mutations, and invalidates o
   const feed = createFeed({
     core: "http://core",
     key: "key",
-    corpus: "demo",
+    corpus: "home",
     upstream: async (path) => {
       const url = new URL(path, "http://core");
       if (url.pathname === "/v0/changes") return { status: 200, data: { next_cursor: "c0" } };
@@ -246,7 +246,7 @@ test("snapshot caches sorted items, isolates caller mutations, and invalidates o
   };
 
   // Insert invalidates cached snapshot.
-  records.set("r4", { record_id: "r4", current_version_id: "v-r4-1", withdrawn: false, source: { corpus_id: "demo", namespace: "src" } });
+  records.set("r4", { record_id: "r4", current_version_id: "v-r4-1", withdrawn: false, source: { corpus_id: "home", namespace: "src" } });
   versions.set("v-r4-1", { version_id: "v-r4-1", accepted_at: "2026-02-01T13:00:00.000Z", manifest: { parts: [{ role: "title", content: { kind: "text", text: "Four" } }] } });
   const inserted = waitFor("item", "r4");
   pushChange("c1", "r4", "2026-02-01T13:00:00.000Z");
@@ -254,7 +254,7 @@ test("snapshot caches sorted items, isolates caller mutations, and invalidates o
   assert.deepEqual((await feed.snapshot()).items.map((item) => item.record_id), ["r4", "r3", "r2", "r1"]);
 
   // Update/correction invalidates cached snapshot.
-  records.set("r1", { record_id: "r1", current_version_id: "v-r1-2", withdrawn: false, source: { corpus_id: "demo", namespace: "src" } });
+  records.set("r1", { record_id: "r1", current_version_id: "v-r1-2", withdrawn: false, source: { corpus_id: "home", namespace: "src" } });
   versions.set("v-r1-2", { version_id: "v-r1-2", accepted_at: "2026-02-01T14:00:00.000Z", manifest: { parts: [{ role: "title", content: { kind: "text", text: "One corrected" } }] } });
   const updated = waitFor("item", "r1");
   pushChange("c2", "r1", "2026-02-01T14:00:00.000Z");
@@ -278,7 +278,7 @@ test("warm snapshot cache invalidates when a full feed evicts its oldest item", 
   const at = "2026-01-01T12:00:00.000Z";
   const id = (n) => `r${String(n).padStart(4, "0")}`;
   const listed = Array.from({ length: 1000 }, (_, n) => ({
-    record_id: id(n), current_version_id: `v-${id(n)}`, withdrawn: false, source: { corpus_id: "demo", namespace: "archive" },
+    record_id: id(n), current_version_id: `v-${id(n)}`, withdrawn: false, source: { corpus_id: "home", namespace: "archive" },
   }));
   const byId = new Map(listed.map((r) => [r.record_id, r]));
   const encoder = new TextEncoder();
@@ -292,7 +292,7 @@ test("warm snapshot cache invalidates when a full feed evicts its oldest item", 
   const feed = createFeed({
     core: "http://core",
     key: "key",
-    corpus: "demo",
+    corpus: "home",
     upstream: async (path) => {
       const url = new URL(path, "http://core");
       if (url.pathname === "/v0/changes") return { status: 200, data: { next_cursor: "c0" } };
@@ -317,7 +317,7 @@ test("warm snapshot cache invalidates when a full feed evicts its oldest item", 
   assert.equal(warm.items[0].record_id, "r0000");
 
   byId.set("r-newest", {
-    record_id: "r-newest", current_version_id: "v-r-newest", withdrawn: false, source: { corpus_id: "demo", namespace: "archive" },
+    record_id: "r-newest", current_version_id: "v-r-newest", withdrawn: false, source: { corpus_id: "home", namespace: "archive" },
   });
   const arrived = new Promise((resolve) => {
     const off = feed.listen((event, data) => {
@@ -378,7 +378,7 @@ test("describeRecords and days drain queues in FIFO order within concurrency cap
   // Part A: describeRecords (HYDRATE_CONCURRENCY = 6)
   const listed = Array.from({ length: 18 }, (_, i) => {
     const id = `r${String(i).padStart(2, "0")}`;
-    return { record_id: id, current_version_id: `v-${id}`, source: { corpus_id: "demo", namespace: "src" } };
+    return { record_id: id, current_version_id: `v-${id}`, source: { corpus_id: "home", namespace: "src" } };
   });
   const startedRecords = [];
   const pendingRecords = [];
@@ -386,7 +386,7 @@ test("describeRecords and days drain queues in FIFO order within concurrency cap
   let maxInFlightRecords = 0;
 
   const feed = createFeed({
-    corpus: "demo",
+    corpus: "home",
     upstream: async (path) => {
       if (path === "/v0/records/lookup") return { status: 405, data: {} };
       const [, , , rid] = path.split("/");
@@ -430,7 +430,7 @@ test("describeRecords and days drain queues in FIFO order within concurrency cap
   let maxInFlightCounts = 0;
 
   const countFeed = createFeed({
-    corpus: "demo",
+    corpus: "home",
     upstream: async (path) => {
       const url = new URL(path, "http://core");
       const after = url.searchParams.get("accepted_after") || "";
@@ -460,7 +460,7 @@ test("describeRecords and days drain queues in FIFO order within concurrency cap
   // Part C: a worker failure rejects describeRecords with 503 and stops dispatching the remaining tail.
   const failStarted = [];
   const failFeed = createFeed({
-    corpus: "demo",
+    corpus: "home",
     upstream: async (path) => {
       if (path === "/v0/records/lookup") return { status: 405, data: {} };
       const [, , , rid] = path.split("/");
@@ -545,7 +545,7 @@ test("paired micro-benchmark: cached snapshot, ASCII newestFirst, and index-head
     record_id: item.record_id,
     current_version_id: item.version_id,
     withdrawn: false,
-    source: { corpus_id: "demo", namespace: "src" },
+    source: { corpus_id: "home", namespace: "src" },
   }));
   const listedById = new Map(listed.map((r) => [r.record_id, r]));
   const versionById = new Map(
@@ -567,7 +567,7 @@ test("paired micro-benchmark: cached snapshot, ASCII newestFirst, and index-head
   const feed = createFeed({
     core: "http://core",
     key: "key",
-    corpus: "demo",
+    corpus: "home",
     upstream: async (path, _method, body) => {
       const url = new URL(path, "http://core");
       if (url.pathname === "/v0/changes") return { status: 200, data: { next_cursor: "c0" } };
@@ -628,7 +628,7 @@ test("paired micro-benchmark: cached snapshot, ASCII newestFirst, and index-head
     async () => {
       const out = [];
       const queue = listed16k
-        .filter((record) => !record.withdrawn && record.current_version_id && record.source?.corpus_id === "demo")
+        .filter((record) => !record.withdrawn && record.current_version_id && record.source?.corpus_id === "home")
         .map((record, index) => ({ record, index }));
       await Promise.all(
         Array.from({ length: 6 }, async () => {

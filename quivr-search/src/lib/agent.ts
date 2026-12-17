@@ -1,5 +1,5 @@
 // The research agent's browser contract (OpenBoard #35975, #35973): what
-// `POST /demo/agent/stream` sends as AI SDK UIMessageStream parts, what the
+// `POST /app/agent/stream` sends as AI SDK UIMessageStream parts, what the
 // page posts back, and the pure helpers the view draws with. The types mirror
 // the harness's quivr-search/agent/contract.ts. Nothing here imports the AI
 // SDK at run time, so the shell can read these types and the Explorer
@@ -12,7 +12,7 @@ import type { SpecPatchData } from "./viewCatalog";
 /** "Rapide" or "Approfondi": how much the agent may search before it answers. */
 export type AgentMode = "fast" | "deep";
 
-/** What `GET /demo/session` adds when the facade serves the agent. */
+/** What `GET /app/session` adds when the facade serves the agent. */
 export interface AgentSession {
   agent_enabled?: boolean;
   agent_models?: string[];
@@ -128,7 +128,7 @@ export interface CitationAnchor {
 /**
  * A photo the harness found beside the answer (`data-images`). It was never
  * shown to the model and is never cited; its thumbnail is read through the
- * demo's authenticated part content route.
+ * app's authenticated part content route.
  */
 export interface ImageData {
   record_id: string;

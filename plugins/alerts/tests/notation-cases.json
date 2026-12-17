@@ -296,10 +296,10 @@
    }
   },
   {
-   "query": "source:web-demo",
+   "query": "source:web-app",
    "match": {
     "field": "source",
-    "equals": "web-demo"
+    "equals": "web-app"
    }
   },
   {

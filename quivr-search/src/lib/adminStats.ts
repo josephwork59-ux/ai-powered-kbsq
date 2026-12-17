@@ -101,7 +101,7 @@ export const fetchStats = <K extends keyof StatsKinds>(
   limit?: number,
 ) =>
   request<StatsKinds[K]>(
-    `/demo/admin/stats/${kind}?window=${window}${limit ? `&limit=${limit}` : ""}`,
+    `/app/admin/stats/${kind}?window=${window}${limit ? `&limit=${limit}` : ""}`,
     undefined,
     signal,
   );

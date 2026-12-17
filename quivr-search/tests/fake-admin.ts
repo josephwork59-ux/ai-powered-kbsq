@@ -1,6 +1,6 @@
 // The Admin tab's facade routes, faked for the Goulots and Plugins specs
 // (THE-797): the live snapshot, the engine's rollups by window, the active
-// plugins and the demo's connectors. A test stops or restarts a plugin, or
+// plugins and the app's connectors. A test stops or restarts a plugin, or
 // slows a step, and the next read answers accordingly. Synthetic, neutral
 // data only; installed after fakeEngine, so these routes win.
 import type { Page, Route } from "@playwright/test";
@@ -190,7 +190,7 @@ export async function fakeAdmin(page: Page): Promise<AdminFake> {
     extra: Record<string, unknown> = {},
   ) => ({
     connector_id: id,
-    corpus_id: "demo",
+    corpus_id: "home",
     source_namespace: namespace,
     kind: "rss",
     config: { url: `https://news.example.org/${id}.xml` },
@@ -295,20 +295,20 @@ export async function fakeAdmin(page: Page): Promise<AdminFake> {
     };
   };
 
-  await page.route(/\/demo\/admin(\/.*)?$/, async (route) => {
+  await page.route(/\/app\/admin(\/.*)?$/, async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;
     reads.push(path + url.search);
-    if (path === "/demo/admin") return json(route, snapshot());
-    if (path === "/demo/admin/stream")
+    if (path === "/app/admin") return json(route, snapshot());
+    if (path === "/app/admin/stream")
       return route.fulfill({
         status: 200,
         contentType: "text/event-stream",
         body: `retry: 600000\nevent: status\ndata: {"live":true}\n\n`,
       });
-    if (path === "/demo/admin/plugins") return json(route, { items: active });
-    if (path === "/demo/admin/history") return json(route, history(url));
-    if (path === "/demo/admin/search-phases")
+    if (path === "/app/admin/plugins") return json(route, { items: active });
+    if (path === "/app/admin/history") return json(route, history(url));
+    if (path === "/app/admin/search-phases")
       return json(route, {
         searches: 42,
         phases: [
@@ -317,7 +317,7 @@ export async function fakeAdmin(page: Page): Promise<AdminFake> {
           { phase: "index", p50_ms: 12, p95_ms: 40 },
         ],
       });
-    const kind = path.match(/^\/demo\/admin\/stats\/(\w[\w-]*)$/)?.[1];
+    const kind = path.match(/^\/app\/admin\/stats\/(\w[\w-]*)$/)?.[1];
     const window = (url.searchParams.get("window") || "1h") as Window;
     const now = Date.now();
     const list = (items: object[]) => {

@@ -23,16 +23,16 @@
   "inp_ms": 200,
   "endpoints": {
     "about": "p95 in ms on the seeded local stack (make demo-perf), measured from the same machine. Reported, not checked, for a remote deployment.",
-    "GET /demo/feed": 150,
-    "GET /demo/feed/days": 150,
-    "GET /demo/feed/page": 200,
-    "GET /demo/alerts": 300,
-    "GET /demo/alerts/:id": 300,
-    "GET /demo/admin": 250,
+    "GET /app/feed": 150,
+    "GET /app/feed/days": 150,
+    "GET /app/feed/page": 200,
+    "GET /app/alerts": 300,
+    "GET /app/alerts/:id": 300,
+    "GET /app/admin": 250,
     "GET /v0/connectors": 100,
     "POST /v0/search lexical": 300,
     "POST /v0/search hybrid": 300,
     "GET /v0/records/:id/versions/:v": 100,
-    "POST /demo/alerts/preview": 8000
+    "POST /app/alerts/preview": 8000
   }
 }

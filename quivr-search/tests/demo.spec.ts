@@ -9,11 +9,11 @@ test("ajouter du texte, le retrouver et lire la source exacte", async ({
   await page.addInitScript(() => {
     Object.defineProperty(Crypto.prototype, "randomUUID", { value: undefined });
   });
-  const stamp = `Témoignage démo ${Date.now()}`;
+  const stamp = `Témoignage test ${Date.now()}`;
   const source = `À Marseille, les ferries pour la Corse circulent normalement.\n\nLe navire Étoile 🌟 reprend ses traversées après inspection. ${stamp}.`;
   await page.goto("/");
   // Verification always sets a password, so the page asks for it.
-  const password = process.env.QUIVR_DEMO_PASSWORD;
+  const password = process.env.QUIVR_APP_PASSWORD;
   if (password) {
     await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Open My documents" }).click();

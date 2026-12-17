@@ -17,7 +17,7 @@ COMPONENTS = ('core', 'web', 'cpu-embeddings', 'postgres', 'seaweed', 'tei')
 SECRET_KEYS = ('QUIVR_DB_PASSWORD', 'QUIVR_API_KEY', 'QUIVR_OPERATOR_KEY',
                'QUIVR_ADMIN_KEY', 'QUIVR_DEMO_ADMIN_KEY',
                'QUIVR_CURSOR_KEY', 'QUIVR_CREDENTIAL_KEY', 'S3_ACCESS_KEY',
-               'S3_SECRET_KEY', 'EMBED_API_KEY', 'DEMO_PASSWORD')
+               'S3_SECRET_KEY', 'EMBED_API_KEY', 'APP_PASSWORD')
 
 
 def read_env(path):
@@ -156,7 +156,7 @@ def stack(images, settings, values, initialized=False):
         'demo': {'image': images['web'], 'profiles': ['demo'],
             'environment': {'QUIVR_API_URL': 'http://api:8080', 'QUIVR_API_KEY': '${QUIVR_API_KEY:?}',
                 **({'QUIVR_ADMIN_URL': f'http://api:{admin_port}', 'QUIVR_ADMIN_KEY': '${QUIVR_DEMO_ADMIN_KEY:?}'} if admin_port else {}),
-                'DEMO_PASSWORD': '${DEMO_PASSWORD:?}', 'DEMO_SECURE_COOKIE': 'false', 'HOST': '0.0.0.0', 'PORT': '3000'},
+                'APP_PASSWORD': '${APP_PASSWORD:?}', 'APP_SECURE_COOKIE': 'false', 'HOST': '0.0.0.0', 'PORT': '3000'},
             'ports': ['127.0.0.1:${QUIVR_DEMO_PORT:-3000}:3000'],
             'depends_on': {'api': {'condition': 'service_healthy'}}}}
     if model == 'e5':

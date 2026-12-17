@@ -16,7 +16,7 @@ ARTICLES = 30
 
 
 def seed(demo, feeds_url):
-    corpus = demo.call('/demo/session')['corpus_id']
+    corpus = demo.call('/app/session')['corpus_id']
     demo.call('/v0/connectors', {
         'idempotency_key': 'demo-journeys-source', 'corpus_id': corpus, 'kind': 'rss',
         'source_namespace': 'Source exemple', 'schedule': {'interval_seconds': 3600},
@@ -24,7 +24,7 @@ def seed(demo, feeds_url):
     tomorrow = (datetime.now(timezone.utc) + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
     bound = urllib.parse.quote(tomorrow.isoformat())
     deadline = time.monotonic() + 600
-    while demo.call(f'/demo/feed/days?bounds={bound}')['total'] < ARTICLES:
+    while demo.call(f'/app/feed/days?bounds={bound}')['total'] < ARTICLES:
         if time.monotonic() > deadline:
             raise RuntimeError(f'demo-journeys: {ARTICLES} articles not stored within 600 s')
         time.sleep(2)
@@ -37,7 +37,7 @@ def run(base, password, feeds_url, root):
     # e2e keeps its results inside its own project: the report is not under the stack's artifacts.
     try:
         subprocess.run(['npm', 'run', 'journeys', '--prefix', str(journeys)], check=True, env={
-            **os.environ, 'QUIVR_DEMO_URL': base, 'QUIVR_DEMO_PASSWORD': password, 'QUIVR_DEMO_FEEDS_URL': feeds_url,
+            **os.environ, 'QUIVR_APP_URL': base, 'QUIVR_APP_PASSWORD': password, 'QUIVR_APP_FEEDS_URL': feeds_url,
             'E2E_TELEMETRY_DISABLED': '1'})
     finally:
         print('Journeys report:', journeys / '.e2e/report.json', flush=True)

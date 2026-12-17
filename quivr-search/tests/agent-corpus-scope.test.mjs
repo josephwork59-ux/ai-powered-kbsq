@@ -1,6 +1,6 @@
 // Owner of how a turn's corpus scope is shown to the model and enforced against it (OpenBoard #39635).
 // A real GPT on Azure was told how many corpora it could search but not which, and its tool schema took
-// any string, so it invented handles ("demo", "default", a name) and was refused before the search or
+// any string, so it invented handles ("home", "default", a name) and was refused before the search or
 // facet counters moved, again and again. The scope is the server's: a call that omits `corpus_ids` searches
 // all of it; the model may narrow, only to handles it is shown; a handle outside the scope is refused with the
 // valid ones and never reaches the engine; and refusals cannot run a turn out of steps.
@@ -45,7 +45,7 @@ for (const { name, model } of ADAPTERS) {
     assert.match(system, /2 corpus \(identifiants : crp_a, crp_b\)/u);
     assert.match(system, /n’indique pas `corpus_ids`/u);
     assert.match(system, /n’en invente jamais/u);
-    // No other corpus is named: the one the demo may not read does not appear to the model.
+    // No other corpus is named: the one the app may not read does not appear to the model.
     assert.ok(!JSON.stringify(first).includes("crp_private"));
   });
 
@@ -77,7 +77,7 @@ for (const { name, model } of ADAPTERS) {
     const { url, mcpCalls, modelRequests } = await run(t, ({ body }) =>
       synthesis(body)
         ? say(`Le pont a ouvert [${handleOf(body, OPENING)}].`)
-        : [callTool("search", { query: "pont haubans", corpus_ids: ["demo"] }), callTool("search", { query: "pont haubans" }), say("Fin.")][toolResults(body)],
+        : [callTool("search", { query: "pont haubans", corpus_ids: ["home"] }), callTool("search", { query: "pont haubans" }), say("Fin.")][toolResults(body)],
     );
     const { message } = await ask(url, "Quand le pont a-t-il ouvert ?", { model, modalities: ["text"] });
     assert.deepEqual(searches(mcpCalls).map((c) => c.args.corpus_ids), [["crp_a", "crp_b"]], "only the corrected call reached the engine");
@@ -87,13 +87,13 @@ for (const { name, model } of ADAPTERS) {
     // The model is told what is valid, and not what it invented.
     const told = JSON.stringify(modelRequests.find((r) => toolResults(r.body) === 1).body.messages.at(-1));
     assert.match(told, /Omets corpus_ids pour chercher dans tout le périmètre, ou choisis parmi : crp_a, crp_b/u);
-    assert.ok(!told.includes("demo"));
+    assert.ok(!told.includes("home"));
     assert.equal(parts(message, "data-citation").length, 1);
   });
 
   test(`${name}: handles outside the scope are refused, mixed with valid ones too, and never widen or reach the engine`, async (t) => {
-    // crp_private is a corpus of the engine the demo may not read; "crp_b" is valid but in a call with it.
-    for (const ids of [["crp_private"], ["crp_a", "crp_private"], ["crp_b", "demo"]]) {
+    // crp_private is a corpus of the engine the app may not read; "crp_b" is valid but in a call with it.
+    for (const ids of [["crp_private"], ["crp_a", "crp_private"], ["crp_b", "home"]]) {
       const { url, mcpCalls } = await run(t, ({ body }) => (synthesis(body) ? say("Rien.") : [callTool("search", { query: "pont", corpus_ids: ids }), say("Fin.")][toolResults(body)]));
       const { message } = await ask(url, "Quoi ?", { model });
       assert.deepEqual(searches(mcpCalls), [], JSON.stringify(ids));
@@ -128,7 +128,7 @@ for (const { name, model } of ADAPTERS) {
 
   test(`${name}: with a single corpus an invalid or mixed narrowing is refused, and no search or count reaches the engine`, async (t) => {
     for (const tool of ["search", "facets"]) {
-      for (const ids of [["demo"], ["crp_b"], ["crp_private"], ["crp_a", "demo"], ["demo", "crp_a"]]) {
+      for (const ids of [["home"], ["crp_b"], ["crp_private"], ["crp_a", "home"], ["home", "crp_a"]]) {
         const args = tool === "search" ? { query: "pont", corpus_ids: ids } : { fields: [{ field: "language" }], corpus_ids: ids };
         const { url, mcpCalls, modelRequests } = await run(t, ({ body }) => (synthesis(body) ? say("Rien.") : [callTool(tool, args), say("Fin.")][toolResults(body)]));
         const { message } = await ask(url, "Quoi ?", { model, mode: "deep", corpora: ["crp_a"] });
@@ -139,7 +139,7 @@ for (const { name, model } of ADAPTERS) {
         assert.deepEqual([step.status, step.message, step.corpora], ["error", "Corpus out of scope: call refused.", ids.includes("crp_a") ? ["crp_a"] : []], label);
         const told = JSON.stringify(modelRequests.find((r) => toolResults(r.body) === 1).body.messages.at(-1));
         assert.match(told, /choisis parmi : crp_a\./u, label);
-        assert.ok(!/demo|crp_b|crp_private/u.test(told), `${label}: nothing invented is echoed`);
+        assert.ok(!/home|crp_b|crp_private/u.test(told), `${label}: nothing invented is echoed`);
         assert.equal(parts(message, "text").map((p) => p.text).join(""), ABSTENTION_TEXT, label);
       }
     }
@@ -154,7 +154,7 @@ for (const { name, model } of ADAPTERS) {
           : callTool(mode === "deep" && toolResults(body) === 0 ? "facets" : "search", {
               query: "pont",
               fields: [{ field: "language" }],
-              corpus_ids: ["demo"],
+              corpus_ids: ["home"],
             }),
       );
       const { message } = await ask(url, "Quand le pont a-t-il ouvert ?", { model, mode });
@@ -175,7 +175,7 @@ for (const { name, model } of ADAPTERS) {
     const { url, mcpCalls } = await run(t, ({ body }) =>
       synthesis(body)
         ? say(`Le pont a ouvert [${handleOf(body, OPENING)}].`)
-        : [callTool("search", { query: "pont", corpus_ids: ["demo"] }), callTool("search", { query: "pont haubans", corpus_ids: ["crp_a"] }), say("Fin.")][toolResults(body)],
+        : [callTool("search", { query: "pont", corpus_ids: ["home"] }), callTool("search", { query: "pont haubans", corpus_ids: ["crp_a"] }), say("Fin.")][toolResults(body)],
     );
     const { message } = await ask(url, "Quand le pont a-t-il ouvert ?", { model, modalities: ["text"] });
     assert.deepEqual(searches(mcpCalls).map((c) => c.args.corpus_ids), [["crp_a"]]);

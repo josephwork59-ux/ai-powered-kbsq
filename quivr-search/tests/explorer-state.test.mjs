@@ -171,7 +171,7 @@ test("fetchExplore passes explicit modality query param without forcing metadata
   }
 
   const first = new URL(urls[0], "http://local");
-  assert.equal(first.pathname, "/demo/explore");
+  assert.equal(first.pathname, "/app/explore");
   assert.equal(first.searchParams.get("corpora"), "c1,c2");
   assert.equal(first.searchParams.get("q"), "harbor");
   assert.equal(first.searchParams.get("modality"), "image");
@@ -191,15 +191,15 @@ test("fetchExplore passes explicit modality query param without forcing metadata
 test("partContentUrl encodes segments and defaults to thumbnail variant", () => {
   assert.equal(
     partContentUrl("rec/1", "ver 2", "img#0"),
-    "/demo/explore/records/rec%2F1/versions/ver%202/parts/img%230/content?variant=thumbnail",
+    "/app/explore/records/rec%2F1/versions/ver%202/parts/img%230/content?variant=thumbnail",
   );
   assert.equal(
     partContentUrl("rec_1", "ver_1", "image", "preview"),
-    "/demo/explore/records/rec_1/versions/ver_1/parts/image/content?variant=preview",
+    "/app/explore/records/rec_1/versions/ver_1/parts/image/content?variant=preview",
   );
   assert.equal(
     partContentUrl("rec_1", "ver_1", "image", "original"),
-    "/demo/explore/records/rec_1/versions/ver_1/parts/image/content?variant=original",
+    "/app/explore/records/rec_1/versions/ver_1/parts/image/content?variant=original",
   );
 });
 
@@ -339,7 +339,7 @@ test("streamExplore parses chunked SSE stages, falls back to fetchExplore when u
     { onStage: (stage, page) => stages.push({ stage, ids: page.items.map((i) => i.record_id), title: page.items[0]?.title }) },
   );
   assert.equal(calls.length, 1);
-  assert.equal(new URL(calls[0].url, "http://local").pathname, "/demo/explore/stream");
+  assert.equal(new URL(calls[0].url, "http://local").pathname, "/app/explore/stream");
   assert.equal(calls[0].accept, "text/event-stream");
   assert.deepEqual(stages, [
     { stage: "fast", ids: ["r1"], title: "Café rapide" },
@@ -353,7 +353,7 @@ test("streamExplore parses chunked SSE stages, falls back to fetchExplore when u
   t.mock.method(globalThis, "fetch", async (url) => {
     const u = String(url);
     fallbackUrls.push(new URL(u, "http://local").pathname);
-    if (u.startsWith("/demo/explore/stream")) {
+    if (u.startsWith("/app/explore/stream")) {
       return new Response(JSON.stringify({ message: "Not mocked" }), {
         status: 404,
         headers: { "Content-Type": "application/json" },
@@ -365,7 +365,7 @@ test("streamExplore parses chunked SSE stages, falls back to fetchExplore when u
     });
   });
   const fromFallback = await streamExplore(["c1"], [], { q: "port", modality: "text", profile: "deep" });
-  assert.deepEqual(fallbackUrls, ["/demo/explore/stream", "/demo/explore"]);
+  assert.deepEqual(fallbackUrls, ["/app/explore/stream", "/app/explore"]);
   assert.deepEqual(deadline.mock.calls.map((call) => call.arguments[0]), [40_000], "a JSON retry shares the SSE deadline");
   deadline.mock.restore();
   assert.deepEqual(fromFallback.items.map((i) => i.record_id), ["r_json"]);
@@ -383,7 +383,7 @@ test("streamExplore parses chunked SSE stages, falls back to fetchExplore when u
     streamExplore(["c1"], [], { q: "port" }),
     (err) => err instanceof APIError && err.status === 401,
   );
-  assert.deepEqual(authUrls, ["/demo/explore/stream"]);
+  assert.deepEqual(authUrls, ["/app/explore/stream"]);
 
   // 4. Stream ending with done (or dropping) after fast succeeded keeps fast results cleanly.
   let pullCount = 0;
@@ -414,7 +414,7 @@ test("streamExplore parses chunked SSE stages, falls back to fetchExplore when u
   // 5. event: error with no prior stage rejects with APIError.
   t.mock.method(globalThis, "fetch", async () =>
     new Response(
-      streamFrom([`event: error\ndata: ${JSON.stringify({ status: 503, code: "demo_unavailable", message: "Indisponible", retryable: true })}\n\n`]),
+      streamFrom([`event: error\ndata: ${JSON.stringify({ status: 503, code: "app_unavailable", message: "Indisponible", retryable: true })}\n\n`]),
       { status: 200, headers: { "Content-Type": "text/event-stream" } },
     ),
   );

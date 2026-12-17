@@ -14,7 +14,7 @@ const searches = (mcpCalls) => mcpCalls.filter((c) => c.name === "search").map((
 const cited = (message) => parts(message, "data-citation").map((p) => p.data.quote ?? p.data.text ?? JSON.stringify(p.data));
 
 /**
- * A model that writes what the regression looked like: a rewrite in the demo's language, with a language filter
+ * A model that writes what the regression looked like: a rewrite in the app's language, with a language filter
  * and a date window it was never asked for. Its own search finds nothing; it then writes from what it has.
  */
 const rewriting = ({ body }) => {
@@ -26,7 +26,7 @@ const rewriting = ({ body }) => {
 };
 
 test("the question as written is searched first, so what a model's own filtered rewrite misses is still cited", async (t) => {
-  const on = await startAgent(t, { script: rewriting, env: { DEMO_AGENT_INITIAL_SEARCH: "true" } });
+  const on = await startAgent(t, { script: rewriting, env: { APP_AGENT_INITIAL_SEARCH: "true" } });
   const withInitial = await ask(on.url, QUESTION);
   const off = await startAgent(t, { script: rewriting });
   const without = await ask(off.url, QUESTION);
@@ -45,13 +45,13 @@ test("the question as written is searched first, so what a model's own filtered 
 });
 
 test("the first search is exactly the question over the whole scope and the request's restrictions, nothing added", async (t) => {
-  const { url, mcpCalls, modelRequests } = await startAgent(t, { script: () => say("Fin."), env: { DEMO_AGENT_INITIAL_SEARCH: "true" } });
+  const { url, mcpCalls, modelRequests } = await startAgent(t, { script: () => say("Fin."), env: { APP_AGENT_INITIAL_SEARCH: "true" } });
   const restricted = [{ field: "metadata.published_at", gte: "2025-03-01T00:00:00Z", lte: "2025-03-31T23:59:59Z" }];
   await ask(url, QUESTION, { corpora: ["crp_a"], modalities: ["text"], predicates: restricted });
   await ask(url, QUESTION);
 
   const [bounded, open] = searches(mcpCalls);
-  // Neither the language of the demo nor a date is invented; what the request said reaches the engine untouched.
+  // Neither the language of the app nor a date is invented; what the request said reaches the engine untouched.
   assert.deepEqual(bounded, { query: QUESTION, corpus_ids: ["crp_a"], mode: "hybrid", limit: 8, filter: { modalities: ["text"], metadata: restricted } });
   assert.deepEqual(open, { query: QUESTION, corpus_ids: ["crp_a", "crp_b"], mode: "hybrid", limit: 8, filter: { modalities: ["text", "audio"] } });
   // The model starts from what the engine returned, as the answer of a search it "made", with a locator to read around.
@@ -63,7 +63,7 @@ test("the first search is exactly the question over the whole scope and the requ
 test("the first search spends one search of the budget and shows as one: the model gets the rest, and nothing goes over", async (t) => {
   const { url, mcpCalls, logs } = await startAgent(t, {
     script: ({ body }) => (synthesis(body) ? say("ABSTENTION") : toolResults(body) < 4 ? callTool("search", { query: `variante ${toolResults(body)}` }) : say("Fin.")),
-    env: { DEMO_AGENT_INITIAL_SEARCH: "true" },
+    env: { APP_AGENT_INITIAL_SEARCH: "true" },
   });
   const { message } = await ask(url, QUESTION);
 
@@ -77,7 +77,7 @@ test("the first search spends one search of the budget and shows as one: the mod
 });
 
 test("a follow-up is not searched by the server: its words lean on the conversation, which only the model reads", async (t) => {
-  const { url, mcpCalls, modelRequests } = await startAgent(t, { script: () => say("Fin."), env: { DEMO_AGENT_INITIAL_SEARCH: "true" } });
+  const { url, mcpCalls, modelRequests } = await startAgent(t, { script: () => say("Fin."), env: { APP_AGENT_INITIAL_SEARCH: "true" } });
   const earlier = [
     { id: "u0", role: "user", parts: [{ type: "text", text: QUESTION }] },
     { id: "a0", role: "assistant", parts: [{ type: "text", text: "Le 3 mars 2025." }] },
@@ -92,7 +92,7 @@ test("what the first search finds is verified like any other passage: a withdraw
   const { url } = await startAgent(t, {
     script: ({ body }) => (synthesis(body) ? say(`Il a ouvert [${handleOf(body, ANCHOR)}].`) : say("Fin.")),
     lookup: async (items) => items.map((item, index) => ({ index, record: { record_id: item.record_id, source: { corpus_id: "crp_a" }, withdrawn: true, current_version_id: item.version_id } })),
-    env: { DEMO_AGENT_INITIAL_SEARCH: "true" },
+    env: { APP_AGENT_INITIAL_SEARCH: "true" },
   });
   const { message } = await ask(url, QUESTION);
 

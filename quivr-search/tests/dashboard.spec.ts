@@ -331,7 +331,7 @@ test("la recherche passe des mots exacts aux idées proches et devient une alert
   await page.getByRole("button", { name: "Create an alert" }).click();
   await expect(page.getByRole("button", { name: "Alert created ✓" })).toBeVisible();
   await expect(page.locator(".toast")).toContainText("« grêle »");
-  expect(sent("/demo/alerts").at(-1)).toMatchObject({
+  expect(sent("/app/alerts").at(-1)).toMatchObject({
     name: "grêle",
     expression: { kind: "keywords", match: { term: "grêle" } },
   });
@@ -348,7 +348,7 @@ test("les commandes du fil restent en place quand la recherche s’allonge ou qu
   page,
 }) => {
   // A large corpus: 4205 unread articles in all, 225 from one source.
-  await page.route("**/demo/feed/stats", (route) => {
+  await page.route("**/app/feed/stats", (route) => {
     const body = route.request().postDataJSON();
     const n = body.sources?.length ? 225 : 4205;
     const buckets = (body.buckets || []).slice(1).map(() => 0);
@@ -469,7 +469,7 @@ test("le formulaire guidé compose tous ces mots, une phrase, l’un de ces mots
   await form.getByLabel(/Nom de l’alerte/).fill("Vent et orage");
   await form.getByRole("button", { name: "Create the alert" }).click();
   await expect(page.locator(".toast")).toContainText("« Vent et orage »");
-  expect(sent("/demo/alerts").at(-1)).toMatchObject({
+  expect(sent("/app/alerts").at(-1)).toMatchObject({
     name: "Vent et orage",
     expression: {
       kind: "keywords",
@@ -507,7 +507,7 @@ test("le formulaire guidé compose tous ces mots, une phrase, l’un de ces mots
   await expect(edit.getByLabel(/Nom de l’alerte/)).toHaveValue("Ports et quais");
   await edit.getByLabel(/Nom de l’alerte/).fill("Grèves sur les quais");
   await edit.getByLabel("Advanced query").fill("(port OR quai) AND grève");
-  const saved = posted(page, "/demo/alerts/alert_port/edit");
+  const saved = posted(page, "/app/alerts/alert_port/edit");
   await edit.getByRole("button", { name: "Save" }).click();
   const body = await saved;
   expect(body.expression).toEqual({
@@ -549,7 +549,7 @@ test("le formulaire guidé compose tous ces mots, une phrase, l’un de ces mots
   await page.getByRole("dialog", { name: "Watched sources" }).getByRole("button", { name: "Revue technique" }).click();
   await page.keyboard.press("Escape");
   await page.getByLabel(/Nom de l’alerte/).fill("Grèves, revue technique");
-  const described = posted(page, "/demo/alerts");
+  const described = posted(page, "/app/alerts");
   await page.getByRole("button", { name: "Create the alert" }).click();
   expect((await described).expression).toEqual({
     kind: "described",
@@ -643,7 +643,7 @@ test("le formulaire guidé et la requête avancée restent d’accord, et une er
   await expect(form.locator(".query-unfit")).toContainText("Le formulaire guidé ne sait pas afficher cette requête");
   await expect(form.getByRole("button", { name: "Back to the guided form" })).toHaveCount(0);
   await expect(query).toHaveValue("(port AND grève) OR aéroport");
-  const created = posted(page, "/demo/alerts");
+  const created = posted(page, "/app/alerts");
   await query.press("Enter");
   expect((await created).expression).toEqual({
     kind: "keywords",
@@ -664,7 +664,7 @@ test("l’aperçu d’une alerte montre les derniers articles qu’elle aurait a
   );
   await expect(preview.getByRole("listitem")).toHaveCount(3);
   // The words to ignore are part of the previewed alert.
-  const excluded = posted(page, "/demo/alerts/preview");
+  const excluded = posted(page, "/app/alerts/preview");
   await form.getByLabel("None of these words").fill("football");
   expect((await excluded).expression).toEqual({
     kind: "keywords",
@@ -677,16 +677,16 @@ test("l’aperçu d’une alerte montre les derniers articles qu’elle aurait a
   // A described alert costs a classifier call per article: only on request.
   await form.getByRole("group", { name: "Alert type" }).getByRole("button", { name: "A described topic" }).click();
   await form.getByLabel("Describe the topic in a sentence").fill("Une grève des transports");
-  const before = sent("/demo/alerts/preview").length;
-  const asked = posted(page, "/demo/alerts/preview");
+  const before = sent("/app/alerts/preview").length;
+  const asked = posted(page, "/app/alerts/preview");
   await form.getByRole("button", { name: "Test on the latest articles" }).click();
   expect((await asked).expression).toEqual({ kind: "described", description: "Une grève des transports" });
   await expect(preview.locator(".alert-preview-title")).toHaveText(
     "1 article sur les 8 derniers",
   );
   await expect(preview.getByRole("listitem")).toHaveText([/Les conducteurs de tramway cessent le travail/]);
-  expect(sent("/demo/alerts/preview").length).toBe(before + 1);
-  expect(sent("/demo/alerts")).toEqual([]);
+  expect(sent("/app/alerts/preview").length).toBe(before + 1);
+  expect(sent("/app/alerts")).toEqual([]);
 });
 
 test("l’aperçu explique les pannes et ne confond pas un délai avec aucun article", async ({ page }, info) => {
@@ -699,11 +699,11 @@ test("l’aperçu explique les pannes et ne confond pas un délai avec aucun art
     { status: 504, body: { code: "preview_deadline_exceeded", message: "preview deadline exceeded" }, text: "Testing the alert took too long. Try again in a moment." },
     { status: 200, body: { evaluated: 0, matched: 0, complete: false, items: [] }, text: "The engine could not finish the test in time. Try again in a moment." },
   ].entries()) {
-    await page.route("**/demo/alerts/preview", route => route.fulfill({ status: sample.status, json: sample.body }));
+    await page.route("**/app/alerts/preview", route => route.fulfill({ status: sample.status, json: sample.body }));
     await words.fill(`orage${index}`);
     await expect(form.locator(".alert-preview-title")).toHaveText(sample.text);
     if (index === 0) await page.screenshot({ path: info.outputPath("preview-storage-failure.png"), fullPage: true });
-    await page.unroute("**/demo/alerts/preview");
+    await page.unroute("**/app/alerts/preview");
   }
 });
 
@@ -767,7 +767,7 @@ test("Sources : l’adresse d’un site trouve son fil, une suggestion s’ajout
   await wire.getByRole("button", { name: "Renommer Dépêches exemple" }).click();
   const field = wire.getByLabel("Nouveau nom de Dépêches exemple");
   await field.fill("Le fil des dépêches");
-  const renamed = posted(page, "/demo/sources/rename");
+  const renamed = posted(page, "/app/sources/rename");
   await field.press("Enter");
   expect(await renamed).toMatchObject({ name: "Le fil des dépêches" });
   await expect(wire.getByRole("button", { name: "Le fil des dépêches", exact: true })).toBeVisible();
@@ -828,7 +828,7 @@ test("revenir sur Alertes ou Sources les montre aussitôt, le temps de les relir
   let release!: () => void;
   const held = new Promise<void>((resolve) => (release = resolve));
   await page.route(
-    (url) => ["/demo/alerts", "/v0/connectors", "/demo/sources/stats"].includes(url.pathname),
+    (url) => ["/app/alerts", "/v0/connectors", "/app/sources/stats"].includes(url.pathname),
     async (route) => {
       await held;
       await route.fallback();
@@ -865,7 +865,7 @@ test("une relecture qui échoue garde Alertes et Sources à l’écran et le dit
   // automatic refresh could clear the notice before Réessayer is clicked.
   await page.clock.pauseAt(new Date(Date.now() + 1000));
   // The lists now fail to load: coming back, each page keeps its last list.
-  const failing = (url: URL) => ["/demo/alerts", "/v0/connectors"].includes(url.pathname);
+  const failing = (url: URL) => ["/app/alerts", "/v0/connectors"].includes(url.pathname);
   await page.route(failing, (route) =>
     route.fulfill({ status: 503, json: { code: "unavailable", message: "unavailable", retryable: true } }),
   );

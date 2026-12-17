@@ -88,6 +88,6 @@ export default defineConfig({
   server: {
     port: 5182,
     strictPort: true,
-    proxy: { "/v0": "http://127.0.0.1:5183", "/demo": "http://127.0.0.1:5183" },
+    proxy: { "/v0": "http://127.0.0.1:5183", "/app": "http://127.0.0.1:5183" },
   },
 });

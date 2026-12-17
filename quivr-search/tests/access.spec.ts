@@ -1,21 +1,21 @@
 import { test, expect } from "@playwright/test";
 
-test("la façade protège la session et borne les routes au corpus de démo", async ({
+test("la façade protège la session et borne les routes au corpus d’accueil", async ({
   request,
 }) => {
-  expect((await request.get("/demo/session")).status()).toBe(401);
+  expect((await request.get("/app/session")).status()).toBe(401);
   expect(
     (
-      await request.post("/demo/login", { data: { password: "incorrect" } })
+      await request.post("/app/login", { data: { password: "incorrect" } })
     ).status(),
   ).toBe(401);
-  const login = await request.post("/demo/login", {
-    data: { password: process.env.QUIVR_DEMO_PASSWORD || "local-browser-demo" },
+  const login = await request.post("/app/login", {
+    data: { password: process.env.QUIVR_APP_PASSWORD || "local-browser-app" },
   });
   expect(login.status()).toBe(200);
   expect(login.headers()["set-cookie"]).toContain("HttpOnly");
   expect(login.headers()["set-cookie"]).toContain("SameSite=Strict");
-  const session = await (await request.get("/demo/session")).json();
+  const session = await (await request.get("/app/session")).json();
   // Same-origin, so the corpus fence (not the origin check) must refuse these.
   const origin = { Origin: new URL(test.info().project.use.baseURL!).origin };
   expect(session.corpus_id).toBeTruthy();
@@ -31,11 +31,11 @@ test("la façade protège la session et borne les routes au corpus de démo", as
   const write = await request.post("/v0/records", {
     headers: origin,
     data: {
-      source: { corpus_id: "another-corpus", namespace: "web-demo" },
+      source: { corpus_id: "another-corpus", namespace: "web-app" },
     },
   });
   expect(write.status()).toBe(409);
-  expect((await write.json()).code).toBe("demo_corpus_changed");
+  expect((await write.json()).code).toBe("home_corpus_changed");
   expect((await request.get("/v0/corpora")).status()).toBe(404);
   expect(
     (await request.get("/v0/records/unknown/versions/unknown")).status(),

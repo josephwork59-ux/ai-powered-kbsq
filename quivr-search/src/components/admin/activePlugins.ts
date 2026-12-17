@@ -17,7 +17,7 @@ export function useActivePlugins(onUnauthorized: () => void) {
     const controller = new AbortController();
     const read = () =>
       request<{ items: ActivePlugin[] }>(
-        "/demo/admin/plugins",
+        "/app/admin/plugins",
         undefined,
         controller.signal,
       )

@@ -34,7 +34,7 @@ test("le total, aujourd’hui et chaque jour, un jour vide compté zéro", async
   await expect(panel.locator(".usage-figure").nth(2)).toContainText(
     /^2\sjours sans document\savant aujourd’hui, sur 20\sjours$/,
   );
-  expect(admin.reads).toContain("/demo/admin/history?tz=Europe%2FParis");
+  expect(admin.reads).toContain("/app/admin/history?tz=Europe%2FParis");
   await expect(panel).toContainText("fuseau Europe/Paris");
   await expect(panel).toContainText(
     /Le total compte aussi 3\sdocuments sans version actuelle/,

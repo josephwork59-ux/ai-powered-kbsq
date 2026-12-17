@@ -6,7 +6,7 @@ import test from "node:test";
 import { createImages } from "../images.mjs";
 import { createRecordReads } from "../record-reads.mjs";
 
-const photoRecord = (id, corpus = "demo", extra = {}) => ({
+const photoRecord = (id, corpus = "home", extra = {}) => ({
   record_id: id,
   source: { corpus_id: corpus, namespace: "photo-pool", record_key: `img/${id}.jpg` },
   withdrawn: false,
@@ -64,10 +64,10 @@ const textVersion = (id) => ({
   },
 });
 
-test("GET /demo/images/feed returns recent image items and falls back on metadata_filter_unavailable", async () => {
+test("GET /app/images/feed returns recent image items and falls back on metadata_filter_unavailable", async () => {
   const calls = [];
   const images = createImages({
-    readable: async () => ["demo", "wires"],
+    readable: async () => ["home", "wires"],
     upstream: async (path) => {
       calls.push(path);
       const refused = refusesNativeList(path);
@@ -80,8 +80,8 @@ test("GET /demo/images/feed returns recent image items and falls back on metadat
           status: 200,
           data: {
             items: [
-              photoRecord("rec_img1", "demo"),
-              photoRecord("rec_text", "demo"),
+              photoRecord("rec_img1", "home"),
+              photoRecord("rec_text", "home"),
               photoRecord("rec_img2", "wires"),
             ],
           },
@@ -99,7 +99,7 @@ test("GET /demo/images/feed returns recent image items and falls back on metadat
 
   const feed = await images.feed(new URLSearchParams({ limit: "20" }));
   assert.equal(calls.filter((p) => p.startsWith("/v0/records?") && !p.includes("modality=")).length, 2);
-  assert.deepEqual(feed.corpora, ["demo", "wires"]);
+  assert.deepEqual(feed.corpora, ["home", "wires"]);
   assert.equal(feed.total, 2);
   assert.equal(feed.items.length, 2);
   assert.equal(feed.items[0].record_id, "rec_img1");
@@ -114,7 +114,7 @@ test("GET /demo/images/feed returns recent image items and falls back on metadat
     width: 1600,
     height: 1200,
     thumbnail_url:
-      "/demo/explore/records/rec_img1/versions/ver_rec_img1/parts/image/content?variant=thumbnail",
+      "/app/explore/records/rec_img1/versions/ver_rec_img1/parts/image/content?variant=thumbnail",
   });
   assert.equal(feed.items[1].record_id, "rec_img2");
   assert.equal(typeof feed.timing.total_ms, "number");
@@ -131,9 +131,9 @@ test("GET /demo/images/feed returns recent image items and falls back on metadat
   );
 });
 
-test("POST /demo/images/search validates query vs query_blob_id and corpus fence", async () => {
+test("POST /app/images/search validates query vs query_blob_id and corpus fence", async () => {
   const images = createImages({
-    readable: async () => ["demo"],
+    readable: async () => ["home"],
     upstream: async () => {
       throw new Error("should not call upstream");
     },
@@ -154,10 +154,10 @@ test("POST /demo/images/search validates query vs query_blob_id and corpus fence
   );
 });
 
-test("POST /demo/images/search Text->Image sends modalities with include_media when allowlisted and falls back on modality_filter_unavailable", async () => {
+test("POST /app/images/search Text->Image sends modalities with include_media when allowlisted and falls back on modality_filter_unavailable", async () => {
   const sent = [];
   const images = createImages({
-    readable: async () => ["demo", "wires"],
+    readable: async () => ["home", "wires"],
     thumbnailOrigins: ["https://storage.example"],
     upstream: async (path, method, body) => {
       if (path === "/v0/search" && method === "POST") {
@@ -220,7 +220,7 @@ test("POST /demo/images/search Text->Image sends modalities with include_media w
   assert.equal(data.items[0].media.blob_id, "blob_rec_img1");
   assert.equal(
     data.items[0].media.thumbnail_url,
-    "/demo/explore/records/rec_img1/versions/ver_rec_img1/parts/image/content?variant=thumbnail",
+    "/app/explore/records/rec_img1/versions/ver_rec_img1/parts/image/content?variant=thumbnail",
   );
   assert.equal(data.timing.phases.total, 24);
   assert.equal(serverTiming, "routing;dur=2.1, index;dur=19.4, total;dur=24.0");
@@ -314,7 +314,7 @@ test("a server-side image search keeps the caller's metadata predicates on every
   ]);
 });
 
-test("POST /demo/images/search requests include_media and uses hydrated hit.media without extra version reads", async () => {
+test("POST /app/images/search requests include_media and uses hydrated hit.media without extra version reads", async () => {
   let versionCalls = 0;
   let hasCaption = true;
   const images = createImages({
@@ -408,7 +408,7 @@ test("POST /demo/images/search requests include_media and uses hydrated hit.medi
   assert.equal(warmed.data.items[0].caption, "Full caption from the immutable version.");
 });
 
-test("POST /demo/images/search keeps source.corpus_id photo hits on the compact no-lookup path and falls back to top-level corpus_id", async () => {
+test("POST /app/images/search keeps source.corpus_id photo hits on the compact no-lookup path and falls back to top-level corpus_id", async () => {
   const calls = [];
   const images = createImages({
     readable: async () => ["photos"],
@@ -506,7 +506,7 @@ test("POST /demo/images/search keeps source.corpus_id photo hits on the compact 
         media_type: "image/jpeg",
         blob_id: "blob_top_level",
         thumbnail_url:
-          "/demo/explore/records/rec_top_level/versions/ver_top_level/parts/image/content?variant=thumbnail",
+          "/app/explore/records/rec_top_level/versions/ver_top_level/parts/image/content?variant=thumbnail",
       },
       modality: "image",
       rank: 2,
@@ -515,7 +515,7 @@ test("POST /demo/images/search keeps source.corpus_id photo hits on the compact 
   ]);
 });
 
-test("GET /demo/images/feed legacy fallback pages past text-heavy pages and merges excluded corpora newest-first", async () => {
+test("GET /app/images/feed legacy fallback pages past text-heavy pages and merges excluded corpora newest-first", async () => {
   // 1. Text-heavy legacy corpus: page 1 has only text records + cursor, page 2 has images.
   const pageCalls = [];
   const legacyImages = createImages({
@@ -594,11 +594,11 @@ test("GET /demo/images/feed legacy fallback pages past text-heavy pages and merg
   assert.equal(merged.total, 3);
 });
 
-test("POST /demo/images/search Image->Image keeps source_type predicate first, over-fetches when unfiltered, and fails fast when query_blob_id is rejected", async () => {
+test("POST /app/images/search Image->Image keeps source_type predicate first, over-fetches when unfiltered, and fails fast when query_blob_id is rejected", async () => {
   // 1. Modality unavailable -> tries source_type predicate -> metadata unavailable -> over-fetches unfiltered.
   const sent = [];
   const images = createImages({
-    readable: async () => ["demo"],
+    readable: async () => ["home"],
     upstream: async (path, _method, body) => {
       if (path === "/v0/search") {
         sent.push(body);
@@ -619,11 +619,11 @@ test("POST /demo/images/search Image->Image keeps source_type predicate first, o
           },
         };
       }
-      if (path === "/v0/records/rec_text1") return { status: 200, data: photoRecord("rec_text1", "demo") };
+      if (path === "/v0/records/rec_text1") return { status: 200, data: photoRecord("rec_text1", "home") };
       if (path === "/v0/records/rec_text1/versions/ver_rec_text1") return { status: 200, data: textVersion("rec_text1") };
-      if (path === "/v0/records/rec_img1") return { status: 200, data: photoRecord("rec_img1", "demo") };
+      if (path === "/v0/records/rec_img1") return { status: 200, data: photoRecord("rec_img1", "home") };
       if (path === "/v0/records/rec_img1/versions/ver_rec_img1") return { status: 200, data: photoVersion("rec_img1", { headline: "Match 1" }) };
-      if (path === "/v0/records/rec_img2") return { status: 200, data: photoRecord("rec_img2", "demo") };
+      if (path === "/v0/records/rec_img2") return { status: 200, data: photoRecord("rec_img2", "home") };
       if (path === "/v0/records/rec_img2/versions/ver_rec_img2") return { status: 200, data: photoVersion("rec_img2", { headline: "Match 2" }) };
       return { status: 404, data: {} };
     },
@@ -643,7 +643,7 @@ test("POST /demo/images/search Image->Image keeps source_type predicate first, o
   // 2. Pre-Slice-3 core rejecting query_blob_id itself fails fast with 422 (no wasted retries).
   let calls = 0;
   const legacyCore = createImages({
-    readable: async () => ["demo"],
+    readable: async () => ["home"],
     upstream: async (path) => {
       if (path === "/v0/search") {
         calls++;
@@ -663,7 +663,7 @@ test("POST /demo/images/search Image->Image keeps source_type predicate first, o
 
   // 3. Inactive image vectors returns 503 after fallback.
   const inactive = createImages({
-    readable: async () => ["demo"],
+    readable: async () => ["home"],
     upstream: async (path, _method, body) => {
       if (path === "/v0/search") {
         if (body.filter?.modalities) return { status: 400, data: { code: "modality_filter_unavailable" } };
@@ -678,20 +678,20 @@ test("POST /demo/images/search Image->Image keeps source_type predicate first, o
   );
 });
 
-test("server.mjs enforces auth, same-origin CSRF, corpus fence, and Server-Timing on /demo/images/*", async (t) => {
+test("server.mjs enforces auth, same-origin CSRF, corpus fence, and Server-Timing on /app/images/*", async (t) => {
   const core = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://127.0.0.1");
     if (req.method === "POST" && url.pathname === "/v0/corpora") {
       res.writeHead(201, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents" }));
+      return res.end(JSON.stringify({ corpus_id: "home", name: "My documents" }));
     }
-    if (req.method === "GET" && url.pathname === "/v0/corpora/demo") {
+    if (req.method === "GET" && url.pathname === "/v0/corpora/home") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents" }));
+      return res.end(JSON.stringify({ corpus_id: "home", name: "My documents" }));
     }
     if (req.method === "GET" && url.pathname === "/v0/records") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ items: [photoRecord("rec_p1", "demo")] }));
+      return res.end(JSON.stringify({ items: [photoRecord("rec_p1", "home")] }));
     }
     if (req.method === "GET" && url.pathname === "/v0/records/rec_p1/versions/ver_rec_p1") {
       res.writeHead(200, { "Content-Type": "application/json" });
@@ -708,7 +708,7 @@ test("server.mjs enforces auth, same-origin CSRF, corpus fence, and Server-Timin
             {
               record_id: "rec_p1",
               version_id: "ver_rec_p1",
-              corpus_id: "demo",
+              corpus_id: "home",
               headline: "City tram",
               caption: "Evening lights",
               rank: 1,
@@ -734,11 +734,11 @@ test("server.mjs enforces auth, same-origin CSRF, corpus fence, and Server-Timin
     env: {
       ...process.env,
       PORT: "0",
-      QUIVR_DEMO_WARM_FACETS: "false",
+      QUIVR_APP_WARM_FACETS: "false",
       HOST: "127.0.0.1",
       QUIVR_API_URL: `http://127.0.0.1:${core.address().port}`,
       QUIVR_API_KEY: "test-key",
-      DEMO_PASSWORD: "secret-password",
+      APP_PASSWORD: "secret-password",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -787,11 +787,11 @@ test("server.mjs enforces auth, same-origin CSRF, corpus fence, and Server-Timin
   });
 
   // 1. Unauthenticated requests are rejected with 401.
-  const unauthFeed = await fetch(`${base}/demo/images/feed`);
+  const unauthFeed = await fetch(`${base}/app/images/feed`);
   assert.equal(unauthFeed.status, 401);
 
   // 2. Log in to obtain session cookie.
-  const loginRes = await fetch(`${base}/demo/login`, {
+  const loginRes = await fetch(`${base}/app/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ password: "secret-password" }),
@@ -800,7 +800,7 @@ test("server.mjs enforces auth, same-origin CSRF, corpus fence, and Server-Timin
   const cookie = loginRes.headers.get("set-cookie").split(";")[0];
 
   // 3. Cross-origin POST is rejected with 403 (CSRF).
-  const csrfRes = await fetch(`${base}/demo/images/search`, {
+  const csrfRes = await fetch(`${base}/app/images/search`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -812,13 +812,13 @@ test("server.mjs enforces auth, same-origin CSRF, corpus fence, and Server-Timin
   assert.equal(csrfRes.status, 403);
 
   // 4. Unauthorized corpus is rejected with 403.
-  const badCorpus = await fetch(`${base}/demo/images/feed?corpora=forbidden`, {
+  const badCorpus = await fetch(`${base}/app/images/feed?corpora=forbidden`, {
     headers: { Cookie: cookie },
   });
   assert.equal(badCorpus.status, 403);
 
-  // 5. Authenticated GET /demo/images/feed succeeds.
-  const feedRes = await fetch(`${base}/demo/images/feed`, {
+  // 5. Authenticated GET /app/images/feed succeeds.
+  const feedRes = await fetch(`${base}/app/images/feed`, {
     headers: { Cookie: cookie },
   });
   assert.equal(feedRes.status, 200);
@@ -826,8 +826,8 @@ test("server.mjs enforces auth, same-origin CSRF, corpus fence, and Server-Timin
   assert.equal(feedData.items.length, 1);
   assert.equal(feedData.items[0].headline, "City tram");
 
-  // 6. Authenticated same-origin POST /demo/images/search returns hits and forwards Server-Timing.
-  const searchRes = await fetch(`${base}/demo/images/search`, {
+  // 6. Authenticated same-origin POST /app/images/search returns hits and forwards Server-Timing.
+  const searchRes = await fetch(`${base}/app/images/search`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -844,7 +844,7 @@ test("server.mjs enforces auth, same-origin CSRF, corpus fence, and Server-Timin
   assert.equal(searchData.items[0].score, 0.92);
 });
 
-test("GET /demo/images/feed isolates filter_too_broad corpora and scopes total count to matched corpora", async () => {
+test("GET /app/images/feed isolates filter_too_broad corpora and scopes total count to matched corpora", async () => {
   const facetCorpora = [];
   const images = createImages({
     readable: async () => ["archive", "photos"],
@@ -889,7 +889,7 @@ test("GET /demo/images/feed isolates filter_too_broad corpora and scopes total c
   assert.deepEqual(facetCorpora, [["photos"]]);
 });
 
-test("POST /demo/images/search fans out across mixed text-only and multimodal corpora for Text->Image and Image->Image", async () => {
+test("POST /app/images/search fans out across mixed text-only and multimodal corpora for Text->Image and Image->Image", async () => {
   const calls = [];
   const images = createImages({
     readable: async () => ["legacy", "photos"],
@@ -1102,7 +1102,7 @@ test("POST /demo/images/search fans out across mixed text-only and multimodal co
   assert.equal(narrowed.data.excluded_corpora, undefined);
 });
 
-test("GET /demo/images/feed recovers images via bounded page-1 scan when cold image corpus returns filter_too_broad and fails closed on empty partial 503", async () => {
+test("GET /app/images/feed recovers images via bounded page-1 scan when cold image corpus returns filter_too_broad and fails closed on empty partial 503", async () => {
   // 1. Cold image corpus hits 422 filter_too_broad during per-corpus fan-out: bounded page-1 scan
   //    recovers its images and stops after page 1 even when a continuation cursor is returned.
   let unfilteredPhotosPages = 0;
@@ -1407,7 +1407,7 @@ async function withClock(run) {
   }
 }
 
-test("GET /demo/images/feed lists natively by modality, counts beside hydration and serves totals stale-while-revalidate", async () => {
+test("GET /app/images/feed lists natively by modality, counts beside hydration and serves totals stale-while-revalidate", async () => {
   await withClock(async (advance) => {
     const calls = [];
     let count = 4200;
@@ -1476,7 +1476,7 @@ test("GET /demo/images/feed lists natively by modality, counts beside hydration 
   });
 });
 
-test("GET /demo/images/feed falls back to the metadata predicate when the native image listing is refused", async () => {
+test("GET /app/images/feed falls back to the metadata predicate when the native image listing is refused", async () => {
   await withClock(async (advance) => {
     let refusal = { status: 422, data: { code: "invalid_query" } };
     const listings = [];
@@ -1519,7 +1519,7 @@ test("GET /demo/images/feed falls back to the metadata predicate when the native
   });
 });
 
-test("POST /demo/images/search keeps a stale modality refusal for ten minutes while one background probe re-checks it", async () => {
+test("POST /app/images/search keeps a stale modality refusal for ten minutes while one background probe re-checks it", async () => {
   await withClock(async (advance) => {
     const searches = [];
     let legacyRebuilt = false;
@@ -1763,7 +1763,7 @@ test("warmCaptions hydrates leftover Versions with bounded parallelism", async (
   assert.equal(completed, total, "every leftover Version is hydrated");
 });
 
-test("POST /demo/images/search sends include_media, prefers allowlisted HTTP(S) thumbnail_url, and falls back to proxy URL otherwise", async () => {
+test("POST /app/images/search sends include_media, prefers allowlisted HTTP(S) thumbnail_url, and falls back to proxy URL otherwise", async () => {
   const sent = [];
   const images = createImages({
     readable: async () => ["photos"],
@@ -2012,20 +2012,20 @@ test("POST /demo/images/search sends include_media, prefers allowlisted HTTP(S) 
   );
   assert.equal(
     byId.get("rec_absent").media.thumbnail_url,
-    "/demo/explore/records/rec_absent/versions/ver_absent/parts/image%3A0/content?variant=thumbnail",
+    "/app/explore/records/rec_absent/versions/ver_absent/parts/image%3A0/content?variant=thumbnail",
   );
   assert.equal(
     byId.get("rec_js").media.thumbnail_url,
-    "/demo/explore/records/rec_js/versions/ver_js/parts/image/content?variant=thumbnail",
+    "/app/explore/records/rec_js/versions/ver_js/parts/image/content?variant=thumbnail",
   );
   assert.equal("thumbnail_expires_at" in byId.get("rec_js").media, false);
   assert.equal(
     byId.get("rec_relative").media.thumbnail_url,
-    "/demo/explore/records/rec_relative/versions/ver_relative/parts/image/content?variant=thumbnail",
+    "/app/explore/records/rec_relative/versions/ver_relative/parts/image/content?variant=thumbnail",
   );
   assert.equal(
     byId.get("rec_blank").media.thumbnail_url,
-    "/demo/explore/records/rec_blank/versions/ver_blank/parts/image/content?variant=thumbnail",
+    "/app/explore/records/rec_blank/versions/ver_blank/parts/image/content?variant=thumbnail",
   );
   assert.equal(
     byId.get("rec_hydrated_direct").media.thumbnail_url,
@@ -2033,28 +2033,28 @@ test("POST /demo/images/search sends include_media, prefers allowlisted HTTP(S) 
   );
   assert.equal(
     byId.get("rec_hydrated_proxy").media.thumbnail_url,
-    "/demo/explore/records/rec_hydrated_proxy/versions/ver_rec_hydrated_proxy/parts/image/content?variant=thumbnail",
+    "/app/explore/records/rec_hydrated_proxy/versions/ver_rec_hydrated_proxy/parts/image/content?variant=thumbnail",
   );
   assert.equal(
     byId.get("rec_unlisted_origin").media.thumbnail_url,
-    "/demo/explore/records/rec_unlisted_origin/versions/ver_unlisted_origin/parts/image/content?variant=thumbnail",
+    "/app/explore/records/rec_unlisted_origin/versions/ver_unlisted_origin/parts/image/content?variant=thumbnail",
   );
   assert.equal("thumbnail_expires_at" in byId.get("rec_unlisted_origin").media, false);
   assert.equal(
     byId.get("rec_scheme_mismatch").media.thumbnail_url,
-    "/demo/explore/records/rec_scheme_mismatch/versions/ver_scheme_mismatch/parts/image/content?variant=thumbnail",
+    "/app/explore/records/rec_scheme_mismatch/versions/ver_scheme_mismatch/parts/image/content?variant=thumbnail",
   );
   assert.equal(
     byId.get("rec_port_mismatch").media.thumbnail_url,
-    "/demo/explore/records/rec_port_mismatch/versions/ver_port_mismatch/parts/image/content?variant=thumbnail",
+    "/app/explore/records/rec_port_mismatch/versions/ver_port_mismatch/parts/image/content?variant=thumbnail",
   );
   assert.equal(
     byId.get("rec_userinfo").media.thumbnail_url,
-    "/demo/explore/records/rec_userinfo/versions/ver_userinfo/parts/image/content?variant=thumbnail",
+    "/app/explore/records/rec_userinfo/versions/ver_userinfo/parts/image/content?variant=thumbnail",
   );
 });
 
-test("POST /demo/images/search omits include_media and forces proxy URLs when thumbnailOrigins is not configured", async () => {
+test("POST /app/images/search omits include_media and forces proxy URLs when thumbnailOrigins is not configured", async () => {
   const sent = [];
   const images = createImages({
     readable: async () => ["photos"],
@@ -2096,12 +2096,12 @@ test("POST /demo/images/search omits include_media and forces proxy URLs when th
   assert.equal("include_media" in sent[0], false);
   assert.equal(
     data.items[0].media.thumbnail_url,
-    "/demo/explore/records/rec_default/versions/ver_default/parts/image/content?variant=thumbnail",
+    "/app/explore/records/rec_default/versions/ver_default/parts/image/content?variant=thumbnail",
   );
   assert.equal("thumbnail_expires_at" in data.items[0].media, false);
 });
 
-test("POST /demo/images/search retries cleanly without include_media on cores that reject the field", async () => {
+test("POST /app/images/search retries cleanly without include_media on cores that reject the field", async () => {
   const sent = [];
   const images = createImages({
     readable: async () => ["photos"],
@@ -2146,20 +2146,20 @@ test("POST /demo/images/search retries cleanly without include_media on cores th
   assert.equal(data.items.length, 1);
   assert.equal(
     data.items[0].media.thumbnail_url,
-    "/demo/explore/records/rec_legacy/versions/ver_legacy/parts/image/content?variant=thumbnail",
+    "/app/explore/records/rec_legacy/versions/ver_legacy/parts/image/content?variant=thumbnail",
   );
 });
 
-test("server.mjs enforces QUIVR_THUMBNAIL_IMG_ORIGINS in both CSP img-src and /demo/images/search", async (t) => {
+test("server.mjs enforces QUIVR_THUMBNAIL_IMG_ORIGINS in both CSP img-src and /app/images/search", async (t) => {
   const core = http.createServer((req, res) => {
     const url = new URL(req.url, "http://127.0.0.1");
     if (req.method === "POST" && url.pathname === "/v0/corpora") {
       res.writeHead(201, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents" }));
+      return res.end(JSON.stringify({ corpus_id: "home", name: "My documents" }));
     }
-    if (req.method === "GET" && url.pathname === "/v0/corpora/demo") {
+    if (req.method === "GET" && url.pathname === "/v0/corpora/home") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents" }));
+      return res.end(JSON.stringify({ corpus_id: "home", name: "My documents" }));
     }
     if (req.method === "POST" && url.pathname === "/v0/search") {
       res.writeHead(200, { "Content-Type": "application/json" });
@@ -2169,7 +2169,7 @@ test("server.mjs enforces QUIVR_THUMBNAIL_IMG_ORIGINS in both CSP img-src and /d
             {
               record_id: "rec_allowed",
               version_id: "ver_allowed",
-              corpus_id: "demo",
+              corpus_id: "home",
               headline: "Allowed origin",
               caption: "Served directly when allowlisted",
               rank: 1,
@@ -2186,7 +2186,7 @@ test("server.mjs enforces QUIVR_THUMBNAIL_IMG_ORIGINS in both CSP img-src and /d
             {
               record_id: "rec_other",
               version_id: "ver_other",
-              corpus_id: "demo",
+              corpus_id: "home",
               headline: "Unlisted origin",
               caption: "Always proxied",
               rank: 2,
@@ -2218,11 +2218,11 @@ test("server.mjs enforces QUIVR_THUMBNAIL_IMG_ORIGINS in both CSP img-src and /d
     const childEnv = {
       ...process.env,
       PORT: "0",
-      QUIVR_DEMO_WARM_FACETS: "false",
+      QUIVR_APP_WARM_FACETS: "false",
       HOST: "127.0.0.1",
       QUIVR_API_URL: `http://127.0.0.1:${core.address().port}`,
       QUIVR_API_KEY: "test-key",
-      DEMO_PASSWORD: "secret-password",
+      APP_PASSWORD: "secret-password",
       ...extraEnv,
     };
     if (!("QUIVR_THUMBNAIL_IMG_ORIGINS" in extraEnv)) {
@@ -2256,7 +2256,7 @@ test("server.mjs enforces QUIVR_THUMBNAIL_IMG_ORIGINS in both CSP img-src and /d
         reject(new Error(`server exited (${code}): ${errOut}`));
       });
     });
-    const login = await fetch(`${base}/demo/login`, {
+    const login = await fetch(`${base}/app/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Origin: base },
       body: JSON.stringify({ password: "secret-password" }),
@@ -2268,7 +2268,7 @@ test("server.mjs enforces QUIVR_THUMBNAIL_IMG_ORIGINS in both CSP img-src and /d
 
   // 1. Default (unset/empty): CSP img-src stays strictly 'self' data: and all thumbnails use BFF proxy.
   const def = await launch({});
-  const defRes = await fetch(`${def.base}/demo/images/search`, {
+  const defRes = await fetch(`${def.base}/app/images/search`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: def.base, Cookie: def.cookie },
     body: JSON.stringify({ query: "harbor" }),
@@ -2281,19 +2281,19 @@ test("server.mjs enforces QUIVR_THUMBNAIL_IMG_ORIGINS in both CSP img-src and /d
   const defBody = await defRes.json();
   assert.equal(
     defBody.items[0].media.thumbnail_url,
-    "/demo/explore/records/rec_allowed/versions/ver_allowed/parts/image/content?variant=thumbnail",
+    "/app/explore/records/rec_allowed/versions/ver_allowed/parts/image/content?variant=thumbnail",
   );
   assert.equal("thumbnail_expires_at" in defBody.items[0].media, false);
   assert.equal(
     defBody.items[1].media.thumbnail_url,
-    "/demo/explore/records/rec_other/versions/ver_other/parts/image/content?variant=thumbnail",
+    "/app/explore/records/rec_other/versions/ver_other/parts/image/content?variant=thumbnail",
   );
 
   // 2. Configured: CSP img-src appends only exact validated origins; only matching origins expose direct URLs.
   const cfg = await launch({
     QUIVR_THUMBNAIL_IMG_ORIGINS: "https://storage.example, *, https:, https://bad.example/path",
   });
-  const cfgRes = await fetch(`${cfg.base}/demo/images/search`, {
+  const cfgRes = await fetch(`${cfg.base}/app/images/search`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: cfg.base, Cookie: cfg.cookie },
     body: JSON.stringify({ query: "harbor" }),
@@ -2311,7 +2311,7 @@ test("server.mjs enforces QUIVR_THUMBNAIL_IMG_ORIGINS in both CSP img-src and /d
   assert.equal(cfgBody.items[0].media.thumbnail_expires_at, "2030-01-02T03:06:05Z");
   assert.equal(
     cfgBody.items[1].media.thumbnail_url,
-    "/demo/explore/records/rec_other/versions/ver_other/parts/image/content?variant=thumbnail",
+    "/app/explore/records/rec_other/versions/ver_other/parts/image/content?variant=thumbnail",
   );
   assert.equal("thumbnail_expires_at" in cfgBody.items[1].media, false);
 });

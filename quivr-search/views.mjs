@@ -1,9 +1,9 @@
-// The feed's views over several corpora (THE-1171). Each corpus the demo
+// The feed's views over several corpora (THE-1171). Each corpus the app
 // reads has its own feed (feed.mjs) and index (catalog.mjs); a browser picks
 // the corpora it follows, and these merge what it reads: the latest items,
 // the live stream, a day's pages and every number. One corpus is served by
-// its own feed and index as they are. Alerts and sources stay on the demo
-// corpus, where the demo writes.
+// its own feed and index as they are. Alerts and sources stay on the app
+// corpus, where the app writes.
 import { newestFirst, instant, unlisted } from "./feed.mjs";
 import { topics } from "./topics.mjs";
 import { TOPICS, TOPIC_TITLES } from "./catalog.mjs";
@@ -61,13 +61,13 @@ function progress(list) {
 const statusOf = ({ building, partial, complete_after }) => ({ building, partial, complete_after });
 
 /**
- * The corpora a request picks (?corpora=a,b), each one the demo reads, or
- * the demo corpus when it picks none. Any other corpus is refused.
+ * The corpora a request picks (?corpora=a,b), each one the app reads, or
+ * the home corpus when it picks none. Any other corpus is refused.
  */
-export function corporaPicker({ readable, demo }) {
+export function corporaPicker({ readable, home }) {
   return async (params) => {
     const asked = (params.get("corpora") || "").split(",").filter(Boolean);
-    if (!asked.length) return [demo()];
+    if (!asked.length) return [home()];
     const allowed = new Set(await readable());
     if (asked.length > 16 || new Set(asked).size !== asked.length || asked.some((id) => !allowed.has(id)))
       throw Object.assign(new Error("Corpus not allowed."), { status: 403 });

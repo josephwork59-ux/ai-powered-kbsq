@@ -1,6 +1,6 @@
 /**
  * A random idempotency key, as a version 4 UUID. Browsers offer
- * crypto.randomUUID only in a secure context (HTTPS or localhost); a demo
+ * crypto.randomUUID only in a secure context (HTTPS or localhost); an app
  * served over plain HTTP gets one built from crypto.getRandomValues.
  */
 export function randomKey(): string {

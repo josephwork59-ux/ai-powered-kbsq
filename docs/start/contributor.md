@@ -36,7 +36,7 @@ How this repository is organised, tested and changed, for people and coding agen
 - [Report and review campaign candidates](../search-campaign-reporting.md): report exact usage, propose bounded candidates and review campaign promotion
 - [Run a bounded search campaign](../search-campaigns.md): start, resume and stop a bounded configuration search campaign
 - [PostgreSQL test owners](../../internal/adapters/postgres/AGENTS.md): keep PostgreSQL test contracts at their durable owners
-- [Demo test ownership](../../quivr-search/AGENTS.md): keep demo test contracts at their observable owners
+- [App test ownership](../../quivr-search/AGENTS.md): keep web app test contracts at their observable owners
 - [Documentary research evaluation](../../scripts/eval-fixtures/research-agent/README.md): run the documentary research evaluation and interpret its gate reports
 - [SDK test ownership](../../sdks/AGENTS.md): keep each SDK test contract at its owning boundary
 - [Public acceptance suite](../../tests/acceptance/README.md): the public acceptance suite and how to run it

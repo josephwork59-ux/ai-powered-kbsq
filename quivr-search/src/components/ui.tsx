@@ -1,4 +1,4 @@
-// Shared building blocks of the demo's pages, so every tab has the same
+// Shared building blocks of the app's pages, so every tab has the same
 // header, top-bar places and loading, empty and error states.
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";

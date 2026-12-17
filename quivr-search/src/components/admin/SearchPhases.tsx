@@ -1,6 +1,6 @@
 // Recherche: where a search spends its time. One row per phase the engine
 // reports in Server-Timing, with its p50 and p95 over the last searches the
-// demo relayed, on a scale shared by every phase.
+// app relayed, on a scale shared by every phase.
 import { useCallback, useEffect, useState } from "react";
 import { AdminSection, type SectionProps } from "./AdminSection";
 import { APIError, request } from "../../lib/search";
@@ -35,7 +35,7 @@ function useSearchPhases(onUnauthorized: () => void) {
     let timer: ReturnType<typeof setInterval> | undefined;
     const read = () => {
       const mine = ++latest;
-      return request<SearchPhases>("/demo/admin/search-phases", undefined, controller.signal)
+      return request<SearchPhases>("/app/admin/search-phases", undefined, controller.signal)
         .then((next) => {
           if (mine !== latest) return;
           setData(next);

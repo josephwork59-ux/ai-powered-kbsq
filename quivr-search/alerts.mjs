@@ -1,20 +1,20 @@
-// Alerts of the demo (THE-734, THE-763), behind facade-owned /demo/alerts routes.
+// Alerts of the app (THE-734, THE-763), behind facade-owned /app/alerts routes.
 //
 // An alert is a Saved Query holding an alerts expression (plugins/alerts) and
 // the Subscription that pins it to the alerts evaluator. The facade forces the
-// demo corpus, the evaluator and one
+// home corpus, the evaluator and one
 // opaque Subscription Owner, so the browser only chooses a name and either a
 // keyword query or, when the deployment offers them, a plain-language
-// description judged by a classifier (`described`, see DEMO_DESCRIBED_ALERTS).
-// Every /demo/alerts/:id route first checks that the Subscription has that
-// owner and that its Saved Query targets the demo corpus; anything else is 404.
+// description judged by a classifier (`described`, see APP_DESCRIBED_ALERTS).
+// Every /app/alerts/:id route first checks that the Subscription has that
+// owner and that its Saved Query targets the home corpus; anything else is 404.
 //
 // What an alert caught is read from Matches (GET /v0/matches), which exist
-// whatever happens to webhook delivery: the demo needs no webhook receiver.
+// whatever happens to webhook delivery: the app needs no webhook receiver.
 // The core lists only active Subscriptions, so the facade remembers the ids of
 // the alerts it created (paused ones included) in a small registry.
 //
-// POST /demo/alerts/preview asks the core what an alert being written would
+// POST /app/alerts/preview asks the core what an alert being written would
 // have caught among the newest articles (POST /v0/subscription-previews),
 // with the same forced corpus and evaluator; it saves nothing.
 
@@ -28,7 +28,7 @@ const QUERIES_MAX = 512;
 const DESCRIPTION = { min: 3, max: 1000 };
 // Source Namespaces a described alert may be limited to, as in the plugin's schema.
 const SOURCES_MAX = 64;
-const ACTION = /^\/demo\/alerts\/([\w-]+)(?:\/(pause|resume|edit|delete))?$/;
+const ACTION = /^\/app\/alerts\/([\w-]+)(?:\/(pause|resume|edit|delete))?$/;
 // A preview judges this many of the newest articles (POST /v0/subscription-previews).
 // Each article of a described preview is one paid classifier call: fewer of them.
 const PREVIEW = { keywords: 50, described: 20 };
@@ -37,7 +37,7 @@ const PREVIEW_SHOWN = 3; // caught articles a preview shows
 const unavailable = () => ({
   status: 503,
   data: {
-    code: "demo_unavailable",
+    code: "app_unavailable",
     message: "Monitoring is temporarily unavailable. Try again.",
     retryable: true,
   },
@@ -245,7 +245,7 @@ export function alertRoutes({
     return pending;
   }
 
-  // The Subscription and its pinned query when it is one of the demo's alerts;
+  // The Subscription and its pinned query when it is one of the app's alerts;
   // a core outage is passed on, anything else is 404.
   async function own(id, corpus, listed) {
     const sub = listed
@@ -291,7 +291,7 @@ export function alertRoutes({
     expression: query.definition.expression,
     match_count: caught.items.length,
     capped: caught.capped,
-    // When the demo created it; absent for alerts it found already there.
+    // When the app created it; absent for alerts it found already there.
     created_at: registry.created?.(sub.subscription_id),
   });
 
@@ -466,7 +466,7 @@ export function alertRoutes({
 
   // Every open page rereads the list on each change it sees, and the list
   // reads every Match of every alert. A list is read again only once the
-  // demo corpus's change feed has moved: its head cursor, an opaque token,
+  // home corpus's change feed has moved: its head cursor, an opaque token,
   // is the same while nothing changed. Concurrent callers share one read.
   let shared = null;
   async function sharedList(corpus) {
@@ -505,13 +505,13 @@ export function alertRoutes({
     const match = expression(body);
     const name = alertName(body);
     const saved = await upstream("/v0/saved-queries", "POST", {
-      idempotency_key: `demo-alert:${idem}`,
+      idempotency_key: `app-alert:${idem}`,
       name,
       definition: definition(corpus, match),
     });
     if (saved.status !== 201 && saved.status !== 200) return saved;
     const sub = await upstream("/v0/subscriptions", "POST", {
-      idempotency_key: `demo-alert-subscription:${idem}`,
+      idempotency_key: `app-alert-subscription:${idem}`,
       name,
       saved_query_id: saved.data.saved_query_id,
       saved_query_version_id: saved.data.current_version.version_id,
@@ -524,7 +524,7 @@ export function alertRoutes({
         await upstream(
           `/v0/saved-queries/${encodeURIComponent(saved.data.saved_query_id)}/delete`,
           "POST",
-          { idempotency_key: `demo-alert-discard:${idem}` },
+          { idempotency_key: `app-alert-discard:${idem}` },
         );
       return sub;
     }
@@ -549,17 +549,17 @@ export function alertRoutes({
       result = await upstream(
         `${path}/${action === "pause" ? "disable" : "enable"}`,
         "POST",
-        { idempotency_key: `demo-alert-${action}:${idem}` },
+        { idempotency_key: `app-alert-${action}:${idem}` },
       );
     else if (action === "delete") {
       result = await upstream(`${path}/delete`, "POST", {
-        idempotency_key: `demo-alert-delete:${idem}`,
+        idempotency_key: `app-alert-delete:${idem}`,
       });
       if (result.status !== 200) return result;
       await upstream(
         `/v0/saved-queries/${encodeURIComponent(sub.current_version.saved_query_id)}/delete`,
         "POST",
-        { idempotency_key: `demo-alert-delete-query:${idem}` },
+        { idempotency_key: `app-alert-delete-query:${idem}` },
       );
       const version = sub.current_version.saved_query_version_id;
       if (version) queries.delete(version);
@@ -572,14 +572,14 @@ export function alertRoutes({
       // not their Versions: what the alert caught stays attached to it.
       if (name !== sub.name) {
         result = await upstream(`${path}/rename`, "POST", {
-          idempotency_key: `demo-alert-rename:${idem}`,
+          idempotency_key: `app-alert-rename:${idem}`,
           name,
         });
         if (result.status !== 200) return result;
         const renamed = await upstream(
           `/v0/saved-queries/${encodeURIComponent(sub.current_version.saved_query_id)}/rename`,
           "POST",
-          { idempotency_key: `demo-alert-rename-query:${idem}`, name },
+          { idempotency_key: `app-alert-rename-query:${idem}`, name },
         );
         if (renamed.status !== 200) return renamed;
       }
@@ -602,13 +602,13 @@ export function alertRoutes({
       `/v0/saved-queries/${encodeURIComponent(sub.current_version.saved_query_id)}/versions`,
       "POST",
       {
-        idempotency_key: `demo-alert-edit:${idem}`,
+        idempotency_key: `app-alert-edit:${idem}`,
         definition: definition(corpus, next),
       },
     );
     if (version.status !== 201 && version.status !== 200) return version;
     const result = await upstream(`${path}/versions`, "POST", {
-      idempotency_key: `demo-alert-edit-subscription:${idem}`,
+      idempotency_key: `app-alert-edit-subscription:${idem}`,
       saved_query_version_id: version.data.version_id,
       evaluator: pin,
     });
@@ -657,7 +657,7 @@ export function alertRoutes({
     };
   }
 
-  // What the alerts caught, for the demo's numbers (catalog.mjs): the last
+  // What the alerts caught, for the app's numbers (catalog.mjs): the last
   // list read answers at once, and one older than a minute is read again
   // behind it, so counting never waits for Matches to be paged.
   let asked = null;
@@ -695,14 +695,14 @@ export function alertRoutes({
 
   /** The response for an alerts route, or undefined when the path is not one. */
   async function route(req, path, corpus) {
-    if (path !== "/demo/alerts" && !path.startsWith("/demo/alerts/")) return;
+    if (path !== "/app/alerts" && !path.startsWith("/app/alerts/")) return;
     let response;
     try {
-      if (path === "/demo/alerts") {
+      if (path === "/app/alerts") {
         if (req.method === "GET") response = await sharedList(corpus);
         else if (req.method === "POST")
           response = await changing(() => create(req, corpus));
-      } else if (path === "/demo/alerts/preview") {
+      } else if (path === "/app/alerts/preview") {
         if (req.method === "POST") response = await preview(req, corpus);
       } else {
         const match = path.match(ACTION);
@@ -713,7 +713,7 @@ export function alertRoutes({
           response = await changing(() => act(req, match[1], match[2], corpus));
       }
     } catch (error) {
-      if (path === "/demo/alerts/preview" && error?.name === "TimeoutError")
+      if (path === "/app/alerts/preview" && error?.name === "TimeoutError")
         return {
           status: 504,
           data: {

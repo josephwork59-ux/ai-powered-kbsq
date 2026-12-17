@@ -184,23 +184,23 @@ def main():
     try:
         described = subscription_plugin.described_mode(verify)
         prepare_and_start(isolated, stack, verify, described)
-        demo_port = port() if isolated else int(os.environ.get('DEMO_PORT', '5183'))
-        demo_password = secrets.token_hex(24) if isolated else os.environ.get('DEMO_PASSWORD', '')
+        demo_port = port() if isolated else int(os.environ.get('APP_PORT', '5183'))
+        demo_password = secrets.token_hex(24) if isolated else os.environ.get('APP_PASSWORD', '')
         env = {**os.environ, 'HOST': '127.0.0.1', 'PORT': str(demo_port),
                'QUIVR_API_URL': f"http://127.0.0.1:{stack.state['api_port']}",
-               'QUIVR_API_KEY': stack.state['demo'], 'DEMO_PASSWORD': demo_password,
-               'DEMO_SECURE_COOKIE': 'false', 'DEMO_STATE_FILE': str(stack.directory / 'demo-state.json'),
+               'QUIVR_API_KEY': stack.state['demo'], 'APP_PASSWORD': demo_password,
+               'APP_SECURE_COOKIE': 'false', 'APP_STATE_FILE': str(stack.directory / 'demo-state.json'),
                # Keyword alerts use the pinned plugin and read Matches through the API.
-               'QUIVR_DEMO_ALERTS_EVALUATOR': subscription_plugin.KEYWORD_EVALUATOR,
-               'DEMO_DESCRIBED_ALERTS': 'true' if described != 'off' else ''}
+               'QUIVR_APP_ALERTS_EVALUATOR': subscription_plugin.KEYWORD_EVALUATOR,
+               'APP_DESCRIBED_ALERTS': 'true' if described != 'off' else ''}
         feeds_url = None
         if verify:
             # The Admin tab rereads the engine's rollups as often as the stack writes them (OBSERVABILITY_OVERRIDES).
-            env['DEMO_STATS_MS'] = '200'
+            env['APP_STATS_MS'] = '200'
         if isolated:
             # Browser tests and the performance corpus use feeds from a local test site, never the internet.
             feeds_server, feeds_url = fake_feeds.start(port=port())
-            env.update(DEMO_FEED_PRIVATE_ORIGINS=feeds_url, DEMO_FEED_SUGGESTIONS=json.dumps([
+            env.update(APP_FEED_PRIVATE_ORIGINS=feeds_url, APP_FEED_SUGGESTIONS=json.dumps([
                 {'title': 'Fil continu exemple', 'url': feeds_url + '/feeds/ticker.xml?run=suggested'},
                 {'title': 'La Revue exemple — Monde', 'url': feeds_url + '/feeds/world.xml?run=suggested'}]))
         base = f'http://127.0.0.1:{demo_port}'
@@ -218,8 +218,8 @@ def main():
                     raise RuntimeError('demo readiness timed out')
                 time.sleep(.1)
         if verify:
-            test_env = {**os.environ, 'QUIVR_DEMO_URL': base, 'QUIVR_DEMO_PASSWORD': demo_password, 'QUIVR_DEMO_FEEDS_URL': feeds_url,
-                        'QUIVR_DEMO_ARTIFACTS': str(stack.directory / 'browser')}
+            test_env = {**os.environ, 'QUIVR_APP_URL': base, 'QUIVR_APP_PASSWORD': demo_password, 'QUIVR_APP_FEEDS_URL': feeds_url,
+                        'QUIVR_APP_ARTIFACTS': str(stack.directory / 'browser')}
             print('Running frontend unit tests', flush=True)
             try:
                 run_frontend_tests(['npm', 'run', 'test:unit', '--prefix', 'quivr-search'], test_env, UNIT_TEST_TIMEOUT)

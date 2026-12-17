@@ -1,4 +1,4 @@
-// The Admin tab through the demo facade (admin.mjs): the demo corpus's latest
+// The Admin tab through the app facade (admin.mjs): the home corpus's latest
 // documents with one cell per step, the numbers of the last hour and day, and
 // one document's timeline. Read-only; no core credential reaches the browser.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -109,14 +109,14 @@ export interface Timeline {
 
 export const fetchAdmin = (signal?: AbortSignal) =>
   request<{ documents: AdminRow[]; stats: AdminStats; live: boolean }>(
-    "/demo/admin",
+    "/app/admin",
     undefined,
     signal,
   );
 
 export const fetchTimeline = (version: string, signal?: AbortSignal) =>
   request<Timeline>(
-    `/demo/admin/documents/${encodeURIComponent(version)}/timeline`,
+    `/app/admin/documents/${encodeURIComponent(version)}/timeline`,
     undefined,
     signal,
   );
@@ -324,7 +324,7 @@ export function useAdminStream(onUnauthorized: () => void) {
         ),
       );
     };
-    const source = new EventSource("/demo/admin/stream");
+    const source = new EventSource("/app/admin/stream");
     void load();
     source.onopen = () => {
       setConnected(true);

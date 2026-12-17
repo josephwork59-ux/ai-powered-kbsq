@@ -1,4 +1,4 @@
-// The Veille feed through the demo facade: a snapshot and a live SSE stream
+// The Veille feed through the app facade: a snapshot and a live SSE stream
 // the facade builds from the core change feed. No core credential or cursor
 // reaches the browser.
 import { request } from "./search.ts";
@@ -36,23 +36,23 @@ export interface FeedItem {
 }
 
 /** Texts added from this web app use this namespace. */
-export const HAND_NAMESPACE = "web-demo";
+export const HAND_NAMESPACE = "web-app";
 
 /**
  * A facade path for the corpora the feed follows: `scope` is their ids
- * joined by commas, or "" for the demo corpus alone.
+ * joined by commas, or "" for the home corpus alone.
  */
 export const scoped = (path: string, scope: string) =>
   scope ? `${path}${path.includes("?") ? "&" : "?"}corpora=${encodeURIComponent(scope)}` : path;
 
 export const fetchFeed = (scope: string, signal?: AbortSignal) =>
   request<{ items: FeedItem[]; live: boolean }>(
-    scoped("/demo/feed", scope),
+    scoped("/app/feed", scope),
     undefined,
     signal,
   );
 
-export const feedStream = (scope: string) => scoped("/demo/feed/stream", scope);
+export const feedStream = (scope: string) => scoped("/app/feed/stream", scope);
 
 type Dates = Pick<FeedItem, "record_id" | "received_at" | "published_at">;
 const sortKey = (item: Dates) => item.received_at || item.published_at || "";
@@ -72,7 +72,7 @@ export const fetchFeedPage = (
   signal?: AbortSignal,
 ) =>
   request<{ items: FeedItem[]; next_cursor?: string }>(
-    scoped(`/demo/feed/page?${new URLSearchParams({ ...bounds, ...(cursor ? { cursor } : {}) })}`, scope),
+    scoped(`/app/feed/page?${new URLSearchParams({ ...bounds, ...(cursor ? { cursor } : {}) })}`, scope),
     undefined,
     signal,
   );
@@ -84,7 +84,7 @@ export const fetchFeedPage = (
  */
 export const fetchFeedDays = (bounds: string[], scope: string, signal?: AbortSignal) =>
   request<{ total: number; days: number[]; older: number; as_of: string }>(
-    scoped(`/demo/feed/days?${new URLSearchParams({ bounds: bounds.join(",") })}`, scope),
+    scoped(`/app/feed/days?${new URLSearchParams({ bounds: bounds.join(",") })}`, scope),
     undefined,
     signal,
   );

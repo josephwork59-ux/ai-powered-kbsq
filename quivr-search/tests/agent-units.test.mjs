@@ -15,7 +15,7 @@ import { transcriptTiming } from "../agent/timing.ts";
 import { filterLabels } from "../agent/turn.ts";
 
 const config = readAgentConfig({
-  DEMO_AGENT_ENABLED: "true",
+  APP_AGENT_ENABLED: "true",
   AZURE_FOUNDRY_ENDPOINT: "https://models.example.test/openai/v1",
   AZURE_FOUNDRY_KEY: "k",
   AZURE_FOUNDRY_MODELS: "alpha,beta",
@@ -155,14 +155,14 @@ test("configuration enables the agent only when complete, lists the default, and
     [true, ["alpha", "beta"], "alpha", "http://core.example.test/mcp", "engine-key", 16],
   );
   assert.deepEqual(sessionFields(config), { agent_enabled: true, agent_models: ["alpha", "beta"], agent_default_model: "alpha" });
-  const base = { DEMO_AGENT_ENABLED: "true", AZURE_FOUNDRY_ENDPOINT: "https://m.example.test/v1", AZURE_FOUNDRY_KEY: "k", AZURE_FOUNDRY_MODEL: "alpha", QUIVR_MCP_URL: "https://c.example.test/mcp", QUIVR_MCP_READ_API_KEY: "r" };
+  const base = { APP_AGENT_ENABLED: "true", AZURE_FOUNDRY_ENDPOINT: "https://m.example.test/v1", AZURE_FOUNDRY_KEY: "k", AZURE_FOUNDRY_MODEL: "alpha", QUIVR_MCP_URL: "https://c.example.test/mcp", QUIVR_MCP_READ_API_KEY: "r" };
   // The default is selectable even when the list omits it; a list alone picks its first.
   assert.deepEqual(readAgentConfig({ ...base, AZURE_FOUNDRY_MODELS: "beta" }).models, ["alpha", "beta"]);
   assert.equal(readAgentConfig({ ...base, AZURE_FOUNDRY_MODEL: "", AZURE_FOUNDRY_MODELS: "beta,gamma" }).defaultModel, "beta");
   // The read key is preferred over the general one.
   assert.equal(readAgentConfig({ ...base, QUIVR_API_KEY: "general" }).mcpKey, "r");
   const off = (env) => readAgentConfig({ ...base, ...env });
-  assert.equal(off({ DEMO_AGENT_ENABLED: "yes" }).enabled, false);
+  assert.equal(off({ APP_AGENT_ENABLED: "yes" }).enabled, false);
   assert.match(off({ AZURE_FOUNDRY_KEY: "" }).reason, /^missing AZURE_FOUNDRY_KEY$/u);
   assert.match(off({ AZURE_FOUNDRY_ENDPOINT: "http://remote.example.test/v1" }).reason, /https/u);
   assert.equal(off({ AZURE_FOUNDRY_ENDPOINT: "http://127.0.0.1:9/v1" }).enabled, true, "plain http is for a loopback stub only");
@@ -589,7 +589,7 @@ test("a kept sentence keeps its line's break and block syntax, whichever sentenc
 });
 
 test("a narration line leaves as plain, capped text, or not at all when it carries an id, a nonce, evidence, HTML or an address", () => {
-  const forbidden = { nonce: "9f2c4e1a7b3d5f60aa11bb22", ids: ["rec_storm", "ver_storm_2", "demo"] };
+  const forbidden = { nonce: "9f2c4e1a7b3d5f60aa11bb22", ids: ["rec_storm", "ver_storm_2", "home"] };
   const cases = [
     ["Je cherche les déclarations de **mars 2025** [3] pour compléter la chronologie.", "Je cherche les déclarations de mars 2025 pour compléter la chronologie."],
     ["Je lis\u202e l’[article](plus-bas) de `juin`\n\n# en entier", "Je lis l’article de juin en entier"],
@@ -600,7 +600,7 @@ test("a narration line leaves as plain, capped text, or not at all when it carri
     ["Je lis <img src=x onerror=alert(1)>", undefined],
     ["Voir www.exemple.org pour la suite", undefined],
     // A short corpus handle is a word, not a secret.
-    ["Je cherche dans le corpus demo.", "Je cherche dans le corpus demo."],
+    ["Je cherche dans le corpus home.", "Je cherche dans le corpus home."],
     ["[1] [2]", undefined],
     [42, undefined],
   ];

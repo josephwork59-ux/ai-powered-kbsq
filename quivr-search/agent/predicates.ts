@@ -1,6 +1,6 @@
 // Metadata predicates, normalized so that one field is one constraint however it was spelled.
 //
-// The demo accepts `published_at` and `metadata.published_at` as the same engine field, so a request
+// The app accepts `published_at` and `metadata.published_at` as the same engine field, so a request
 // can carry both. They must be folded into one predicate that holds both constraints, never
 // let the later replace the earlier: a mandatory bound is only ever tightened.
 import type { MetadataFilter } from "./contract.ts";

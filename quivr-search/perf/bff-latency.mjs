@@ -11,17 +11,17 @@ const samples = 21;
 const alertSize = 30;
 const records = Array.from({ length: 48 }, (_, i) => ({
   record_id: `record-${i}`, current_version_id: `version-${i}`,
-  source: { corpus_id: "demo", namespace: "archive" },
+  source: { corpus_id: "home", namespace: "archive" },
 }));
 const versionRecords = Array.from({ length: samples }, (_, i) => ({
-  record_id: `version-probe-${i}`, source: { corpus_id: "demo", namespace: "archive" },
+  record_id: `version-probe-${i}`, source: { corpus_id: "home", namespace: "archive" },
 }));
 const searchRecords = Array.from({ length: samples }, (_, i) => ({
-  record_id: `search-probe-${i}`, source: { corpus_id: "demo", namespace: "archive" },
+  record_id: `search-probe-${i}`, source: { corpus_id: "home", namespace: "archive" },
 }));
 const alertRecords = Array.from({ length: samples * alertSize }, (_, i) => ({
   record_id: `alert-record-${i}`, current_version_id: `alert-version-${i}`,
-  source: { corpus_id: "demo", namespace: "archive" },
+  source: { corpus_id: "home", namespace: "archive" },
 }));
 const byId = new Map([...records, ...versionRecords, ...searchRecords, ...alertRecords].map((r) => [r.record_id, r]));
 const media = { part_key: "image", media_type: "image/jpeg", blob_id: "example-image" };
@@ -54,9 +54,9 @@ const core = http.createServer(async (req, res) => {
   let status = 200;
   if (path === "/v0/corpora" && req.method === "POST") {
     status = 201;
-    data = { corpus_id: "demo" };
-  } else if (path === "/v0/corpora/demo") {
-    data = { corpus_id: "demo" };
+    data = { corpus_id: "home" };
+  } else if (path === "/v0/corpora/home") {
+    data = { corpus_id: "home" };
   } else if (path === "/v0/search") {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
@@ -71,11 +71,11 @@ const core = http.createServer(async (req, res) => {
     data = { items: [{ name: "default" }] };
   } else if (path.startsWith("/v0/subscriptions/")) {
     data = {
-      subscription_id: path.split("/").at(-1), owner: "quivr-web-demo", enabled: true,
+      subscription_id: path.split("/").at(-1), owner: "quivr-web-app", enabled: true,
       current_version: { saved_query_id: "query", saved_query_version_id: "query-version" },
     };
   } else if (path === "/v0/saved-queries/query/versions/query-version") {
-    data = { definition: { corpus_ids: ["demo"], expression: { kind: "keywords" } } };
+    data = { definition: { corpus_ids: ["home"], expression: { kind: "keywords" } } };
   } else if (path === "/v0/matches") {
     const i = Number(url.searchParams.get("subscription_id").split("-").at(-1));
     data = { items: alertRecords.slice((i - 1) * alertSize, i * alertSize).map((record) => ({
@@ -103,9 +103,9 @@ const core = http.createServer(async (req, res) => {
 });
 core.listen(0, "127.0.0.1");
 await once(core, "listening");
-const demo = spawn(process.execPath, ["server.mjs"], {
+const app = spawn(process.execPath, ["server.mjs"], {
   cwd: process.argv[2] ? resolve(process.argv[2]) : fileURLToPath(new URL("../", import.meta.url)),
-  env: { QUIVR_API_URL: `http://127.0.0.1:${core.address().port}`, QUIVR_API_KEY: "fixture", DEMO_PASSWORD: "", QUIVR_DEMO_CORPORA: "", HOST: "127.0.0.1", PORT: "0" },
+  env: { QUIVR_API_URL: `http://127.0.0.1:${core.address().port}`, QUIVR_API_KEY: "fixture", APP_PASSWORD: "", QUIVR_APP_CORPORA: "", HOST: "127.0.0.1", PORT: "0" },
   stdio: ["ignore", "pipe", "inherit"],
 });
 function median(values) {
@@ -123,18 +123,18 @@ function summarize(values) {
   };
 }
 async function listeningURL() {
-  const lines = createInterface({ input: demo.stdout, crlfDelay: Infinity });
+  const lines = createInterface({ input: app.stdout, crlfDelay: Infinity });
   const timeout = setTimeout(() => lines.close(), 5_000);
   try {
     for await (const line of lines) {
-      const address = /^Quivr demo listening on (127\.0\.0\.1:\d+)$/.exec(line)?.[1];
+      const address = /^Quivr app listening on (127\.0\.0\.1:\d+)$/.exec(line)?.[1];
       if (address) return `http://${address}`;
     }
-    throw new Error("Demo exited or timed out before announcing its listening address");
+    throw new Error("App exited or timed out before announcing its listening address");
   } finally {
     clearTimeout(timeout);
     lines.close();
-    demo.stdout.resume();
+    app.stdout.resume();
   }
 }
 
@@ -154,16 +154,16 @@ try {
     }
     return { calls: routes.length, storageReads, ms: performance.now() - started };
   }
-  await request("/demo/session");
-  const images = await request("/demo/images/search", {
+  await request("/app/session");
+  const images = await request("/app/images/search", {
     method: "POST", headers: { "Content-Type": "application/json", Origin: base },
     body: JSON.stringify({ query: "harbor" }),
   }, 48);
-  const feed = await request("/demo/feed/page?after=2026-01-01T00:00:00Z&before=2026-01-02T00:00:00Z", undefined, 40);
+  const feed = await request("/app/feed/page?after=2026-01-01T00:00:00Z&before=2026-01-02T00:00:00Z", undefined, 40);
   const cold = [];
   const warm = [];
   for (let i = 0; i < samples; i++) {
-    const path = `/demo/explore/records/record-${i}/versions/version-${i}/parts/image/content?variant=thumbnail`;
+    const path = `/app/explore/records/record-${i}/versions/version-${i}/parts/image/content?variant=thumbnail`;
     cold.push(await request(path));
     warm.push(await request(path));
   }
@@ -176,17 +176,17 @@ try {
   const alertWarm = [];
   await request("/v0/search", {
     method: "POST", headers: { "Content-Type": "application/json", Origin: base },
-    body: JSON.stringify({ query: "search-probe", corpus_ids: ["demo"] }),
+    body: JSON.stringify({ query: "search-probe", corpus_ids: ["home"] }),
   }, samples);
   // Prime the saved query without warming any of the measured records.
-  await request("/demo/alerts/alert-0", undefined, 0, (data) => data.matches);
+  await request("/app/alerts/alert-0", undefined, 0, (data) => data.matches);
   for (let i = 0; i < samples; i++) {
     profileWarm.push(await request("/v0/search/profiles", undefined, 1));
     const versionPath = `/v0/records/version-probe-${i}/versions/probe-version-${i}`;
     versionCold.push(await request(versionPath));
     versionWarm.push(await request(versionPath));
     searchFollowup.push(await request(`/v0/records/search-probe-${i}/versions/search-version-${i}`));
-    const alertPath = `/demo/alerts/alert-${i + 1}`;
+    const alertPath = `/app/alerts/alert-${i + 1}`;
     alertCold.push(await request(alertPath, undefined, alertSize, (data) => data.matches.filter((m) => m.available)));
     alertWarm.push(await request(alertPath, undefined, alertSize, (data) => data.matches.filter((m) => m.available)));
   }
@@ -229,9 +229,9 @@ try {
     thumbnail_warm_storage_reads: median(warm.map((sample) => sample.storageReads)),
   }, null, 2));
 } finally {
-  if (demo.exitCode === null && demo.signalCode === null) {
-    const exited = once(demo, "exit");
-    demo.kill();
+  if (app.exitCode === null && app.signalCode === null) {
+    const exited = once(app, "exit");
+    app.kill();
     await exited;
   }
   core.closeAllConnections();

@@ -1,6 +1,6 @@
 // The names people gave their sources. The core names a source by its Source
 // Namespace only, which Records and alerts keep using; the facade keeps the
-// name shown instead (POST /demo/sources/rename) and returns it with each
+// name shown instead (POST /app/sources/rename) and returns it with each
 // connector. Every label of a source in the app reads it from here.
 const names = new Map<string, string>();
 

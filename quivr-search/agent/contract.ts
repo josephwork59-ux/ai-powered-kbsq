@@ -1,5 +1,5 @@
 // The wire contract of the documentary research agent: the shapes the browser
-// and the evaluator read from `GET /demo/session` and `POST /demo/agent/stream`.
+// and the evaluator read from `GET /app/session` and `POST /app/agent/stream`.
 //
 // Types and constants only, no runtime code: the browser imports it with
 // `import type`, so it adds nothing to a bundle.
@@ -49,7 +49,7 @@ export const AGENT_REQUEST_LIMITS = {
   maxPredicates: 16,
 } as const;
 
-// ── GET /demo/session ────────────────────────────────────────────────────────
+// ── GET /app/session ────────────────────────────────────────────────────────
 
 /**
  * The session fields the agent adds. Always present: with the agent off they
@@ -66,9 +66,9 @@ export interface AgentSession extends AgentSessionFields {
   name: string;
 }
 
-// ── POST /demo/agent/stream: request ─────────────────────────────────────────
+// ── POST /app/agent/stream: request ─────────────────────────────────────────
 
-/** A metadata predicate, exactly as `?metadata=` takes it on `/demo/explore`
+/** A metadata predicate, exactly as `?metadata=` takes it on `/app/explore`
  * and as the engine's `filter.metadata` takes it. At least one of `any_of`,
  * `gte`, `lte`; at most one predicate per field; dates are RFC 3339 with an offset. */
 export interface MetadataFilter {
@@ -95,7 +95,7 @@ export interface AgentRequestBody {
   model?: string;
   /** Default `fast`. */
   mode?: AgentMode;
-  /** Corpus ids to search. Intersected with the corpora the demo may read; omitted means all of them. */
+  /** Corpus ids to search. Intersected with the corpora the app may read; omitted means all of them. */
   corpora?: string[];
   /** Filters every search of the turn must satisfy; the model cannot remove them. */
   predicates?: MetadataFilter[];
@@ -107,7 +107,7 @@ export interface AgentRequestBody {
   modalities?: AgentModality[];
 }
 
-// ── POST /demo/agent/stream: response (AI SDK v6 UIMessageStream over SSE) ───
+// ── POST /app/agent/stream: response (AI SDK v6 UIMessageStream over SSE) ───
 
 /** Aggregate counters of one turn: public numbers, never content. */
 export interface AgentUsage {
@@ -283,14 +283,14 @@ export interface CaveatData {
 /**
  * One photo of `data-images`. The harness, not the model, searched for it with the user's
  * question over the turn's corpora and predicates: no pixel, caption or field of it is sent to
- * the model, and the answer never cites it. The browser reads its thumbnail through the demo's
+ * the model, and the answer never cites it. The browser reads its thumbnail through the app's
  * authenticated part content route, never from a storage URL.
  */
 export interface ImageData {
   record_id: string;
   version_id: string;
   corpus_id: string;
-  /** The image Part: `/demo/explore/records/<record_id>/versions/<version_id>/parts/<part_key>/content?variant=thumbnail`. */
+  /** The image Part: `/app/explore/records/<record_id>/versions/<version_id>/parts/<part_key>/content?variant=thumbnail`. */
   part_key: string;
   media_type?: string;
   width?: number;

@@ -36,8 +36,8 @@ jobs:
         node-version: 24.21.0
     - name: Check facet freshness and search latency
       env:
-        DEMO_URL: ${{ vars.DEMO_URL }}
-        DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        APP_URL: ${{ vars.DEMO_URL }}
+        APP_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
       run: node quivr-search/scripts/demo-canary.mjs
   canary:
     name: Demo tester army
@@ -51,12 +51,12 @@ jobs:
     - name: Verify canary configuration
       id: config
       env:
-        DEMO_URL: ${{ vars.DEMO_URL }}
-        DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        APP_URL: ${{ vars.DEMO_URL }}
+        APP_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
       run: |
-        if [ -z "$DEMO_URL" ] || [ -z "$DEMO_PASSWORD" ]; then
+        if [ -z "$APP_URL" ] || [ -z "$APP_PASSWORD" ]; then
           echo "configured=false" >> "$GITHUB_OUTPUT"
-          echo "Skipping Demo Tester Army: DEMO_URL or DEMO_PASSWORD is not configured." >> "$GITHUB_STEP_SUMMARY"
+          echo "Skipping Demo Tester Army: APP_URL or APP_PASSWORD is not configured." >> "$GITHUB_STEP_SUMMARY"
           exit 0
         fi
         echo "configured=true" >> "$GITHUB_OUTPUT"
@@ -80,8 +80,8 @@ jobs:
     - if: steps.config.outputs.configured == 'true'
       name: Run Demo Tester Army
       env:
-        DEMO_URL: ${{ vars.DEMO_URL }}
-        DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        APP_URL: ${{ vars.DEMO_URL }}
+        APP_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
         SKIP_BROWSER: ${{ inputs.skip_browser == true && 'true' || 'false' }}
       run: |
         extra_args=()

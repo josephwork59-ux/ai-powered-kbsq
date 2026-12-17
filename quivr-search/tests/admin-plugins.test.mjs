@@ -73,7 +73,7 @@ test("a core 5xx becomes one clean retryable error and is not replayed from the 
   });
   const failed = await read();
   assert.equal(failed.status, 503);
-  assert.equal(failed.data.code, "demo_unavailable");
+  assert.equal(failed.data.code, "app_unavailable");
   assert.equal(failed.data.retryable, true);
   assert.ok(!JSON.stringify(failed).includes("upstream detail"));
   // Still inside the 10 s window: a failed read is asked again, not replayed.

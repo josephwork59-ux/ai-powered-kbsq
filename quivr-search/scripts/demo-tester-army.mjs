@@ -4,8 +4,8 @@
 // URL, catching 5xx/422 regressions, broken images, console errors, and layout
 // overflows automatically.
 //
-// Reads DEMO_URL (or --url) and DEMO_PASSWORD strictly from environment
-// variables. Never prints DEMO_PASSWORD, session cookies, or tokens.
+// Reads APP_URL (or --url) and APP_PASSWORD strictly from environment
+// variables. Never prints APP_PASSWORD, session cookies, or tokens.
 
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -27,11 +27,11 @@ Usage:
   npm run test:live-demo -- [options]
 
 Environment variables:
-  DEMO_URL             Target demo base URL (e.g. https://demo.example.com)
-  DEMO_PASSWORD        Demo password (read strictly from env; never printed)
+  APP_URL             Target demo base URL (e.g. https://demo.example.com)
+  APP_PASSWORD        Demo password (read strictly from env; never printed)
 
 Options:
-  --url <url>          Target demo base URL (overrides DEMO_URL)
+  --url <url>          Target demo base URL (overrides APP_URL)
   --skip-browser       Run Phase A (HTTP endpoints) only
   --endpoints-only     Alias for --skip-browser
   --report-dir <dir>   Output directory for report.json, report.md & screenshots
@@ -45,8 +45,8 @@ Options:
 
 export function parseArgs(argv, env = process.env) {
   const opts = {
-    url: env.DEMO_URL || "",
-    password: env.DEMO_PASSWORD || "",
+    url: env.APP_URL || "",
+    password: env.APP_PASSWORD || "",
     skipBrowser: false,
     reportDir: DEFAULT_REPORT_DIR,
     json: false,
@@ -88,7 +88,7 @@ export function parseArgs(argv, env = process.env) {
     }
   }
   if (!opts.help) {
-    if (!opts.url) throw new Error("Missing target URL: set DEMO_URL or pass --url <url>.");
+    if (!opts.url) throw new Error("Missing target URL: set APP_URL or pass --url <url>.");
     let parsed;
     try {
       parsed = new URL(opts.url);
@@ -124,7 +124,7 @@ function redactSecret(text, secret) {
   if (secret && secret.length > 0) {
     out = out.split(secret).join("[REDACTED]");
   }
-  out = out.replace(/quivr_demo=[^;\s"']+/gi, "quivr_demo=[REDACTED]");
+  out = out.replace(/quivr_app=[^;\s"']+/gi, "quivr_app=[REDACTED]");
   out = out.replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [REDACTED]");
   return out;
 }
@@ -138,7 +138,7 @@ function extractSessionCookie(headers) {
         : [];
   for (const raw of rawList) {
     const first = String(raw || "").split(";", 1)[0].trim();
-    if (first.startsWith("quivr_demo=")) return first;
+    if (first.startsWith("quivr_app=")) return first;
   }
   return "";
 }
@@ -264,14 +264,14 @@ async function runEndpointPhase(opts) {
   const loginRes = await request({
     name: "demo_login",
     method: "POST",
-    path: "/demo/login",
+    path: "/app/login",
     authenticated: false,
     body: { password: opts.password },
     validate: ({ status, data, headers }) => {
       if (status !== 200) return { ok: false, detail: `Expected 200, got ${status}: ${data?.message || ""}` };
       if (!data?.authenticated) return { ok: false, detail: "Response missing authenticated: true" };
       const extracted = extractSessionCookie(headers);
-      if (!extracted) return { ok: false, detail: "Missing quivr_demo Set-Cookie header" };
+      if (!extracted) return { ok: false, detail: "Missing quivr_app Set-Cookie header" };
       cookie = extracted;
       return { ok: true, detail: "authenticated session cookie acquired" };
     },
@@ -282,7 +282,7 @@ async function runEndpointPhase(opts) {
       results,
       discovered: {
         corpusIds: [],
-        demoCorpusId: "",
+        homeCorpusId: "",
         searchTerm: opts.query || "news",
         adminEnabled: false,
         imageCount: 0,
@@ -294,19 +294,19 @@ async function runEndpointPhase(opts) {
   const sessionRes = await request({
     name: "demo_session",
     method: "GET",
-    path: "/demo/session",
+    path: "/app/session",
     validate: ({ status, data }) =>
       status === 200 && typeof data?.corpus_id === "string" && data.corpus_id.length > 0
-        ? { ok: true, detail: `demo corpus=${data.corpus_id}` }
+        ? { ok: true, detail: `home corpus=${data.corpus_id}` }
         : { ok: false, detail: `Expected 200 with corpus_id, got ${status}` },
   });
-  const demoCorpusId = sessionRes.data?.corpus_id || "";
+  const homeCorpusId = sessionRes.data?.corpus_id || "";
 
   // 4. Corpora
   const corporaRes = await request({
     name: "demo_corpora",
     method: "GET",
-    path: "/demo/corpora",
+    path: "/app/corpora",
     validate: ({ status, data }) =>
       status === 200 && Array.isArray(data?.items) && data.items.length > 0
         ? { ok: true, detail: `${data.items.length} readable corpora` }
@@ -317,7 +317,7 @@ async function runEndpointPhase(opts) {
     .map((c) => c?.corpus_id)
     .filter((id) => typeof id === "string" && id.length > 0)
     .slice(0, opts.maxCorpora);
-  if (!corpusIds.length && demoCorpusId) corpusIds.push(demoCorpusId);
+  if (!corpusIds.length && homeCorpusId) corpusIds.push(homeCorpusId);
   const allCorporaParam = corpusIds.join(",");
 
   const discoveredItems = [];
@@ -344,7 +344,7 @@ async function runEndpointPhase(opts) {
   const exploreAll = await request({
     name: "explore_tous_all",
     method: "GET",
-    path: `/demo/explore?corpora=${encodeURIComponent(allCorporaParam)}&modality=all`,
+    path: `/app/explore?corpora=${encodeURIComponent(allCorporaParam)}&modality=all`,
     validate: ({ status, data }) =>
       status === 200 && Array.isArray(data?.items)
         ? { ok: true, detail: `${data.items.length} items${data.next_cursor ? ", has next_cursor" : ""}` }
@@ -356,7 +356,7 @@ async function runEndpointPhase(opts) {
     const page2 = await request({
       name: "explore_tous_pagination",
       method: "GET",
-      path: `/demo/explore?corpora=${encodeURIComponent(allCorporaParam)}&modality=all&cursor=${encodeURIComponent(exploreAll.data.next_cursor)}`,
+      path: `/app/explore?corpora=${encodeURIComponent(allCorporaParam)}&modality=all&cursor=${encodeURIComponent(exploreAll.data.next_cursor)}`,
       validate: ({ status, data }) =>
         status === 200 && Array.isArray(data?.items)
           ? { ok: true, detail: `page 2 returned ${data.items.length} items` }
@@ -368,7 +368,7 @@ async function runEndpointPhase(opts) {
   const exploreImage = await request({
     name: "explore_tous_image",
     method: "GET",
-    path: `/demo/explore?corpora=${encodeURIComponent(allCorporaParam)}&modality=image`,
+    path: `/app/explore?corpora=${encodeURIComponent(allCorporaParam)}&modality=image`,
     validate: ({ status, data }) =>
       status === 200 && Array.isArray(data?.items)
         ? { ok: true, detail: `${data.items.length} image items` }
@@ -379,7 +379,7 @@ async function runEndpointPhase(opts) {
   const exploreText = await request({
     name: "explore_tous_text",
     method: "GET",
-    path: `/demo/explore?corpora=${encodeURIComponent(allCorporaParam)}&modality=text`,
+    path: `/app/explore?corpora=${encodeURIComponent(allCorporaParam)}&modality=text`,
     validate: ({ status, data }) =>
       status === 200 && Array.isArray(data?.items)
         ? { ok: true, detail: `${data.items.length} text items` }
@@ -392,7 +392,7 @@ async function runEndpointPhase(opts) {
     const perCorpus = await request({
       name: `explore_corpus_${slugify(cid)}`,
       method: "GET",
-      path: `/demo/explore?corpora=${encodeURIComponent(cid)}&modality=all`,
+      path: `/app/explore?corpora=${encodeURIComponent(cid)}&modality=all`,
       validate: ({ status, data }) =>
         status === 200 && Array.isArray(data?.items)
           ? { ok: true, detail: `${data.items.length} items` }
@@ -405,7 +405,7 @@ async function runEndpointPhase(opts) {
   const imagesFeedTous = await request({
     name: "images_feed_tous",
     method: "GET",
-    path: `/demo/images/feed?corpora=${encodeURIComponent(allCorporaParam)}`,
+    path: `/app/images/feed?corpora=${encodeURIComponent(allCorporaParam)}`,
     validate: ({ status, data }) =>
       status === 200 && Array.isArray(data?.items)
         ? { ok: true, detail: `${data.items.length} images` }
@@ -417,7 +417,7 @@ async function runEndpointPhase(opts) {
     const feedPerCorpus = await request({
       name: `images_feed_corpus_${slugify(cid)}`,
       method: "GET",
-      path: `/demo/images/feed?corpora=${encodeURIComponent(cid)}`,
+      path: `/app/images/feed?corpora=${encodeURIComponent(cid)}`,
       validate: ({ status, data }) =>
         status === 200 && Array.isArray(data?.items)
           ? { ok: true, detail: `${data.items.length} images` }
@@ -433,7 +433,7 @@ async function runEndpointPhase(opts) {
     await request({
       name: `explore_search_tous_${modality}`,
       method: "GET",
-      path: `/demo/explore?corpora=${encodeURIComponent(allCorporaParam)}&modality=${modality}&q=${encodeURIComponent(searchTerm)}`,
+      path: `/app/explore?corpora=${encodeURIComponent(allCorporaParam)}&modality=${modality}&q=${encodeURIComponent(searchTerm)}`,
       validate: ({ status, data }) =>
         status === 200 && Array.isArray(data?.items)
           ? { ok: true, detail: `q="${searchTerm}" -> ${data.items.length} items` }
@@ -445,7 +445,7 @@ async function runEndpointPhase(opts) {
     await request({
       name: `explore_search_corpus_${slugify(cid)}`,
       method: "GET",
-      path: `/demo/explore?corpora=${encodeURIComponent(cid)}&modality=all&q=${encodeURIComponent(searchTerm)}`,
+      path: `/app/explore?corpora=${encodeURIComponent(cid)}&modality=all&q=${encodeURIComponent(searchTerm)}`,
       validate: ({ status, data }) =>
         status === 200 && Array.isArray(data?.items)
           ? { ok: true, detail: `q="${searchTerm}" -> ${data.items.length} items` }
@@ -463,7 +463,7 @@ async function runEndpointPhase(opts) {
     await request({
       name: `explore_facets_${slugify(field)}`,
       method: "GET",
-      path: `/demo/explore/facets?corpora=${encodeURIComponent(allCorporaParam)}&accuracy=fast&field=${encodeURIComponent(field)}`,
+      path: `/app/explore/facets?corpora=${encodeURIComponent(allCorporaParam)}&accuracy=fast&field=${encodeURIComponent(field)}`,
       validate: ({ status, data }) =>
         status === 200 && Array.isArray(data?.fields)
           ? { ok: true, detail: `${data.fields.length} facet field(s)` }
@@ -474,7 +474,7 @@ async function runEndpointPhase(opts) {
   await request({
     name: "explore_facets_text_modality",
     method: "GET",
-    path: `/demo/explore/facets?corpora=${encodeURIComponent(allCorporaParam)}&accuracy=fast&modality=text&field=metadata.language`,
+    path: `/app/explore/facets?corpora=${encodeURIComponent(allCorporaParam)}&accuracy=fast&modality=text&field=metadata.language`,
     validate: ({ status, data }) =>
       status === 200 && Array.isArray(data?.fields)
         ? { ok: true, detail: `${data.fields.length} facet field(s)` }
@@ -487,7 +487,7 @@ async function runEndpointPhase(opts) {
     await request({
       name: "explore_record_text",
       method: "GET",
-      path: `/demo/explore/records/${encodeURIComponent(textRecord.record_id)}`,
+      path: `/app/explore/records/${encodeURIComponent(textRecord.record_id)}`,
       validate: ({ status, data }) =>
         status === 200 && data?.record?.record_id === textRecord.record_id
           ? { ok: true, detail: `record=${textRecord.record_id}` }
@@ -497,7 +497,7 @@ async function runEndpointPhase(opts) {
     results.push({
       name: "explore_record_text",
       method: "GET",
-      path: "/demo/explore/records/:id",
+      path: "/app/explore/records/:id",
       status: 0,
       ok: true,
       skipped: true,
@@ -511,7 +511,7 @@ async function runEndpointPhase(opts) {
     const imgDetail = await request({
       name: "explore_record_image",
       method: "GET",
-      path: `/demo/explore/records/${encodeURIComponent(imageRecord.record_id)}`,
+      path: `/app/explore/records/${encodeURIComponent(imageRecord.record_id)}`,
       validate: ({ status, data }) =>
         status === 200 && data?.record?.record_id === imageRecord.record_id
           ? { ok: true, detail: `record=${imageRecord.record_id}` }
@@ -531,7 +531,7 @@ async function runEndpointPhase(opts) {
         await request({
           name: `explore_image_content_${variant}`,
           method: "GET",
-          path: `/demo/explore/records/${encodeURIComponent(imageRecord.record_id)}/versions/${encodeURIComponent(versionId)}/parts/${encodeURIComponent(partKey)}/content?variant=${variant}`,
+          path: `/app/explore/records/${encodeURIComponent(imageRecord.record_id)}/versions/${encodeURIComponent(versionId)}/parts/${encodeURIComponent(partKey)}/content?variant=${variant}`,
           binary: true,
           validate: ({ status, contentType, bytes }) => {
             if (status !== 200) return { ok: false, detail: `Expected 200, got ${status}` };
@@ -550,7 +550,7 @@ async function runEndpointPhase(opts) {
     results.push({
       name: "explore_record_image",
       method: "GET",
-      path: "/demo/explore/records/:id",
+      path: "/app/explore/records/:id",
       status: 0,
       ok: true,
       skipped: true,
@@ -563,7 +563,7 @@ async function runEndpointPhase(opts) {
   await request({
     name: "images_search_text_tous",
     method: "POST",
-    path: "/demo/images/search",
+    path: "/app/images/search",
     body: { query: searchTerm, corpora: corpusIds, limit: 12 },
     validate: ({ status, data }) =>
       status === 200 && Array.isArray(data?.items)
@@ -575,7 +575,7 @@ async function runEndpointPhase(opts) {
     await request({
       name: "images_search_blob_tous",
       method: "POST",
-      path: "/demo/images/search",
+      path: "/app/images/search",
       body: { query_blob_id: discoveredBlobId, corpora: corpusIds, limit: 12 },
       validate: ({ status, data }) =>
         status === 200 && Array.isArray(data?.items)
@@ -586,7 +586,7 @@ async function runEndpointPhase(opts) {
     results.push({
       name: "images_search_blob_tous",
       method: "POST",
-      path: "/demo/images/search",
+      path: "/app/images/search",
       status: 0,
       ok: true,
       skipped: true,
@@ -599,7 +599,7 @@ async function runEndpointPhase(opts) {
   await request({
     name: "demo_feed",
     method: "GET",
-    path: "/demo/feed",
+    path: "/app/feed",
     validate: ({ status, data }) =>
       status === 200 && Array.isArray(data?.items)
         ? { ok: true, detail: `${data.items.length} items` }
@@ -612,7 +612,7 @@ async function runEndpointPhase(opts) {
   await request({
     name: "demo_feed_days",
     method: "GET",
-    path: `/demo/feed/days?bounds=${encodeURIComponent(bounds)}`,
+    path: `/app/feed/days?bounds=${encodeURIComponent(bounds)}`,
     validate: ({ status, data }) =>
       status === 200 && typeof data?.total === "number"
         ? { ok: true, detail: `total=${data.total}` }
@@ -624,7 +624,7 @@ async function runEndpointPhase(opts) {
   await request({
     name: "demo_feed_page",
     method: "GET",
-    path: `/demo/feed/page?after=${encodeURIComponent(afterIso)}&before=${encodeURIComponent(beforeIso)}`,
+    path: `/app/feed/page?after=${encodeURIComponent(afterIso)}&before=${encodeURIComponent(beforeIso)}`,
     validate: ({ status, data }) =>
       status === 200 && Array.isArray(data?.items)
         ? { ok: true, detail: `${data.items.length} items` }
@@ -634,7 +634,7 @@ async function runEndpointPhase(opts) {
   await request({
     name: "demo_feed_topics",
     method: "GET",
-    path: `/demo/feed/topics?after=${encodeURIComponent(afterIso)}&before=${encodeURIComponent(beforeIso)}`,
+    path: `/app/feed/topics?after=${encodeURIComponent(afterIso)}&before=${encodeURIComponent(beforeIso)}`,
     validate: ({ status, data }) =>
       status === 200 && Array.isArray(data?.items)
         ? { ok: true, detail: `${data.items.length} topics` }
@@ -652,7 +652,7 @@ async function runEndpointPhase(opts) {
         : { ok: false, detail: `Expected 200 with items[], got ${status}` },
   });
 
-  const searchCorpora = demoCorpusId ? [demoCorpusId] : corpusIds.slice(0, 1);
+  const searchCorpora = homeCorpusId ? [homeCorpusId] : corpusIds.slice(0, 1);
   await request({
     name: "search_hybrid",
     method: "POST",
@@ -679,7 +679,7 @@ async function runEndpointPhase(opts) {
   await request({
     name: "demo_alerts",
     method: "GET",
-    path: "/demo/alerts",
+    path: "/app/alerts",
     validate: ({ status, data }) =>
       status === 200 && typeof data === "object" && data !== null
         ? { ok: true, detail: data.available === false ? "alerts unavailable (200)" : `${(data.items || []).length} alerts` }
@@ -709,7 +709,7 @@ async function runEndpointPhase(opts) {
   await request({
     name: "sources_stats",
     method: "GET",
-    path: "/demo/sources/stats",
+    path: "/app/sources/stats",
     validate: ({ status, data }) =>
       status === 200 && typeof data === "object" && data !== null
         ? { ok: true, detail: "sources stats ok" }
@@ -720,7 +720,7 @@ async function runEndpointPhase(opts) {
   await request({
     name: "demo_admin",
     method: "GET",
-    path: "/demo/admin",
+    path: "/app/admin",
     validate: ({ status, data }) => {
       if (status === 200 && Array.isArray(data?.documents)) {
         adminEnabled = true;
@@ -737,7 +737,7 @@ async function runEndpointPhase(opts) {
     await request({
       name: "demo_admin_plugins",
       method: "GET",
-      path: "/demo/admin/plugins",
+      path: "/app/admin/plugins",
       validate: ({ status, data }) =>
         status === 200 && Array.isArray(data?.items)
           ? { ok: true, detail: `${data.items.length} active plugins` }
@@ -747,7 +747,7 @@ async function runEndpointPhase(opts) {
     await request({
       name: "demo_admin_search_phases",
       method: "GET",
-      path: "/demo/admin/search-phases",
+      path: "/app/admin/search-phases",
       validate: ({ status, data }) =>
         status === 200 && typeof data === "object" && data !== null
           ? { ok: true, detail: "search phases ok" }
@@ -757,7 +757,7 @@ async function runEndpointPhase(opts) {
     await request({
       name: "demo_admin_history",
       method: "GET",
-      path: "/demo/admin/history?tz=UTC",
+      path: "/app/admin/history?tz=UTC",
       validate: ({ status, data }) =>
         status === 200 && Array.isArray(data?.days)
           ? { ok: true, detail: `${data.days.length} history day(s)` }
@@ -772,7 +772,7 @@ async function runEndpointPhase(opts) {
       await request({
         name: `demo_admin_stats_${kind}`,
         method: "GET",
-        path: `/demo/admin/stats/${kind}?window=${win}`,
+        path: `/app/admin/stats/${kind}?window=${win}`,
         validate: ({ status }) => {
           if (status === 200) return { ok: true, detail: `stats/${kind} (${win}) ok` };
           if (status === 404) return { ok: true, skipped: true, detail: `stats/${kind} not supported by core (404)` };
@@ -786,7 +786,7 @@ async function runEndpointPhase(opts) {
     results,
     discovered: {
       corpusIds,
-      demoCorpusId,
+      homeCorpusId,
       searchTerm,
       adminEnabled,
       imageCount: (exploreImage.data?.items || []).length || (imagesFeedTous.data?.items || []).length,
@@ -795,9 +795,9 @@ async function runEndpointPhase(opts) {
 }
 
 const PRE_LOGIN_READ_EARLY_PATHS = new Set([
-  "/demo/session",
-  "/demo/feed",
-  "/demo/alerts",
+  "/app/session",
+  "/app/feed",
+  "/app/alerts",
   "/v0/connectors",
 ]);
 
@@ -806,9 +806,9 @@ function isExpectedClientResponse(pathname, status, isPreLogin, adminEnabled) {
   // Initial unauthenticated readEarly() probes issued by main.tsx before UI login completes.
   if (isPreLogin && PRE_LOGIN_READ_EARLY_PATHS.has(pathname) && status === 401) return true;
   // RSS source logos may be absent (404 cached for 1h by server.mjs).
-  if (pathname.startsWith("/demo/sources/logo/") && status === 404) return true;
+  if (pathname.startsWith("/app/sources/logo/") && status === 404) return true;
   // Deployments without observability:read return 403 on admin routes.
-  if (!adminEnabled && (pathname === "/demo/admin" || pathname.startsWith("/demo/admin/")) && status === 403) {
+  if (!adminEnabled && (pathname === "/app/admin" || pathname.startsWith("/app/admin/")) && status === 403) {
     return true;
   }
   return false;
@@ -898,7 +898,7 @@ async function runBrowserPhase(opts, discovered) {
         if (!trackingPublishedAt) return;
         try {
           const u = new URL(req.url());
-          if (u.pathname === "/demo/explore/facets" && u.searchParams.get("field") === "metadata.published_at") {
+          if (u.pathname === "/app/explore/facets" && u.searchParams.get("field") === "metadata.published_at") {
             publishedAtFacetCalls++;
           }
         } catch {
@@ -1006,7 +1006,7 @@ async function runBrowserPhase(opts, discovered) {
             (res) => {
               try {
                 const u = new URL(res.url());
-                return u.pathname === "/demo/explore" && !u.searchParams.has("cursor");
+                return u.pathname === "/app/explore" && !u.searchParams.has("cursor");
               } catch {
                 return false;
               }
@@ -1043,7 +1043,7 @@ async function runBrowserPhase(opts, discovered) {
             (res) => {
               try {
                 const u = new URL(res.url());
-                return u.pathname === "/demo/explore" && u.searchParams.get("q") === discovered.searchTerm;
+                return u.pathname === "/app/explore" && u.searchParams.get("q") === discovered.searchTerm;
               } catch {
                 return false;
               }
@@ -1077,7 +1077,7 @@ async function runBrowserPhase(opts, discovered) {
             (res) => {
               try {
                 const u = new URL(res.url());
-                return u.pathname === "/demo/explore" && !u.searchParams.get("q");
+                return u.pathname === "/app/explore" && !u.searchParams.get("q");
               } catch {
                 return false;
               }
@@ -1097,7 +1097,7 @@ async function runBrowserPhase(opts, discovered) {
             (res) => {
               try {
                 const u = new URL(res.url());
-                return u.pathname === "/demo/explore" && u.searchParams.get("modality") === "image";
+                return u.pathname === "/app/explore" && u.searchParams.get("modality") === "image";
               } catch {
                 return false;
               }
@@ -1157,7 +1157,7 @@ async function runBrowserPhase(opts, discovered) {
               const simResp = page.waitForResponse(
                 (res) => {
                   try {
-                    return new URL(res.url()).pathname === "/demo/images/search";
+                    return new URL(res.url()).pathname === "/app/images/search";
                   } catch {
                     return false;
                   }
@@ -1202,7 +1202,7 @@ async function runBrowserPhase(opts, discovered) {
             (res) => {
               try {
                 const u = new URL(res.url());
-                return u.pathname === "/demo/explore/facets" && u.searchParams.get("field") === "metadata.published_at";
+                return u.pathname === "/app/explore/facets" && u.searchParams.get("field") === "metadata.published_at";
               } catch {
                 return false;
               }

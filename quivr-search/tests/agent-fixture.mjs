@@ -67,7 +67,7 @@ export async function startAgent(t, options = {}) {
   const [mcpPort, modelPort] = [await listen(mcp), await listen(model)];
   const agent = createResearchAgent({
     env: {
-      DEMO_AGENT_ENABLED: "true",
+      APP_AGENT_ENABLED: "true",
       AZURE_FOUNDRY_ENDPOINT: `http://127.0.0.1:${modelPort}/openai/v1`,
       AZURE_FOUNDRY_KEY: STUB_MODEL_KEY,
       AZURE_FOUNDRY_MODEL: "model-a",
@@ -75,7 +75,7 @@ export async function startAgent(t, options = {}) {
       QUIVR_MCP_URL: `http://127.0.0.1:${mcpPort}/mcp`,
       QUIVR_MCP_READ_API_KEY: STUB_KEY,
       // Scripts here count the model's own calls; the initial search of the question is owned by agent-initial-search.test.mjs.
-      DEMO_AGENT_INITIAL_SEARCH: "false",
+      APP_AGENT_INITIAL_SEARCH: "false",
       ...options.env,
     },
     lookup: options.lookup ?? (async (items) => lookupStub(items)),
@@ -98,7 +98,7 @@ export async function startAgent(t, options = {}) {
       server.close();
     }
   });
-  return { agent, url: `http://127.0.0.1:${port}/demo/agent/stream`, mcpCalls, modelRequests, logs, mcpServer: mcp };
+  return { agent, url: `http://127.0.0.1:${port}/app/agent/stream`, mcpCalls, modelRequests, logs, mcpServer: mcp };
 }
 
 const userMessage = (text) => ({ id: `u${Math.random()}`, role: "user", parts: [{ type: "text", text }] });

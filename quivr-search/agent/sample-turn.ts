@@ -1,4 +1,4 @@
-// A complete, valid turn of `POST /demo/agent/stream`, as the chunks the server
+// A complete, valid turn of `POST /app/agent/stream`, as the chunks the server
 // writes (each one an SSE `data:` line, then `data: [DONE]`).
 //
 // It is the reference for browsers and evaluators: neutral data, one verified

@@ -87,7 +87,7 @@ export function scopeOf(
 export type FetchFacets = typeof fetchFacets;
 
 export interface FacetCountsEngineOptions {
-  /** Reads uncached facet values. Defaults to the demo facade. */
+  /** Reads uncached facet values. Defaults to the app facade. */
   read?: FetchFacets;
   /** The clock used for cache freshness. Defaults to `Date.now`. */
   now?: () => number;

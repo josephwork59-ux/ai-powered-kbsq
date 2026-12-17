@@ -1,7 +1,7 @@
 // How the deployment is used (THE-798): documents received per source,
 // searches per mode with their latency, alerts triggered and the most
 // frequent queries, over 24 hours or 7 days. Read from the engine's rollups
-// through the facade (/demo/admin/stats/{received,searches,matches,
+// through the facade (/app/admin/stats/{received,searches,matches,
 // top-queries}); each block loads, fails and empties on its own.
 import {
   memo,

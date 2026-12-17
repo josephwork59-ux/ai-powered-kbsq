@@ -5,7 +5,7 @@ import { WRITES_ONLY_LOCALLY, runWord, writable } from '../support/target.ts';
 
 // Journey 9 of Spec 26: a pasted note is found by search. The form's rules
 // are owned by quivr-search/tests/demo.spec.ts and feed.spec.ts.
-test('a pasted note is found by search', { session: 'demo', tags: ['local'] }, async ({ app, screen }) => {
+test('a pasted note is found by search', { session: 'home', tags: ['local'] }, async ({ app, screen }) => {
   test.skip(!writable(app.baseUrl), WRITES_ONLY_LOCALLY);
   const word = runWord();
   await app.open('/');

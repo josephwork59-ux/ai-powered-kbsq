@@ -26,7 +26,7 @@ const CITATIONS = [
     handle: 1,
     record_id: "rec_storm",
     version_id: "ver_storm",
-    corpus_id: "demo",
+    corpus_id: "home",
     part_key: "body",
     start: 69,
     end: 115,
@@ -40,7 +40,7 @@ const CITATIONS = [
     handle: 2,
     record_id: "rec_match",
     version_id: "ver_match",
-    corpus_id: "demo",
+    corpus_id: "home",
     part_key: "body",
     start: 0,
     end: 42,
@@ -68,10 +68,10 @@ const OPENING = (model: string, mode = "fast") => [
   { type: "start-step" },
   phase("scope", "done"),
   phase("search", "active"),
-  step("s1", { kind: "search", status: "running", query: "grêle vergers", mode: "hybrid", corpora: ["demo"], filters: ["Langue : fr"] }),
+  step("s1", { kind: "search", status: "running", query: "grêle vergers", mode: "hybrid", corpora: ["home"], filters: ["Langue : fr"] }),
 ];
 const CLOSING = [
-  step("s1", { kind: "search", status: "done", query: "grêle vergers", mode: "hybrid", corpora: ["demo"], filters: ["Langue : fr"], hits: 3, latency_ms: 412 }),
+  step("s1", { kind: "search", status: "done", query: "grêle vergers", mode: "hybrid", corpora: ["home"], filters: ["Langue : fr"], hits: 3, latency_ms: 412 }),
   phase("search", "done"),
   step("s2", { kind: "read", status: "done", record_id: "rec_storm", title: "Orages : la grêle frappe les vergers", latency_ms: 88 }),
   phase("read", "done"),
@@ -100,8 +100,8 @@ let asked: Array<Record<string, unknown>>;
 async function serve(page: Page, session: object = SERVED, text = ANSWER) {
   engine = await fakeEngine(page);
   asked = [];
-  await page.route("**/demo/session", (route) => route.fulfill({ json: { corpus_id: "demo", name: "My documents", ...session } }));
-  await page.route("**/demo/agent/stream", async (route) => {
+  await page.route("**/app/session", (route) => route.fulfill({ json: { corpus_id: "home", name: "My documents", ...session } }));
+  await page.route("**/app/agent/stream", async (route) => {
     const body = route.request().postDataJSON();
     asked.push(body);
     const closing = CLOSING.map((chunk) => (chunk.type === "text-delta" ? { ...chunk, delta: text } : chunk));
@@ -247,7 +247,7 @@ test("streams the research live and stops it on request", async ({ page }) => {
   const live = `http://127.0.0.1:${(server.address() as AddressInfo).port}/stream`;
   try {
     await serve(page);
-    await page.route("**/demo/agent/stream", (route) => route.continue({ url: live }));
+    await page.route("**/app/agent/stream", (route) => route.continue({ url: live }));
     await page.goto("/?view=agent");
     await prompt(page).fill("Que s’est-il passé avec la grêle ?");
     await prompt(page).press("Enter");
@@ -286,10 +286,10 @@ test("shows the research live, its sentences and the documents each search finds
     { record_id: "rec_other", title: "Bulletin agricole de la vallée", modality: "audio" },
     ...[1, 2, 3, 4].map((n) => ({ record_id: `rec_more_${n}`, title: `Note de suivi des vergers n° ${n}`, modality: "text" })),
   ];
-  const search = { kind: "search", query: "grêle vergers", mode: "hybrid", corpora: ["demo"], filters: [] };
+  const search = { kind: "search", query: "grêle vergers", mode: "hybrid", corpora: ["home"], filters: [] };
   try {
     await serve(page);
-    await page.route("**/demo/agent/stream", (route) => route.continue({ url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/stream` }));
+    await page.route("**/app/agent/stream", (route) => route.continue({ url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/stream` }));
     await page.goto("/?view=agent");
     await prompt(page).fill("Que s’est-il passé avec la grêle ?");
     await prompt(page).press("Enter");
@@ -412,7 +412,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
 
       // The reader scrolls up while the next answer streams: it stays put.
       const live = `http://127.0.0.1:${(server.address() as AddressInfo).port}/stream`;
-      await page.route("**/demo/agent/stream", (route) => route.continue({ url: live }));
+      await page.route("**/app/agent/stream", (route) => route.continue({ url: live }));
       await prompt(page).fill("Troisième question");
       await prompt(page).press("Enter");
       await opened;
@@ -446,7 +446,7 @@ for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) 
   test(`draws many sources as one row that scrolls sideways, and a vertical wheel over it scrolls the thread (${size.width} px)`, async ({ page }) => {
     await page.setViewportSize(size);
     await serve(page, SERVED, MANY_ANSWER);
-    await page.route("**/demo/agent/stream", (route) => {
+    await page.route("**/app/agent/stream", (route) => {
       const chunks = CLOSING.flatMap((chunk): object[] =>
         chunk.type === "text-delta"
           ? [{ ...chunk, delta: MANY_ANSWER }]
@@ -497,7 +497,7 @@ test("draws a citation pill as soon as its citation arrives, and a pending pill 
   const write = (chunks: object[]) => res!.write(sse(chunks).replace("data: [DONE]\n\n", ""));
   try {
     await serve(page);
-    await page.route("**/demo/agent/stream", (route) => route.continue({ url: live }));
+    await page.route("**/app/agent/stream", (route) => route.continue({ url: live }));
     await page.goto("/?view=agent");
     await prompt(page).fill("Que s’est-il passé avec la grêle ?");
     await prompt(page).press("Enter");
@@ -623,7 +623,7 @@ test("searches every corpus until one is picked, resets to all, and retries a qu
   // A question in another scope starts a new conversation: the earlier turn stays on
   // screen, but its answer, drawn from every corpus, is not sent as context.
   await ask(page, "Question 2");
-  expect(asked[1]).toMatchObject({ corpora: ["demo"] });
+  expect(asked[1]).toMatchObject({ corpora: ["home"] });
   expect(sentTexts(1)).toEqual(["Question 2"]);
   await expect(turns(page)).toHaveCount(4);
 
@@ -634,13 +634,13 @@ test("searches every corpus until one is picked, resets to all, and retries a qu
   await expect(chooser).toHaveAccessibleName("Corpus : Tous les corpus");
   await page.getByRole("button", { name: "Regenerate" }).click();
   await expect.poll(() => asked.length).toBe(3);
-  expect(asked[2]).toMatchObject({ corpora: ["demo"], trigger: "regenerate-message" });
+  expect(asked[2]).toMatchObject({ corpora: ["home"], trigger: "regenerate-message" });
   expect(sentTexts(2)).toEqual(["Question 2"]);
   await expect(chooser).toHaveAccessibleName("Corpus : My documents");
 
   // A follow-up in the same scope carries the conversation on.
   await ask(page, "Question 3");
-  expect(asked[3]).toMatchObject({ corpora: ["demo"] });
+  expect(asked[3]).toMatchObject({ corpora: ["home"] });
   expect(sentTexts(3)).toHaveLength(3);
   expect(sentTexts(3)[0]).toBe("Question 2");
   expect(sentTexts(3)[2]).toBe("Question 3");
@@ -686,7 +686,7 @@ test("shows the harness's photos in one row under the answer, without the withhe
     if (r.resourceType() === "image" && /\/parts\//.test(r.url())) thumbnails.push(new URL(r.url()).pathname + new URL(r.url()).search);
   });
   const photo = { record_id: "rec_photo", version_id: "ver_photo", corpus_id: "wires", part_key: "image", media_type: "image/png", width: 1600, height: 1200, headline: "Harbor at dawn", caption: "Fishing boats moored beside the northern pier.", source: "Example Archive" };
-  await page.route("**/demo/agent/stream", (route) => {
+  await page.route("**/app/agent/stream", (route) => {
     const withheld = { type: "data-caveat", id: "media_withheld", data: { id: "media_withheld", kind: "media_withheld", message: "Photos and their captions were not sent to the model.", count: 2 } };
     const closing = CLOSING.flatMap((chunk) =>
       chunk.type === "finish-step" ? [withheld, { type: "data-images", id: "images", data: { items: [photo] } }, chunk] : [chunk],
@@ -700,7 +700,7 @@ test("shows the harness's photos in one row under the answer, without the withhe
   await expect(row.getByRole("listitem")).toHaveCount(1);
   await expect(row.getByRole("img", { name: "Harbor at dawn" })).toBeVisible();
   // Read through the authenticated part route, never a storage URL.
-  expect(thumbnails).toContain("/demo/explore/records/rec_photo/versions/ver_photo/parts/image/content?variant=thumbnail");
+  expect(thumbnails).toContain("/app/explore/records/rec_photo/versions/ver_photo/parts/image/content?variant=thumbnail");
   await expect(turn.getByRole("note").filter({ hasText: "Images not sent" })).toHaveCount(0);
 
   await row.getByRole("button").click();
@@ -718,7 +718,7 @@ for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) 
     await serve(page);
     // A tall photo: at its natural width it would leave the card half empty.
     const photo = { record_id: "rec_photo", version_id: "ver_photo", corpus_id: "wires", part_key: "image", media_type: "image/png", width: 600, height: 1200, headline: "Harbor at dawn, seen from the northern pier at low tide", source: "Example Archive" };
-    await page.route("**/demo/agent/stream", (route) =>
+    await page.route("**/app/agent/stream", (route) =>
       route.fulfill({
         status: 200,
         headers: SSE_HEADERS,
@@ -846,7 +846,7 @@ const VIEW_CASES: Array<{ name: string; block: { type: string } & Record<string,
 for (const { name, block, check } of VIEW_CASES) {
   test(`draws a verified view: ${name}`, async ({ page }) => {
     await serve(page);
-    await page.route("**/demo/agent/stream", (route) => {
+    await page.route("**/app/agent/stream", (route) => {
       const extra = [...specParts(block), { type: "data-images", id: "images", data: { items: [PHOTO] } }];
       const closing = CLOSING.flatMap((chunk) => (chunk.type === "text-end" ? [chunk, ...extra] : [chunk]));
       return route.fulfill({ status: 200, headers: SSE_HEADERS, body: sse([...OPENING(MODELS[0]), ...closing]) });
@@ -859,7 +859,7 @@ for (const { name, block, check } of VIEW_CASES) {
 
 test("names the corpora it may not read, and refuses in the server's words", async ({ page }) => {
   await serve(page);
-  await page.route("**/demo/agent/stream", (route) =>
+  await page.route("**/app/agent/stream", (route) =>
     route.fulfill({
       status: 200,
       headers: SSE_HEADERS,
@@ -891,14 +891,14 @@ test("names the corpora it may not read, and refuses in the server's words", asy
 test("says a cut-short search and dropped citations in the research summary, not as boxes", async ({ page }) => {
   await serve(page);
   const caveat = (kind: string, message: string, extra = {}) => ({ type: "data-caveat", id: kind, data: { id: kind, kind, message, ...extra } });
-  await page.route("**/demo/agent/stream", (route) =>
+  await page.route("**/app/agent/stream", (route) =>
     route.fulfill({
       status: 200,
       headers: SSE_HEADERS,
       body: sse([
         { type: "start", messageId: `msg_${++replies}`, messageMetadata: { model: MODELS[0], mode: "fast" } },
         phase("search", "done"),
-        step("s1", { kind: "search", status: "done", query: "match", mode: "hybrid", corpora: ["demo"], filters: [], hits: 0 }),
+        step("s1", { kind: "search", status: "done", query: "match", mode: "hybrid", corpora: ["home"], filters: [], hits: 0 }),
         caveat("budget_exhausted", "La recherche a atteint son budget."),
         caveat("unverified_dropped", "Deux citations non vérifiées ont été retirées.", { count: 2 }),
         caveat("unsupported_removed", "Statements without a verified citation were removed from the answer.", { count: 3 }),
@@ -919,7 +919,7 @@ test("says a cut-short search and dropped citations in the research summary, not
 
 test("a provider's safety refusal is its own caveat, in the server's words, and not the interrupted-search error", async ({ page }) => {
   await serve(page);
-  await page.route("**/demo/agent/stream", (route) =>
+  await page.route("**/app/agent/stream", (route) =>
     route.fulfill({
       status: 200,
       headers: SSE_HEADERS,
@@ -981,26 +981,26 @@ async function recording(page: Page, timed: boolean) {
     availability: { state: "retrieval_ready", searchable: true, is_current: true },
   };
   await page.route("**/v0/records/rec_talk/versions/ver_talk", (route) => route.fulfill({ json: version }));
-  await page.route("**/demo/explore/records/rec_talk", (route) =>
+  await page.route("**/app/explore/records/rec_talk", (route) =>
     route.fulfill({
       json: {
-        record: { record_id: "rec_talk", source: { corpus_id: "demo", namespace: "radio", record_key: "key-rec_talk" }, withdrawn: false, current_version_id: "ver_talk" },
+        record: { record_id: "rec_talk", source: { corpus_id: "home", namespace: "radio", record_key: "key-rec_talk" }, withdrawn: false, current_version_id: "ver_talk" },
         version,
         versions: [{ version_id: "ver_talk", accepted_at: version.accepted_at }],
-        corpus: { corpus_id: "demo", name: "My documents", demo: true, common: [], own: [] },
+        corpus: { corpus_id: "home", name: "My documents", home: true, common: [], own: [] },
         blobs: [],
       },
     }),
   );
-  await page.route("**/demo/explore/records/rec_talk/versions/ver_talk/parts/audio/content", (route) =>
+  await page.route("**/app/explore/records/rec_talk/versions/ver_talk/parts/audio/content", (route) =>
     route.fulfill({ status: 200, body: wav(30), headers: { "Content-Type": "audio/wav", "Accept-Ranges": "bytes" } }),
   );
   const citation = {
-    handle: 1, record_id: "rec_talk", version_id: "ver_talk", corpus_id: "demo", part_key: "transcript",
+    handle: 1, record_id: "rec_talk", version_id: "ver_talk", corpus_id: "home", part_key: "transcript",
     start: at, end: at + Array.from(SPOKEN).length, quote: SPOKEN, title: "Journal du matin", source: "radio",
     modality: "audio", verified: true, ...(timed ? { start_ms: 12000, end_ms: 15500 } : {}),
   };
-  await page.route("**/demo/agent/stream", (route) =>
+  await page.route("**/app/agent/stream", (route) =>
     route.fulfill({
       status: 200,
       headers: SSE_HEADERS,
@@ -1042,12 +1042,12 @@ test("plays a timed audio citation from its start, and opens an untimed one in i
 
 // A citation of an older Version: the document's latest text has changed since.
 const OLDER = {
-  handle: 1, record_id: "rec_tram", version_id: "ver_tram_0", corpus_id: "demo", part_key: "body",
+  handle: 1, record_id: "rec_tram", version_id: "ver_tram_0", corpus_id: "home", part_key: "body",
   start: 37, end: 73, quote: "menacent de cesser le travail demain",
   title: "Les conducteurs de tramway menacent de cesser le travail", modality: "text", verified: true,
 };
 async function citing(page: Page, citation: object) {
-  await page.route("**/demo/agent/stream", (route) =>
+  await page.route("**/app/agent/stream", (route) =>
     route.fulfill({
       status: 200,
       headers: SSE_HEADERS,
@@ -1146,7 +1146,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }])
       await page.goto("/?view=agent");
       await ask(page, "Que disaient les conducteurs ?");
       // A cold open: the document's detail (latest Version) and the cited Version, both in flight.
-      const detail = await hold(page, "**/demo/explore/records/rec_tram");
+      const detail = await hold(page, "**/app/explore/records/rec_tram");
       // The cited oldest Version is long: its passage is far below the fold, so only a
       // scroll after the page mounts brings it into view.
       const cited = await hold(page, "**/v0/records/rec_tram/versions/ver_tram_0", LONG_OLDER);
@@ -1231,8 +1231,8 @@ test("keeps the corpus chooser, model and send readable at 390 px with long corp
     "Archives départementales de la presse quotidienne régionale 1945–2025",
     "Comptes rendus des séances du conseil communautaire et des commissions",
     "Enregistrements des émissions radiophoniques locales",
-  ].map((name, i) => ({ corpus_id: `c${i}`, name, demo: i === 0, common: [], own: [] }));
-  await page.route("**/demo/corpora*", (route) => route.fulfill({ json: { items: long } }));
+  ].map((name, i) => ({ corpus_id: `c${i}`, name, home: i === 0, common: [], own: [] }));
+  await page.route("**/app/corpora*", (route) => route.fulfill({ json: { items: long } }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?view=agent");
   const chooser = page.getByRole("button", { name: /^Corpus :/ });

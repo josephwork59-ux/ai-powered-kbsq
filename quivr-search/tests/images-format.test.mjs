@@ -87,7 +87,7 @@ test("thumbnailUrlOf prefers safe direct/same-origin thumbnail_url and falls bac
     },
   });
   const expectedProxy =
-    "/demo/explore/records/rec_1/versions/ver_1/parts/image%3A0/content?variant=thumbnail";
+    "/app/explore/records/rec_1/versions/ver_1/parts/image%3A0/content?variant=thumbnail";
 
   assert.equal(proxyThumbnailUrlOf(baseItem()), expectedProxy);
   assert.equal(thumbnailUrlOf(baseItem()), expectedProxy);
@@ -96,10 +96,10 @@ test("thumbnailUrlOf prefers safe direct/same-origin thumbnail_url and falls bac
 
   // Same-origin root-relative paths are allowed; protocol-relative and relative paths fall back.
   assert.equal(thumbnailUrlOf(baseItem(expectedProxy)), expectedProxy);
-  assert.equal(thumbnailUrlOf(baseItem(" /demo/thumbs/custom.jpg ")), "/demo/thumbs/custom.jpg");
+  assert.equal(thumbnailUrlOf(baseItem(" /app/thumbs/custom.jpg ")), "/app/thumbs/custom.jpg");
   assert.equal(thumbnailUrlOf(baseItem("//evil.example/thumb.jpg")), expectedProxy);
   assert.equal(thumbnailUrlOf(baseItem("/\\evil.example/thumb.jpg")), expectedProxy);
-  assert.equal(thumbnailUrlOf(baseItem("/demo/has space.jpg")), expectedProxy);
+  assert.equal(thumbnailUrlOf(baseItem("/app/has space.jpg")), expectedProxy);
   assert.equal(thumbnailUrlOf(baseItem("relative/thumb.jpg")), expectedProxy);
 
   // Valid http(s) URLs are accepted; unsafe schemes and credentials fall back.
@@ -141,8 +141,8 @@ test("thumbnailUrlOf prefers safe direct/same-origin thumbnail_url and falls bac
     "http://127.0.0.1:9000/a.jpg",
   );
   assert.equal(
-    thumbnailUrlOf(baseItem("/demo/same-origin/a.jpg"), allowlist),
-    "/demo/same-origin/a.jpg",
+    thumbnailUrlOf(baseItem("/app/same-origin/a.jpg"), allowlist),
+    "/app/same-origin/a.jpg",
   );
   for (const blocked of [
     "http://storage.example/bucket/a.jpg",

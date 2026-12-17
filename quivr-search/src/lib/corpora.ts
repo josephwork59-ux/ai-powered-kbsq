@@ -1,5 +1,5 @@
-// The corpora the demo reads (THE-1171), as the facade lists them: the demo
-// corpus, where the demo writes, and the others its deployment names. Each
+// The corpora the app reads (THE-1171), as the facade lists them: the app
+// corpus, where the app writes, and the others its deployment names. Each
 // carries the fields a filter can use: the common ones of every corpus and
 // its own typed mappings.
 import { request } from "./search";
@@ -19,8 +19,8 @@ export interface Field {
 export interface Corpus {
   corpus_id: string;
   name: string;
-  /** The demo corpus, where sources, alerts and added texts live. */
-  demo: boolean;
+  /** The home corpus, where sources, alerts and added texts live. */
+  home: boolean;
   common: Field[];
   own: Field[];
   /** How many documents it holds, when the engine could count them. */
@@ -46,7 +46,7 @@ export const fetchCorpora = (signal?: AbortSignal, { fresh = false, waitForCount
   const params = new URLSearchParams();
   if (fresh) params.set("fresh", "1");
   if (waitForCounts) params.set("counts", "wait");
-  const path = params.size ? `/demo/corpora?${params}` : "/demo/corpora";
+  const path = params.size ? `/app/corpora?${params}` : "/app/corpora";
   return request<{ items: Corpus[]; counts_refreshing?: boolean }>(
     path, undefined, signal, "GET", waitForCounts ? 40_000 : 20_000,
   );
@@ -71,10 +71,10 @@ export const fieldLabel = (name: string) =>
 
 /**
  * The feed's `scope`: the corpora picked joined by commas, or "" when only
- * the demo corpus is (the facade's default).
+ * the home corpus is (the facade's default).
  */
-export const scopeOf = (picked: string[], demo: string) =>
-  picked.length === 1 && picked[0] === demo ? "" : picked.join(",");
+export const scopeOf = (picked: string[], home: string) =>
+  picked.length === 1 && picked[0] === home ? "" : picked.join(",");
 
 /** Items for a sentence: A, A et B, A, B et C. */
 const list = (items: string[]) =>

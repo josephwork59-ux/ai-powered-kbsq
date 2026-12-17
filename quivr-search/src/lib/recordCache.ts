@@ -69,7 +69,7 @@ onExplorerScopeChange(() => {
 });
 
 export const fetchRecordDetail = (id: string, signal?: AbortSignal) =>
-  request<RecordDetail>(`/demo/explore/records/${encodeURIComponent(id)}`, undefined, signal);
+  request<RecordDetail>(`/app/explore/records/${encodeURIComponent(id)}`, undefined, signal);
 
 // An independently cancelled Version read still belongs to the readable
 // scope in which it started, even if its caller hasn't unmounted yet.

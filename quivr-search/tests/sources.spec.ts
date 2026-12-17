@@ -2,14 +2,14 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 
 // Feeds come from the local test site started by scripts/demo.py
 // (scripts/fake_feeds.py); the browser tests never reach the internet.
-const FEEDS = process.env.QUIVR_DEMO_FEEDS_URL || "";
+const FEEDS = process.env.QUIVR_APP_FEEDS_URL || "";
 const run = Date.now().toString(36);
 
 test.skip(!FEEDS, "needs the local test feeds (make verify-demo)");
 
 test.beforeEach(async ({ page }) => {
-  await page.request.post("/demo/login", {
-    data: { password: process.env.QUIVR_DEMO_PASSWORD || "local-browser-demo" },
+  await page.request.post("/app/login", {
+    data: { password: process.env.QUIVR_APP_PASSWORD || "local-browser-app" },
   });
 });
 

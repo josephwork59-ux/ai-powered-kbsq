@@ -4,7 +4,7 @@ import { addText, fetchReceipt } from "../lib/search";
 import { randomKey } from "../lib/key";
 import { Dialog } from "./Dialog";
 import type { Receipt } from "../types";
-const STORAGE = "quivr-demo-draft.v1";
+const STORAGE = "quivr-app-draft.v1";
 export const DRAFT_SAVE_MS = 300;
 export const RECEIPT_POLL_MS = 700;
 type Draft = { text: string; key: string; receipt?: Receipt };

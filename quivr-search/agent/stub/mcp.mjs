@@ -3,7 +3,7 @@
 // neutral corpus so the research agent can be developed and tested without a
 // running engine or a hosted model. It is not a model of the engine's ranking.
 //
-//   node agent/stub/serve.mjs      # prints the environment to point the demo at it
+//   node agent/stub/serve.mjs      # prints the environment to point the app at it
 import http from "node:http";
 
 export const STUB_KEY = "stub-read-key";

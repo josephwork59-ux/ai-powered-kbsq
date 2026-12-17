@@ -1,4 +1,4 @@
-// The demo's numbers, counted by the facade over every article of the corpus
+// The app's numbers, counted by the facade over every article of the corpus
 // (quivr-search/catalog.mjs), never over the feed's latest articles. While
 // the facade builds its index, `building` says the numbers are not whole yet.
 import { request } from "./search";
@@ -39,7 +39,7 @@ export interface FeedStatsQuery {
 }
 
 export const fetchFeedStats = (query: FeedStatsQuery, scope: string, signal?: AbortSignal) =>
-  request<FeedStats>(scoped("/demo/feed/stats", scope), query, signal);
+  request<FeedStats>(scoped("/app/feed/stats", scope), query, signal);
 
 export interface Topic {
   label: string;
@@ -55,7 +55,7 @@ export const fetchTopics = (
   for (const s of query.sources) params.append("source", s);
   for (const s of query.muted) params.append("muted", s);
   for (const a of query.alerts) params.append("alert", a);
-  return request<Progress & { items: Topic[] }>(scoped(`/demo/feed/topics?${params}`, scope), undefined, signal);
+  return request<Progress & { items: Topic[] }>(scoped(`/app/feed/topics?${params}`, scope), undefined, signal);
 };
 
 export interface SourceNumbers {
@@ -71,7 +71,7 @@ export interface SourceNumbers {
 
 export const fetchSourceStats = (bounds: string[], signal?: AbortSignal) =>
   request<Progress & { sources: Record<string, SourceNumbers> }>(
-    `/demo/sources/stats?${new URLSearchParams({ bounds: bounds.join(",") })}`,
+    `/app/sources/stats?${new URLSearchParams({ bounds: bounds.join(",") })}`,
     undefined,
     signal,
   );

@@ -5,16 +5,16 @@ import { test, expect } from "@playwright/test";
 // the page fits a phone. The facade is made to fail with a route, so this runs
 // on any stack.
 test.beforeEach(async ({ page }) => {
-  await page.request.post("/demo/login", {
-    data: { password: process.env.QUIVR_DEMO_PASSWORD || "local-browser-demo" },
+  await page.request.post("/app/login", {
+    data: { password: process.env.QUIVR_APP_PASSWORD || "local-browser-app" },
   });
 });
 
 const pages = [
   // The snapshot only: the live stream stays up, so nothing retries by itself.
-  { tab: "Feed", route: "**/demo/feed" },
+  { tab: "Feed", route: "**/app/feed" },
   { tab: "Sources", route: "**/v0/connector-kinds" },
-  { tab: "Alerts", route: "**/demo/alerts" },
+  { tab: "Alerts", route: "**/app/alerts" },
 ];
 
 test("chaque page annonce sa panne de la même façon et s’en remet, sur mobile", async ({
@@ -63,10 +63,10 @@ test("chaque page annonce sa panne de la même façon et s’en remet, sur mobil
   ).toBe(true);
 });
 
-// The design's Geist font comes from the demo itself: the facade's policy
+// The design's Geist font comes from the app itself: the facade's policy
 // allows no other font origin, and the text renders in it on a phone and on
 // a desktop screen.
-test("le texte s’affiche en Geist, servi par la démo", async ({
+test("le texte s’affiche en Geist, servi par l’application", async ({
   page,
   baseURL,
 }) => {

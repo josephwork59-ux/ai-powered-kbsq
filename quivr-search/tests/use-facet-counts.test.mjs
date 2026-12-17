@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { FacetCountsEngine, scopeOf } from "../src/components/explorer/useFacetCounts.ts";
 
-const scope = (field, corpora = ["demo"]) => scopeOf(corpora, field, [], undefined, undefined);
+const scope = (field, corpora = ["home"]) => scopeOf(corpora, field, [], undefined, undefined);
 
 const answer = (fields, value) => ({
   fields: fields.map((field) => ({ field, type: "string", values: [{ value, count: 1 }] })),
@@ -29,14 +29,14 @@ test("paused keeps cached values and queues uncached reads for resume", async ()
   const language = scope("metadata.language");
   const subjects = scope("metadata.subjects");
 
-  engine.setScopes([language], { enabled: true, paused: false, corporaKey: "demo" });
+  engine.setScopes([language], { enabled: true, paused: false, corporaKey: "home" });
   await flush();
   assert.deepEqual(calls, [["metadata.language"]]);
   assert.equal(engine.countsFor([language]).get("metadata.language")?.fields[0].values[0].value, "cached");
 
   // A long settle window must not hold up resume, but must hold new work now.
   engine.setSettleMs(60_000);
-  engine.setScopes([language, subjects], { enabled: true, paused: true, corporaKey: "demo" });
+  engine.setScopes([language, subjects], { enabled: true, paused: true, corporaKey: "home" });
   const paused = engine.countsFor([language, subjects]);
   assert.equal(paused.get("metadata.language")?.current, true);
   assert.equal(paused.get("metadata.language")?.fields[0].values[0].value, "cached");
@@ -46,7 +46,7 @@ test("paused keeps cached values and queues uncached reads for resume", async ()
   assert.deepEqual(calls, [["metadata.language"]]);
 
   // Resume drains the queued scope at once, without waiting for the settle timer.
-  engine.setScopes([language, subjects], { enabled: true, paused: false, corporaKey: "demo" });
+  engine.setScopes([language, subjects], { enabled: true, paused: false, corporaKey: "home" });
   await flush();
   assert.deepEqual(calls, [["metadata.language"], ["metadata.subjects"]]);
   releaseResume();
@@ -71,10 +71,10 @@ test("the settle window coalesces rapid scope changes and pause cancels it", asy
   const language = scope("metadata.language");
   const subjects = scope("metadata.subjects");
 
-  engine.setScopes([language], { enabled: true, paused: false, corporaKey: "demo" });
+  engine.setScopes([language], { enabled: true, paused: false, corporaKey: "home" });
   assert.deepEqual(calls, []);
   t.mock.timers.tick(100);
-  engine.setScopes([subjects], { enabled: true, paused: false, corporaKey: "demo" });
+  engine.setScopes([subjects], { enabled: true, paused: false, corporaKey: "home" });
   t.mock.timers.tick(100);
   assert.deepEqual(calls, []);
   t.mock.timers.tick(100);
@@ -91,8 +91,8 @@ test("the settle window coalesces rapid scope changes and pause cancels it", asy
       return answer(fields, "late");
     },
   });
-  paused.setScopes([language], { enabled: true, paused: false, corporaKey: "demo" });
-  paused.setScopes([language], { enabled: true, paused: true, corporaKey: "demo" });
+  paused.setScopes([language], { enabled: true, paused: false, corporaKey: "home" });
+  paused.setScopes([language], { enabled: true, paused: true, corporaKey: "home" });
   assert.equal(paused.settleTimer, undefined);
   t.mock.timers.tick(1000);
   await flush();
@@ -114,7 +114,7 @@ test("leaving the view clears the settle timer and aborts in-flight reads withou
   });
   const language = scope("metadata.language");
 
-  engine.setScopes([language], { enabled: true, paused: false, corporaKey: "demo" });
+  engine.setScopes([language], { enabled: true, paused: false, corporaKey: "home" });
   assert.equal(signals.length, 0);
   t.mock.timers.tick(50);
   await flush();
@@ -134,7 +134,7 @@ test("leaving the view clears the settle timer and aborts in-flight reads withou
   assert.equal(signals.length, 1);
 
   // A StrictMode remount starts the same view again after its cleanup.
-  engine.setScopes([language], { enabled: true, paused: false, corporaKey: "demo" });
+  engine.setScopes([language], { enabled: true, paused: false, corporaKey: "home" });
   t.mock.timers.tick(50);
   await flush();
   assert.equal(signals.length, 2);

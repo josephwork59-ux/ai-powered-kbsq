@@ -130,11 +130,11 @@ export function FeedPage({
   onUnauthorized,
 }: {
   corpus: string;
-  /** The corpora the feed and the search span, the demo corpus by default. */
+  /** The corpora the feed and the search span, the home corpus by default. */
   corpora: string[];
-  /** Those corpora as the facade's ?corpora=, "" for the demo corpus alone. */
+  /** Those corpora as the facade's ?corpora=, "" for the home corpus alone. */
   scope: string;
-  /** Every corpus the demo reads. */
+  /** Every corpus the app reads. */
   allCorpora: Corpus[];
   onCorpora: (ids: string[]) => void;
   query: string;
@@ -1273,7 +1273,7 @@ type RowProps = {
   logo?: string;
   /** The source's name as shown, so a renamed source renders again. */
   source: string;
-  /** Its corpus's name, when the feed spans several and it is not the demo corpus. */
+  /** Its corpus's name, when the feed spans several and it is not the home corpus. */
   corpusName?: string;
   unread: boolean;
   selected: boolean;

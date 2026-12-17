@@ -5,13 +5,13 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "../scripts/demo-tester-army.mjs";
-import { createMixedFakeCore, runCli, startDemoServer } from "./demo-tester-army-fixture.mjs";
+import { createMixedFakeCore, runCli, startAppServer } from "./demo-tester-army-fixture.mjs";
 
 test("demo-tester-army --help prints clean usage and exits 0", async () => {
   const res = await runCli(["--help"]);
   assert.equal(res.code, 0, res.stderr);
-  assert.match(res.stdout, /DEMO_URL/);
-  assert.match(res.stdout, /DEMO_PASSWORD/);
+  assert.match(res.stdout, /APP_URL/);
+  assert.match(res.stdout, /APP_PASSWORD/);
   assert.match(res.stdout, /--skip-browser/);
   assert.match(res.stdout, /--report-dir/);
 });
@@ -19,7 +19,7 @@ test("demo-tester-army --help prints clean usage and exits 0", async () => {
 test("demo-tester-army rejects remote http:// targets immediately and allows https:// and loopback http://", async () => {
   // CLI process rejects http://example.com immediately without making any network call.
   const rejected = await runCli(["--url", "http://example.com", "--skip-browser"], {
-    DEMO_PASSWORD: "never-sent-in-cleartext",
+    APP_PASSWORD: "never-sent-in-cleartext",
   });
   assert.equal(rejected.code, 2, `Expected exit code 2 for remote http://, got ${rejected.code}`);
   assert.match(rejected.stderr, /Refusing non-HTTPS target URL/i);
@@ -44,8 +44,8 @@ test("demo-tester-army Phase A (--skip-browser) passes on mixed corpora, redacts
     core.server.close();
   });
 
-  const demo = await startDemoServer(core.server.address().port, secretPassword);
-  t.after(() => demo.close());
+  const app = await startAppServer(core.server.address().port, secretPassword);
+  t.after(() => app.close());
 
   const workDir = await mkdtemp(join(tmpdir(), "demo-tester-army-unit-"));
   t.after(() => rm(workDir, { recursive: true, force: true }));
@@ -53,8 +53,8 @@ test("demo-tester-army Phase A (--skip-browser) passes on mixed corpora, redacts
   // 1. Pass path: full Phase A HTTP sweep against mixed corpora (zero Chromium, zero dist/ dependency)
   const passDir = join(workDir, "pass");
   const passRun = await runCli(["--skip-browser", "--report-dir", passDir, "--timeout-ms", "5000"], {
-    DEMO_URL: demo.baseUrl,
-    DEMO_PASSWORD: secretPassword,
+    APP_URL: app.baseUrl,
+    APP_PASSWORD: secretPassword,
   });
   assert.equal(
     passRun.code,
@@ -68,7 +68,7 @@ test("demo-tester-army Phase A (--skip-browser) passes on mixed corpora, redacts
 
   assert.equal(passReport.summary.passed_all, true);
   assert.equal(passReport.summary.failed, 0);
-  assert.deepEqual(passReport.corpora_tested, ["demo", "archive", "photos"]);
+  assert.deepEqual(passReport.corpora_tested, ["home", "archive", "photos"]);
   assert.deepEqual(passReport.ui, []);
 
   const epByName = new Map(passReport.endpoints.map((e) => [e.name, e]));
@@ -112,7 +112,7 @@ test("demo-tester-army Phase A (--skip-browser) passes on mixed corpora, redacts
 
   for (const blob of [passRun.stdout, passRun.stderr, passJsonRaw, passMdRaw]) {
     assert.equal(blob.includes(secretPassword), false, "Secret password leaked in output/report");
-    assert.equal(blob.includes("quivr_demo="), false, "Session cookie leaked in output/report");
+    assert.equal(blob.includes("quivr_app="), false, "Session cookie leaked in output/report");
   }
   assert.match(passMdRaw, /# Quivr Demo Tester Army Report/);
   assert.match(passMdRaw, /Status:\*\* PASS/);
@@ -123,8 +123,8 @@ test("demo-tester-army Phase A (--skip-browser) passes on mixed corpora, redacts
 
   const failDir = join(workDir, "fail");
   const failRun = await runCli(["--skip-browser", "--report-dir", failDir, "--timeout-ms", "5000", "--json"], {
-    DEMO_URL: demo.baseUrl,
-    DEMO_PASSWORD: secretPassword,
+    APP_URL: app.baseUrl,
+    APP_PASSWORD: secretPassword,
   });
   assert.notEqual(failRun.code, 0, "Expected non-zero exit code when endpoints fail");
 

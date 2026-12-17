@@ -1,7 +1,7 @@
 // Paired latency and upstream-call benchmark for a cold and warm multi-corpus
-// `GET /demo/explore` (OpenBoard #33824). It drives createExplorer().page()
+// `GET /app/explore` (OpenBoard #33824). It drives createExplorer().page()
 // directly against a fake engine whose per-route latencies model the live
-// demo's shape: a "Tous" listing over two corpora that answer a filtered
+// app's shape: a "Tous" listing over two corpora that answer a filtered
 // listing and one archive too large for it, so the facade lists the corpora
 // one by one (listApart) and merges them newest first.
 //
@@ -186,7 +186,7 @@ async function measure(mod, scenario) {
       upstream: eng.upstream,
       readable: async () => CORPORA,
       picked: async (params) => params.get("corpora").split(","),
-      demo: () => WIRES,
+      home: () => WIRES,
       history: mod.createHistory(),
       records: createRecordReads(),
     });

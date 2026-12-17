@@ -4,7 +4,7 @@ import { expect } from 'e2e';
 // Journey 4 of Spec 26: the Explorer counts documents and opens one with its
 // versions. Facets, keyboard and address state are owned by
 // quivr-search/tests/explorer.spec.ts.
-test('the Explorer counts documents and opens one with its versions', { session: 'demo', tags: ['live'] }, async ({ app, screen }) => {
+test('the Explorer counts documents and opens one with its versions', { session: 'home', tags: ['live'] }, async ({ app, screen }) => {
   await app.open('/?view=explorer');
   const count = screen.getByRole('status').filter({ hasText: 'document' });
   await expect(count).toHaveText(/^[1-9][\d\s\u00a0\u202f]* documents?$/, { timeout: 15_000 });

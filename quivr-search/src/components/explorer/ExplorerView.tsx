@@ -58,7 +58,7 @@ const ImageLightbox = lazy(() =>
   import("../images/ImageLightbox").then((m) => ({ default: m.ImageLightbox })),
 );
 const UploadImage = lazy(() => import("../UploadImage").then((m) => ({ default: m.UploadImage })));
-// "Tous", as the facade reads it: every corpus the demo reads (explore.mjs).
+// "Tous", as the facade reads it: every corpus the app reads (explore.mjs).
 const EVERY_CORPUS = ["*"];
 // Audio, loaded once its mode is picked: the recordings, the player, the import.
 const AudioResults = lazy(() => import("../audio/AudioResults").then((m) => ({ default: m.AudioResults })));
@@ -102,7 +102,7 @@ const asImage = (item: ExploreItem): ImageItem | null =>
 
 /**
  * The Explorer (THE-1171, THE-1204), the tab after the Fil: every corpus
- * the demo reads, texts and images alike. On top, one search, by words or
+ * the app reads, texts and images alike. On top, one search, by words or
  * by an image, then the mode (Tout, Images, Textes), the corpora and the timeline,
  * folded until asked for. Texts read in three columns: the facets with their
  * counts, the wire list, the preview of the document selected. Images, and
@@ -127,7 +127,7 @@ export function ExplorerView({
   onAskAgent,
   recordAnchor,
 }: {
-  /** The demo corpus, where an image imported goes. */
+  /** The home corpus, where an image imported goes. */
   corpus: string;
   corpora: Corpus[];
   /** Whether the corpora were read, or could not be. */

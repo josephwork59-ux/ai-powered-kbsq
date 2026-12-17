@@ -1,4 +1,4 @@
-// The instructions the model gets. French is the demo's language, but the answer
+// The instructions the model gets. French is the app's language, but the answer
 // follows the user's language. Nothing here names an organization; the corpora of the turn are named by
 // the handles the request selected (and nothing else), so the model never has to guess one.
 import type { AgentModality, AgentMode } from "./contract.ts";

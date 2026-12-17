@@ -4,8 +4,8 @@ import { createRecordReads } from "../record-reads.mjs";
 
 test("the version LRU evicts old entries and record removal clears its remaining versions", () => {
   const records = createRecordReads();
-  records.sources.set("archive", { corpus_id: "demo" });
-  records.sources.set("retained", { corpus_id: "demo" });
+  records.sources.set("archive", { corpus_id: "home" });
+  records.sources.set("retained", { corpus_id: "home" });
 
   const retained = { version_id: "retained-version" };
   records.setVersion("retained", retained.version_id, retained);

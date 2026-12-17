@@ -162,7 +162,7 @@ def main():
             variables['QUIVR_ADMIN_KEY'] = ''
             variables['QUIVR_DEMO_ADMIN_KEY'] = ''
         elif name == 'web':
-            variables.update(QUIVR_API_KEY=values['api_key'], DEMO_PASSWORD=values['demo_password'])
+            variables.update(QUIVR_API_KEY=values['api_key'], APP_PASSWORD=values['demo_password'])
             if 'QUIVR_ADMIN_URL' in variables:
                 variables['QUIVR_ADMIN_KEY'] = values['demo_admin_key']
             else:

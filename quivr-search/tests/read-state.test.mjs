@@ -109,7 +109,7 @@ const {
   READ_SAVE_MS,
 } = await import("../src/lib/readState.ts");
 
-const KEY = "quivr-demo.read.v1";
+const KEY = "quivr-app.read.v1";
 const LIMIT = 2000;
 const item = (index, at = "2026-02-01T00:00:00.000Z") => ({
   record_id: `r${index}`,

@@ -41,10 +41,10 @@ async function startServer(
     ...process.env,
     HOST: "127.0.0.1",
     PORT: "0",
-    QUIVR_DEMO_WARM_FACETS: "false",
+    QUIVR_APP_WARM_FACETS: "false",
     QUIVR_API_URL: `http://127.0.0.1:${corePort}`,
     QUIVR_API_KEY: "test-csp-key",
-    DEMO_PASSWORD: password,
+    APP_PASSWORD: password,
     ...extraEnv,
   };
   if (!("QUIVR_THUMBNAIL_IMG_ORIGINS" in extraEnv)) {
@@ -116,7 +116,7 @@ function makeVersion(recordId: string, versionId: string, blobId: string, headli
 function makeRecord(recordId: string, versionId: string) {
   return {
     record_id: recordId,
-    source: { corpus_id: "demo", namespace: "photo-pool", record_key: `img/${recordId}.png` },
+    source: { corpus_id: "home", namespace: "photo-pool", record_key: `img/${recordId}.png` },
     withdrawn: false,
     current_version_id: versionId,
   };
@@ -168,16 +168,16 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       const url = new URL(req.url || "/", "http://127.0.0.1");
       if (req.method === "POST" && url.pathname === "/v0/corpora") {
         res.writeHead(201, { "Content-Type": "application/json" });
-        return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }));
+        return res.end(JSON.stringify({ corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } }));
       }
-      if (req.method === "GET" && url.pathname === "/v0/corpora/demo") {
+      if (req.method === "GET" && url.pathname === "/v0/corpora/home") {
         res.writeHead(200, { "Content-Type": "application/json" });
-        return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }));
+        return res.end(JSON.stringify({ corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } }));
       }
       if (req.method === "GET" && url.pathname === "/v0/corpora") {
         res.writeHead(200, { "Content-Type": "application/json" });
         return res.end(
-          JSON.stringify({ items: [{ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }] }),
+          JSON.stringify({ items: [{ corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } }] }),
         );
       }
       if (req.method === "GET" && url.pathname === "/v0/search/profiles") {
@@ -255,7 +255,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
                 {
                   record_id: "rec_expired",
                   version_id: "ver_expired",
-                  source: { corpus_id: "demo", namespace: "photo-pool" },
+                  source: { corpus_id: "home", namespace: "photo-pool" },
                   title: "Expired presigned photo",
                   common_metadata: { caption: "Now refreshed to a new presigned URL" },
                   rank: 1,
@@ -274,7 +274,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
                 {
                   record_id: "rec_direct_ok",
                   version_id: "ver_direct_ok",
-                  source: { corpus_id: "demo", namespace: "photo-pool" },
+                  source: { corpus_id: "home", namespace: "photo-pool" },
                   title: "Direct presigned photo",
                   common_metadata: { caption: "Direct load with zero BFF proxy hop" },
                   rank: 2,
@@ -302,7 +302,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
               {
                 record_id: "rec_direct_ok",
                 version_id: "ver_direct_ok",
-                source: { corpus_id: "demo", namespace: "photo-pool" },
+                source: { corpus_id: "home", namespace: "photo-pool" },
                 title: "Direct presigned photo",
                 common_metadata: { caption: "Direct load with zero BFF proxy hop" },
                 rank: 1,
@@ -321,7 +321,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
               {
                 record_id: "rec_expired",
                 version_id: "ver_expired",
-                source: { corpus_id: "demo", namespace: "photo-pool" },
+                source: { corpus_id: "home", namespace: "photo-pool" },
                 title: "Expired presigned photo",
                 common_metadata: { caption: "Returns 403 on direct URL and falls back to proxy" },
                 rank: 2,
@@ -340,7 +340,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
               {
                 record_id: "rec_missing",
                 version_id: "ver_missing",
-                source: { corpus_id: "demo", namespace: "photo-pool" },
+                source: { corpus_id: "home", namespace: "photo-pool" },
                 title: "Missing presigned photo",
                 common_metadata: { caption: "Returns 404 on direct URL and falls back to proxy" },
                 rank: 3,
@@ -359,7 +359,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
               {
                 record_id: "rec_unlisted",
                 version_id: "ver_unlisted",
-                source: { corpus_id: "demo", namespace: "photo-pool" },
+                source: { corpus_id: "home", namespace: "photo-pool" },
                 title: "Unlisted origin photo",
                 common_metadata: { caption: "Origin not allowlisted; BFF proxies cleanly" },
                 rank: 4,
@@ -387,7 +387,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
     const corePort = (core.address() as AddressInfo).port;
 
     const password = "csp-e2e-password";
-    const demo = await startServer(corePort, password, {
+    const app = await startServer(corePort, password, {
       QUIVR_THUMBNAIL_IMG_ORIGINS: thumbOrigin,
     });
 
@@ -402,7 +402,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       });
       await page.setViewportSize({ width: 1440, height: 900 });
 
-      const docResponse = await page.goto(`${demo.baseUrl}/?view=explorer&modality=image`);
+      const docResponse = await page.goto(`${app.baseUrl}/?view=explorer&modality=image`);
       expect(docResponse?.headers()["content-security-policy"]).toBe(
         `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: ${thumbOrigin}; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`,
       );
@@ -415,7 +415,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       const seedCard = gallery.locator(".photo-card").filter({ hasText: "Seed harbor photo" });
       await expect(seedCard).toBeVisible();
 
-      // Trigger Round 1 visual search via "Similaires" -> POST /demo/images/search.
+      // Trigger Round 1 visual search via "Similaires" -> POST /app/images/search.
       await seedCard.hover();
       await seedCard.getByRole("button", { name: "Trouver des images similaires à Seed harbor photo" }).click();
 
@@ -444,7 +444,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       // 2. 403 expired direct URL fell back cleanly to BFF proxy URL.
       await expect(expiredCard.locator("img")).toHaveAttribute(
         "src",
-        "/demo/explore/records/rec_expired/versions/ver_expired/parts/image/content?variant=thumbnail",
+        "/app/explore/records/rec_expired/versions/ver_expired/parts/image/content?variant=thumbnail",
       );
       expect(thumbHits).toContain("/thumbs/expired.png?sig=old");
       expect(proxyHits).toContain("rec_expired:thumbnail");
@@ -452,7 +452,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       // 3. 404 missing direct URL fell back cleanly to BFF proxy URL.
       await expect(missingCard.locator("img")).toHaveAttribute(
         "src",
-        "/demo/explore/records/rec_missing/versions/ver_missing/parts/image/content?variant=thumbnail",
+        "/app/explore/records/rec_missing/versions/ver_missing/parts/image/content?variant=thumbnail",
       );
       expect(thumbHits).toContain("/thumbs/missing.png?sig=gone");
       expect(proxyHits).toContain("rec_missing:thumbnail");
@@ -460,7 +460,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       // 4. Non-allowlisted origin was rewritten by BFF to proxy URL before reaching the browser.
       await expect(unlistedCard.locator("img")).toHaveAttribute(
         "src",
-        "/demo/explore/records/rec_unlisted/versions/ver_unlisted/parts/image/content?variant=thumbnail",
+        "/app/explore/records/rec_unlisted/versions/ver_unlisted/parts/image/content?variant=thumbnail",
       );
 
       // Verify Core received include_media: true on POST /v0/search.
@@ -473,7 +473,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       const lightboxThumb = lightbox.locator(".img-lightbox-media img").first();
       await expect(lightboxThumb).toHaveAttribute(
         "src",
-        "/demo/explore/records/rec_missing/versions/ver_missing/parts/image/content?variant=thumbnail",
+        "/app/explore/records/rec_missing/versions/ver_missing/parts/image/content?variant=thumbnail",
       );
       await expect
         .poll(async () =>
@@ -513,7 +513,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       const violations = await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp);
       expect(violations).toEqual([]);
     } finally {
-      await demo.close();
+      await app.close();
       core.closeAllConnections();
       core.close();
       thumbServer.closeAllConnections();
@@ -530,16 +530,16 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       const url = new URL(req.url || "/", "http://127.0.0.1");
       if (req.method === "POST" && url.pathname === "/v0/corpora") {
         res.writeHead(201, { "Content-Type": "application/json" });
-        return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }));
+        return res.end(JSON.stringify({ corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } }));
       }
-      if (req.method === "GET" && url.pathname === "/v0/corpora/demo") {
+      if (req.method === "GET" && url.pathname === "/v0/corpora/home") {
         res.writeHead(200, { "Content-Type": "application/json" });
-        return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }));
+        return res.end(JSON.stringify({ corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } }));
       }
       if (req.method === "GET" && url.pathname === "/v0/corpora") {
         res.writeHead(200, { "Content-Type": "application/json" });
         return res.end(
-          JSON.stringify({ items: [{ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }] }),
+          JSON.stringify({ items: [{ corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } }] }),
         );
       }
       if (req.method === "GET" && url.pathname === "/v0/search/profiles") {
@@ -573,7 +573,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
               {
                 record_id: "rec_seed",
                 version_id: "ver_seed",
-                source: { corpus_id: "demo", namespace: "photo-pool" },
+                source: { corpus_id: "home", namespace: "photo-pool" },
                 title: "Default CSP photo",
                 common_metadata: { caption: "Cross-origin URL must be proxied under default CSP" },
                 rank: 1,
@@ -601,7 +601,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
     const corePort = (core.address() as AddressInfo).port;
 
     const password = "default-csp-password";
-    const demo = await startServer(corePort, password);
+    const app = await startServer(corePort, password);
 
     try {
       await page.addInitScript(() => {
@@ -613,7 +613,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
         });
       });
 
-      const docResponse = await page.goto(`${demo.baseUrl}/?view=explorer&modality=image`);
+      const docResponse = await page.goto(`${app.baseUrl}/?view=explorer&modality=image`);
       expect(docResponse?.headers()["content-security-policy"]).toBe(
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
       );
@@ -629,7 +629,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
 
       await expect(card.locator("img")).toHaveAttribute(
         "src",
-        "/demo/explore/records/rec_seed/versions/ver_seed/parts/image/content?variant=thumbnail",
+        "/app/explore/records/rec_seed/versions/ver_seed/parts/image/content?variant=thumbnail",
       );
       await expect
         .poll(async () =>
@@ -640,7 +640,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       const violations = await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp);
       expect(violations).toEqual([]);
     } finally {
-      await demo.close();
+      await app.close();
       core.closeAllConnections();
       core.close();
     }

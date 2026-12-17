@@ -8,7 +8,7 @@ import { fakeEngine, type Engine } from "./fake-engine";
 // specs check what the page asks and shows. The audio is a real WAV, served
 // with 206 answers, so Chromium's own media stack does the seeking.
 
-const SCRATCH = process.env.QUIVR_DEMO_ARTIFACTS || "../.scratch/demo-browser";
+const SCRATCH = process.env.QUIVR_APP_ARTIFACTS || "../.scratch/app-browser";
 const RATE = 8000;
 const SECONDS = 300;
 const HEADER = 44;
@@ -110,8 +110,8 @@ const long = {
 const recording = (id: string, title: string, extra: Record<string, unknown> = {}) => ({
   record_id: id,
   version_id: `ver_${id}`,
-  corpus_id: "demo",
-  namespace: "web-demo",
+  corpus_id: "home",
+  namespace: "web-app",
   title,
   excerpt: "Bonjour à tous, la séance est ouverte. Premier point : l’entretien des quais.",
   received_at: "2026-10-05T09:00:00.000Z",
@@ -155,7 +155,7 @@ test.beforeEach(async ({ page }) => {
   versionReads = [];
   // Registered after the fake engine, these answer first; anything else falls back to it.
   await page.route(
-    (url) => url.pathname === "/demo/explore",
+    (url) => url.pathname === "/app/explore",
     (route) => {
       const url = new URL(route.request().url());
       if (url.searchParams.get("modality") !== "audio") return route.fallback();
@@ -178,7 +178,7 @@ test.beforeEach(async ({ page }) => {
       },
     });
   });
-  await page.route(/\/demo\/explore\/records\/rec_\w+\/versions\/ver_rec_\w+\/parts\/audio\/content/, (route: Route) =>
+  await page.route(/\/app\/explore\/records\/rec_\w+\/versions\/ver_rec_\w+\/parts\/audio\/content/, (route: Route) =>
     serveAudio(route),
   );
 });
@@ -218,7 +218,7 @@ const position = (page: Page) => player(page).getByRole("slider", { name: "Playb
 const seconds = async (page: Page) => Number(await position(page).getAttribute("aria-valuenow"));
 const explorerRequest = (page: Page) =>
   page
-    .waitForRequest((r) => new URL(r.url()).pathname === "/demo/explore")
+    .waitForRequest((r) => new URL(r.url()).pathname === "/app/explore")
     .then((r) => new URL(r.url()).searchParams);
 
 test("l’adresse ?view=audio ouvre l’Explorer en mode Audio, et ses enregistrements en cartes", async ({ page }) => {
@@ -460,7 +460,7 @@ test("sans enregistrement, le mode Audio invite à importer ; une recherche vide
 test("l’import audio refuse un autre format, montre le fichier, l’envoie puis suit sa transcription", async ({ page }) => {
   let polls = 0;
   const uploads: { type: string; size: number; query: URLSearchParams }[] = [];
-  await page.route("**/demo/uploads/audio?*", async (route) => {
+  await page.route("**/app/uploads/audio?*", async (route) => {
     const request = route.request();
     uploads.push({
       type: request.headers()["content-type"],

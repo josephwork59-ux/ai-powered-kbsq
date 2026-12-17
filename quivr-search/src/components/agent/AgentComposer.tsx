@@ -42,7 +42,7 @@ export function AgentComposer({
   onMode: (mode: AgentMode) => void;
   scope: AgentScope;
   onScope: (scope: AgentScope) => void;
-  /** The corpora the demo reads, to choose from. */
+  /** The corpora the app reads, to choose from. */
   corpora: Array<{ corpus_id: string; name: string }>;
   corpusName: (id: string) => string;
   onExplorer?: () => void;

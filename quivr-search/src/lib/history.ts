@@ -1,6 +1,6 @@
-// The documents stored in the demo corpus (THE-1034): the total since the
+// The documents stored in the home corpus (THE-1034): the total since the
 // beginning and the count of each day, from the facade's
-// /demo/admin/history, which reads the engine's exact counts in the reader's
+// /app/admin/history, which reads the engine's exact counts in the reader's
 // time zone and caches them. Read-only.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { APIError, request } from "./search";
@@ -31,7 +31,7 @@ const zone = () => {
 
 export const fetchHistory = (signal?: AbortSignal) =>
   request<History>(
-    `/demo/admin/history?tz=${encodeURIComponent(zone())}`,
+    `/app/admin/history?tz=${encodeURIComponent(zone())}`,
     undefined,
     signal,
   );

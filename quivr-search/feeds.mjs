@@ -1,4 +1,4 @@
-// Feed discovery for the demo facade (THE-732). The browser sends a site or
+// Feed discovery for the app facade (THE-732). The browser sends a site or
 // feed address; the facade fetches it server-side under the same refusal of
 // loopback, private and other non-public destinations as the core's rss kind
 // (internal/netguard), checked when connecting and again on every redirect.
@@ -195,7 +195,7 @@ export function feedGuard({ privateOrigins = [], resolve = dnsLookup } = {}) {
         {
           lookup: guardedLookup(url),
           agent: false,
-          headers: { "User-Agent": "Quivr-Demo/1.0 (feed discovery)", Accept: accept },
+          headers: { "User-Agent": "Quivr-App/1.0 (feed discovery)", Accept: accept },
         },
         (response) => {
           if (settled) {
@@ -795,18 +795,18 @@ export function rasterSize(bytes, type) {
   return null;
 }
 
-/** Parses DEMO_FEED_SUGGESTIONS: a JSON array of {title, url}. */
+/** Parses APP_FEED_SUGGESTIONS: a JSON array of {title, url}. */
 export function parseSuggestions(raw, warn = () => {}) {
   if (!raw || !raw.trim()) return [];
   let data;
   try {
     data = JSON.parse(raw);
   } catch {
-    warn("DEMO_FEED_SUGGESTIONS is not valid JSON; no suggestions are shown.");
+    warn("APP_FEED_SUGGESTIONS is not valid JSON; no suggestions are shown.");
     return [];
   }
   if (!Array.isArray(data)) {
-    warn("DEMO_FEED_SUGGESTIONS must be a JSON array; no suggestions are shown.");
+    warn("APP_FEED_SUGGESTIONS must be a JSON array; no suggestions are shown.");
     return [];
   }
   const out = [];
@@ -819,7 +819,7 @@ export function parseSuggestions(raw, warn = () => {}) {
       url = null;
     }
     if (!title || !url || !["http:", "https:"].includes(url.protocol) || url.username || url.password) {
-      warn("DEMO_FEED_SUGGESTIONS: skipped an entry without a title and an http(s) url.");
+      warn("APP_FEED_SUGGESTIONS: skipped an entry without a title and an http(s) url.");
       continue;
     }
     out.push({ title, url: url.href });

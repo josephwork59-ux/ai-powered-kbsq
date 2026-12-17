@@ -9,7 +9,7 @@ import { ask, callTool, handleOf, parts, readOf, say, startAgent } from "./agent
 
 const BODY = "Excavation of the east basin starts in June.";
 const WIRE = "What does the article « Harbour Dredging Update » say about the schedule?";
-const env = { DEMO_AGENT_INITIAL_SEARCH: "true" };
+const env = { APP_AGENT_INITIAL_SEARCH: "true" };
 const synthesis = (body) => !body.tools?.length;
 // The research's own reads; the verifier's re-reads of a passage always name its Part and its offset.
 const research = (c) => c.name === "search" || (c.name === "read_record" && c.args.offset === undefined && !c.args.part_keys);

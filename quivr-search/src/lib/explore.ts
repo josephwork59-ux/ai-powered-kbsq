@@ -1,8 +1,8 @@
-// The Explorer through the demo facade (explore.mjs): documents of the
+// The Explorer through the app facade (explore.mjs): documents of the
 // corpora picked, newest first or as a search ranks them, narrowed by
 // metadata; the values each field offers and the timeline; and one document
 // with all it holds. The view's state lives in the address (THE-1204).
-import { APIError, DEMO_SEARCH_TIMEOUT_MS, readJSON, request, requestSignal, resolveSearchProfile, responseError } from "./search.ts";
+import { APIError, APP_SEARCH_TIMEOUT_MS, readJSON, request, requestSignal, resolveSearchProfile, responseError } from "./search.ts";
 import { diffWords } from "./diff.ts";
 import { reconcileRecordCache } from "./recordCache.ts";
 import type { AudioInfo } from "./audio.ts";
@@ -17,7 +17,7 @@ export type Scalar = string | number | boolean;
 export interface ExploreItem extends FeedItem {
   /** Each field's values in the document's current Version, by filter name. */
   metadata: Record<string, Scalar[]>;
-  /** Its place among the Versions the demo read of it: 1 for the first. */
+  /** Its place among the Versions the app read of it: 1 for the first. */
   version?: number;
   /** Similarity / relevance score when returned by search. */
   score?: number;
@@ -118,7 +118,7 @@ export interface RecordDetail {
     current_version_id?: string;
   };
   version: VersionDetail | null;
-  /** The Versions the demo read of this document, newest first. */
+  /** The Versions the app read of this document, newest first. */
   versions: { version_id: string; accepted_at?: string }[];
   corpus: Corpus;
   blobs: Blob[];
@@ -180,7 +180,7 @@ export const partContentUrl = (
   partKey: string,
   variant: ContentVariant = "thumbnail",
 ) =>
-  `/demo/explore/records/${encodeURIComponent(recordId)}/versions/${encodeURIComponent(versionId)}/parts/${encodeURIComponent(partKey)}/content?variant=${variant}`;
+  `/app/explore/records/${encodeURIComponent(recordId)}/versions/${encodeURIComponent(versionId)}/parts/${encodeURIComponent(partKey)}/content?variant=${variant}`;
 
 export type Modality = "all" | "text" | "image" | "audio";
 
@@ -336,7 +336,7 @@ function exploreParams(
 }
 
 function jsonPage(params: URLSearchParams, signal: AbortSignal | undefined, timeout: number | AbortSignal) {
-  return request<ExplorePage>(`/demo/explore?${params}`, undefined, signal, "GET", timeout);
+  return request<ExplorePage>(`/app/explore?${params}`, undefined, signal, "GET", timeout);
 }
 
 export const fetchExplore = (
@@ -345,7 +345,7 @@ export const fetchExplore = (
   opts: ExploreRequest,
   signal?: AbortSignal,
 ) =>
-  jsonPage(exploreParams(corpora, predicates, opts), signal, opts.q ? DEMO_SEARCH_TIMEOUT_MS : 35_000);
+  jsonPage(exploreParams(corpora, predicates, opts), signal, opts.q ? APP_SEARCH_TIMEOUT_MS : 35_000);
 
 export type ExploreStage = "fast" | "deep";
 
@@ -375,7 +375,7 @@ export function invalidatesExplorer(error: unknown) {
 }
 
 /**
- * Progressive two-stage SSE search over `GET /demo/explore/stream`.
+ * Progressive two-stage SSE search over `GET /app/explore/stream`.
  * Emits `fast` results as soon as they arrive and `deep` once reranked,
  * falling back seamlessly to `fetchExplore` JSON when SSE is unavailable.
  */
@@ -392,10 +392,10 @@ export async function streamExplore(
     signal.throwIfAborted();
   }
   const params = exploreParams(corpora, predicates, opts);
-  const deadline = AbortSignal.timeout(DEMO_SEARCH_TIMEOUT_MS);
+  const deadline = AbortSignal.timeout(APP_SEARCH_TIMEOUT_MS);
   const { combined, detach } = requestSignal(signal, deadline);
   try {
-    const response = await fetch(`/demo/explore/stream?${params}`, {
+    const response = await fetch(`/app/explore/stream?${params}`, {
       method: "GET",
       headers: { Accept: "text/event-stream" },
       signal: combined,
@@ -665,7 +665,7 @@ export const fetchFacets = (
 ) => {
   const bounds = window && rangeBounds(window);
   return request<Facets>(
-    `/demo/explore/facets?${query(corpora, predicates, {
+    `/app/explore/facets?${query(corpora, predicates, {
       ...(field === undefined ? { fields: fields.join(",") } : { field }),
       accuracy,
       ...(bounds ? { window: `${bounds.gte},${bounds.lte}` } : {}),

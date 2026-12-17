@@ -1,4 +1,4 @@
-// The demo facade's alert routes (alerts.mjs) against a small fake
+// The app facade's alert routes (alerts.mjs) against a small fake
 // core. The real flow, with the alerts plugin deciding, is tests/alerts.spec.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13,7 +13,7 @@ import { alertRoutes, excerpt } from "../alerts.mjs";
 import { createRecordReads } from "../record-reads.mjs";
 
 const KEY = "fixture-server-key";
-const OWNER = "quivr-web-demo";
+const OWNER = "quivr-web-app";
 
 const LONG =
   "Le marché du samedi s’est tenu sur la place comme chaque semaine. ".repeat(
@@ -62,7 +62,7 @@ test("a preview upstream deadline is a retryable timeout", async () => {
     jsonBody: async () => ({ expression: { kind: "keywords", match: { term: "orage" } } }),
     evaluator: "alerts@0.3.0",
   });
-  const result = await route({ method: "POST" }, "/demo/alerts/preview", "demo");
+  const result = await route({ method: "POST" }, "/app/alerts/preview", "home");
   assert.equal(result.status, 504);
   assert.equal(result.data.code, "preview_deadline_exceeded");
   assert.equal(result.data.retryable, true);
@@ -77,7 +77,7 @@ function fakeCore() {
   const records = new Map();
   let refuse = null;
   let forbidden = false;
-  // The demo corpus's change feed: its head moves on each change.
+  // The home corpus's change feed: its head moves on each change.
   const feed = { head: 1 };
   // What POST /v0/subscription-previews answers.
   const preview = { evaluated: 0, matched: 0, not_ready: 0, complete: true, matches: [] };
@@ -118,9 +118,9 @@ function fakeCore() {
       res.writeHead(status, { "Content-Type": "application/json" });
       res.end(JSON.stringify(data));
     };
-    // The demo creating and checking its corpus is not one of the calls these tests read.
-    if (req.method === "POST" && req.url === "/v0/corpora") return send(201, { corpus_id: "demo", name: body.name });
-    if (req.method === "GET" && req.url === "/v0/corpora/demo") return send(200, { corpus_id: "demo", name: "My documents" });
+    // The app creating and checking its corpus is not one of the calls these tests read.
+    if (req.method === "POST" && req.url === "/v0/corpora") return send(201, { corpus_id: "home", name: body.name });
+    if (req.method === "GET" && req.url === "/v0/corpora/home") return send(200, { corpus_id: "home", name: "My documents" });
     seen.push({
       method: req.method,
       url: req.url,
@@ -215,7 +215,7 @@ function fakeCore() {
       }
       return send(200, sub);
     }
-    if (p === "/v0/changes" && req.method === "GET" && url.searchParams.get("corpus_id") === "demo")
+    if (p === "/v0/changes" && req.method === "GET" && url.searchParams.get("corpus_id") === "home")
       return send(200, { items: [], has_more: false, next_cursor: `head-${feed.head}` });
     if (p === "/v0/subscription-previews" && req.method === "POST")
       return send(200, preview);
@@ -267,34 +267,34 @@ async function start(t, env = {}) {
   core.server.listen(0, "127.0.0.1");
   await once(core.server, "listening");
   const dir = await mkdtemp(join(tmpdir(), "quivr-alerts-"));
-  const demo = spawn(process.execPath, ["server.mjs"], {
+  const app = spawn(process.execPath, ["server.mjs"], {
     env: {
       ...process.env,
       HOST: "127.0.0.1",
       PORT: "0",
-      QUIVR_DEMO_WARM_FACETS: "false",
-      DEMO_PASSWORD: "",
+      QUIVR_APP_WARM_FACETS: "false",
+      APP_PASSWORD: "",
       QUIVR_API_URL: `http://127.0.0.1:${core.server.address().port}`,
       QUIVR_API_KEY: KEY,
-      QUIVR_DEMO_ALERTS_EVALUATOR: "alerts@9.9.9",
-      DEMO_STATE_FILE: join(dir, "state.json"),
+      QUIVR_APP_ALERTS_EVALUATOR: "alerts@9.9.9",
+      APP_STATE_FILE: join(dir, "state.json"),
       ...env,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
   t.after(async () => {
-    if (demo.exitCode === null) {
-      demo.kill();
-      await once(demo, "exit");
+    if (app.exitCode === null) {
+      app.kill();
+      await once(app, "exit");
     }
     core.server.closeAllConnections();
     core.server.close();
     await rm(dir, { recursive: true, force: true });
   });
   const ready = await Promise.race([
-    once(demo.stdout, "data"),
+    once(app.stdout, "data"),
     delay(5000, undefined, { ref: false }).then(() => {
-      throw new Error("demo startup timeout");
+      throw new Error("app startup timeout");
     }),
   ]);
   const base = `http://127.0.0.1:${String(ready[0]).match(/:(\d+)/)[1]}`;
@@ -318,9 +318,9 @@ async function start(t, env = {}) {
 
 const idem = () => `k-${Math.random().toString(36).slice(2, 12)}`;
 
-test("an alert is created without a destination in the demo corpus with its evaluator and owner; paused, it stays listed", async (t) => {
+test("an alert is created without a destination in the home corpus with its evaluator and owner; paused, it stays listed", async (t) => {
   const { core, call } = await start(t);
-  const created = await call("/demo/alerts", {
+  const created = await call("/app/alerts", {
     idempotency_key: idem(),
     name: "Orages",
     expression: { kind: "keywords", match: { term: "orage" } },
@@ -328,7 +328,7 @@ test("an alert is created without a destination in the demo corpus with its eval
   });
   assert.equal(created.status, 201);
   const [saved] = core.seen.filter((r) => r.url === "/v0/saved-queries");
-  assert.deepEqual(saved.body.definition.corpus_ids, ["demo"]);
+  assert.deepEqual(saved.body.definition.corpus_ids, ["home"]);
   const [sub] = core.seen.filter(
     (r) => r.url === "/v0/subscriptions" && r.method === "POST",
   );
@@ -342,13 +342,13 @@ test("an alert is created without a destination in the demo corpus with its eval
   assert.equal(sub.auth, `Bearer ${KEY}`);
 
   const id = created.data.alert_id;
-  const paused = await call(`/demo/alerts/${id}/pause`, {
+  const paused = await call(`/app/alerts/${id}/pause`, {
     idempotency_key: idem(),
   });
   assert.equal(paused.status, 200);
   assert.equal(paused.data.enabled, false);
   // The core lists only active Subscriptions; the facade still shows the paused one.
-  const listed = await call("/demo/alerts");
+  const listed = await call("/app/alerts");
   assert.deepEqual(
     listed.data.items.map((a) => [a.alert_id, a.enabled]),
     [[id, false]],
@@ -357,18 +357,18 @@ test("an alert is created without a destination in the demo corpus with its eval
   assert.ok(Date.parse(created.data.created_at) <= Date.now());
   assert.equal(listed.data.items[0].created_at, created.data.created_at);
 
-  const deleted = await call(`/demo/alerts/${id}/delete`, {
+  const deleted = await call(`/app/alerts/${id}/delete`, {
     idempotency_key: idem(),
   });
   assert.equal(deleted.status, 200);
-  assert.deepEqual((await call("/demo/alerts")).data.items, []);
+  assert.deepEqual((await call("/app/alerts")).data.items, []);
 });
 
 test("without a configured evaluator, an alert pins the alerts plugin version this repository ships", async (t) => {
   const manifest = await readFile(new URL("../../plugins/alerts/quivr-plugin.yaml", import.meta.url), "utf8");
   const shipped = manifest.match(/^version: (\S+)$/m)[1];
-  const { core, call } = await start(t, { QUIVR_DEMO_ALERTS_EVALUATOR: "" });
-  const created = await call("/demo/alerts", {
+  const { core, call } = await start(t, { QUIVR_APP_ALERTS_EVALUATOR: "" });
+  const created = await call("/app/alerts", {
     idempotency_key: idem(),
     name: "Orages",
     expression: { kind: "keywords", match: { term: "orage" } },
@@ -383,7 +383,7 @@ test("without a configured evaluator, an alert pins the alerts plugin version th
 test("renaming an alert renames its Subscription and Saved Query without a new Version, and keeps what it caught", async (t) => {
   const { core, call } = await start(t);
   const expression = { kind: "keywords", match: { term: "orage" } };
-  const created = await call("/demo/alerts", {
+  const created = await call("/app/alerts", {
     idempotency_key: idem(),
     name: "Orages",
     expression,
@@ -398,7 +398,7 @@ test("renaming an alert renames its Subscription and Saved Query without a new V
   const posts = () =>
     core.seen.filter((r) => r.method === "POST").map((r) => r.url);
   const before = posts().length;
-  const renamed = await call(`/demo/alerts/${id}/edit`, {
+  const renamed = await call(`/app/alerts/${id}/edit`, {
     idempotency_key: idem(),
     name: "  Orages et grêle ",
     expression,
@@ -410,7 +410,7 @@ test("renaming an alert renames its Subscription and Saved Query without a new V
     `/v0/subscriptions/${id}/rename`,
     `/v0/saved-queries/${core.subs.get(id).current_version.saved_query_id}/rename`,
   ]);
-  const listed = await call("/demo/alerts");
+  const listed = await call("/app/alerts");
   assert.deepEqual(
     listed.data.items.map((a) => a.name),
     ["Orages et grêle"],
@@ -418,7 +418,7 @@ test("renaming an alert renames its Subscription and Saved Query without a new V
 
   // New words under the same name: a new Version, no rename.
   const after = posts().length;
-  const edited = await call(`/demo/alerts/${id}/edit`, {
+  const edited = await call(`/app/alerts/${id}/edit`, {
     idempotency_key: idem(),
     name: "Orages et grêle",
     expression: { kind: "keywords", match: { term: "grêle" } },
@@ -429,7 +429,7 @@ test("renaming an alert renames its Subscription and Saved Query without a new V
   const versionPost = core.seen.find((r) => r.method === "POST" && r.url === `/v0/subscriptions/${id}/versions`);
   assert.ok(!Object.hasOwn(versionPost.body, "destination_id"));
 
-  const empty = await call(`/demo/alerts/${id}/edit`, {
+  const empty = await call(`/app/alerts/${id}/edit`, {
     idempotency_key: idem(),
     name: " ",
     expression,
@@ -437,12 +437,12 @@ test("renaming an alert renames its Subscription and Saved Query without a new V
   assert.equal(empty.status, 400);
 });
 
-test("alerts of another owner or another corpus are not the demo's: reads and actions are 404 and never relayed", async (t) => {
+test("alerts of another owner or another corpus are not the app's: reads and actions are 404 and never relayed", async (t) => {
   const { core, call } = await start(t);
   core.subscription(
     "foreign",
     "someone-else",
-    core.query("demo", { term: "x" }),
+    core.query("home", { term: "x" }),
   );
   core.subscription(
     "elsewhere",
@@ -450,9 +450,9 @@ test("alerts of another owner or another corpus are not the demo's: reads and ac
     core.query("private-corpus", { term: "x" }),
   );
   for (const id of ["foreign", "elsewhere"]) {
-    assert.equal((await call(`/demo/alerts/${id}`)).status, 404, id);
+    assert.equal((await call(`/app/alerts/${id}`)).status, 404, id);
     const before = core.seen.length;
-    const paused = await call(`/demo/alerts/${id}/pause`, {
+    const paused = await call(`/app/alerts/${id}/pause`, {
       idempotency_key: idem(),
     });
     assert.equal(paused.status, 404, id);
@@ -462,15 +462,15 @@ test("alerts of another owner or another corpus are not the demo's: reads and ac
     );
   }
   // The active "elsewhere" alert of the owner is not listed either.
-  assert.deepEqual((await call("/demo/alerts")).data.items, []);
+  assert.deepEqual((await call("/app/alerts")).data.items, []);
 });
 
 test("an alert's page shows each caught article once, newest first, with the matched words and where they were found", async (t) => {
   const { core, call } = await start(t);
-  core.subscription("mine", OWNER, core.query("demo", { term: "orage" }));
+  core.subscription("mine", OWNER, core.query("home", { term: "orage" }));
   const article = (id, title, body) =>
     core.records.set(id, {
-      source: { corpus_id: "demo", namespace: "web-demo" },
+      source: { corpus_id: "home", namespace: "web-app" },
       version: {
         record_id: id,
         version_id: `${id}v`,
@@ -507,7 +507,7 @@ test("an alert's page shows each caught article once, newest first, with the mat
   caught("m2", "r2", [{ term: "orage", part_keys: ["b"] }]);
   caught("m3", "r1", [{ term: "orage", part_keys: ["t", "b"] }]); // a newer Match of r1
 
-  const page = await call("/demo/alerts/mine");
+  const page = await call("/app/alerts/mine");
   assert.equal(page.status, 200);
   const reads = core.seen.filter((r) => r.url.startsWith("/v0/records/"));
   assert.deepEqual(reads.map((r) => [r.method, r.url, r.body.items]), [
@@ -520,8 +520,8 @@ test("an alert's page shows each caught article once, newest first, with the mat
   assert.deepEqual(
     page.data.matches.map((m) => [m.match_id, m.title, m.source]),
     [
-      ["m3", "Un orage sur la côte", "web-demo"],
-      ["m2", "Bulletin du soir", "web-demo"],
+      ["m3", "Un orage sur la côte", "web-app"],
+      ["m2", "Bulletin du soir", "web-app"],
     ],
   );
   assert.deepEqual(page.data.matches[0].terms, [
@@ -532,15 +532,15 @@ test("an alert's page shows each caught article once, newest first, with the mat
     page.data.matches[1].excerpt,
     /^… .*Orage a éclaté vers minuit\.$/,
   );
-  assert.deepEqual((await call("/demo/alerts")).data.matched, {
+  assert.deepEqual((await call("/app/alerts")).data.matched, {
     r1: ["mine"],
     r2: ["mine"],
   });
   core.records.get("r1").withdrawn = true;
-  const revised = await call("/demo/alerts/mine");
+  const revised = await call("/app/alerts/mine");
   assert.deepEqual(
     revised.data.matches.map((m) => [m.match_id, m.available, m.title, m.source]),
-    [["m3", false, "", ""], ["m2", true, "Bulletin du soir", "web-demo"]],
+    [["m3", false, "", ""], ["m2", true, "Bulletin du soir", "web-app"]],
   );
 });
 
@@ -551,7 +551,7 @@ test("a query the evaluator refuses is explained and leaves no saved search behi
     message: "/match: not valid",
     field: "/saved_query_version_id",
   });
-  const created = await call("/demo/alerts", {
+  const created = await call("/app/alerts", {
     idempotency_key: idem(),
     name: "Refusée",
     expression: { kind: "keywords", match: { term: "" } },
@@ -561,13 +561,13 @@ test("a query the evaluator refuses is explained and leaves no saved search behi
   assert.ok(
     core.seen.some((r) => /^\/v0\/saved-queries\/sq\d+\/delete$/.test(r.url)),
   );
-  assert.deepEqual((await call("/demo/alerts")).data.items, []);
+  assert.deepEqual((await call("/app/alerts")).data.items, []);
 });
 
 test("without monitoring rights, the page learns that alerts are not enabled", async (t) => {
   const forbidden = await start(t);
   forbidden.core.forbid();
-  assert.deepEqual((await forbidden.call("/demo/alerts")).data, {
+  assert.deepEqual((await forbidden.call("/app/alerts")).data, {
     available: false,
     described: false,
     items: [],
@@ -577,8 +577,8 @@ test("without monitoring rights, the page learns that alerts are not enabled", a
 
 test("a described alert reaches the core only where the deployment offers it, and its page shows the classifier's score", async (t) => {
   const off = await start(t);
-  assert.equal((await off.call("/demo/alerts")).data.described, false);
-  const refused = await off.call("/demo/alerts", {
+  assert.equal((await off.call("/app/alerts")).data.described, false);
+  const refused = await off.call("/app/alerts", {
     idempotency_key: idem(),
     name: "Ports",
     expression: { kind: "described", description: "Des grèves dans les ports" },
@@ -589,21 +589,21 @@ test("a described alert reaches the core only where the deployment offers it, an
     "nothing is created without a classifier",
   );
 
-  const { core, call } = await start(t, { DEMO_DESCRIBED_ALERTS: "1" });
-  assert.equal((await call("/demo/alerts")).data.described, true);
-  const tooShort = await call("/demo/alerts", {
+  const { core, call } = await start(t, { APP_DESCRIBED_ALERTS: "1" });
+  assert.equal((await call("/app/alerts")).data.described, true);
+  const tooShort = await call("/app/alerts", {
     idempotency_key: idem(),
     name: "x",
     expression: { kind: "described", description: "  a " },
   });
   assert.equal(tooShort.status, 400);
-  const badSources = await call("/demo/alerts", {
+  const badSources = await call("/app/alerts", {
     idempotency_key: idem(),
     name: "x",
     expression: { kind: "described", description: "Des grèves", sources: [" "] },
   });
   assert.equal(badSources.status, 400);
-  const created = await call("/demo/alerts", {
+  const created = await call("/app/alerts", {
     idempotency_key: idem(),
     name: "Ports",
     expression: {
@@ -630,7 +630,7 @@ test("a described alert reaches the core only where the deployment offers it, an
 
   const id = created.data.alert_id;
   core.records.set("r1", {
-    source: { corpus_id: "demo", namespace: "web-demo" },
+    source: { corpus_id: "home", namespace: "web-app" },
     version: {
       record_id: "r1",
       version_id: "r1v",
@@ -656,7 +656,7 @@ test("a described alert reaches the core only where the deployment offers it, an
       details: { kind: "described", score: 0.92, threshold: 0.5 },
     },
   });
-  const page = await call(`/demo/alerts/${id}`);
+  const page = await call(`/app/alerts/${id}`);
   assert.equal(page.status, 200);
   assert.equal(page.data.expression.description, "Des grèves dans les ports");
   assert.deepEqual(
@@ -666,10 +666,10 @@ test("a described alert reaches the core only where the deployment offers it, an
 });
 
 test("a preview asks the core about the newest articles with the alert's own rules, saves nothing, and shows at most three caught articles", async (t) => {
-  const { core, call } = await start(t, { DEMO_DESCRIBED_ALERTS: "1" });
+  const { core, call } = await start(t, { APP_DESCRIBED_ALERTS: "1" });
   for (const id of ["r1", "r2", "r3", "r4"])
     core.records.set(id, {
-      source: { corpus_id: "demo", namespace: "wire" },
+      source: { corpus_id: "home", namespace: "wire" },
       version: {
         record_id: id,
         version_id: `${id}v`,
@@ -684,7 +684,7 @@ test("a preview asks the core about the newest articles with the alert's own rul
     evaluated: 50,
     matched: 4,
     matches: ["r1", "r2", "r3", "r4"].map((id) => ({
-      corpus_id: "demo",
+      corpus_id: "home",
       record_id: id,
       record_version_id: `${id}v`,
       accepted_at: "2026-09-30T08:00:00Z",
@@ -697,22 +697,22 @@ test("a preview asks the core about the newest articles with the alert's own rul
     })),
   });
   const keywords = { kind: "keywords", match: { all: [{ term: "orage" }, { not: { term: "sport" } }] } };
-  const shown = await call("/demo/alerts/preview", { expression: keywords, corpus_ids: ["private"] });
+  const shown = await call("/app/alerts/preview", { expression: keywords, corpus_ids: ["private"] });
   assert.equal(shown.status, 200);
   assert.deepEqual(
     [shown.data.evaluated, shown.data.matched, shown.data.items.map((i) => [i.title, i.source])],
     [50, 4, [["Orage r1", "wire"], ["Orage r2", "wire"], ["Orage r3", "wire"]]],
   );
-  await call("/demo/alerts/preview", {
+  await call("/app/alerts/preview", {
     expression: { kind: "described", description: "Des orages violents" },
   });
   const asked = core.seen.filter((r) => r.url === "/v0/subscription-previews");
   assert.deepEqual(
     asked.map((r) => [r.body.definition.corpus_ids, r.body.definition.expression, r.body.evaluator.plugin_id, r.body.limit]),
     [
-      [["demo"], keywords, "alerts", 50],
+      [["home"], keywords, "alerts", 50],
       // Each article of a described preview is a paid classifier call.
-      [["demo"], { kind: "described", description: "Des orages violents" }, "alerts", 20],
+      [["home"], { kind: "described", description: "Des orages violents" }, "alerts", 20],
     ],
   );
   assert.ok(
@@ -723,9 +723,9 @@ test("a preview asks the core about the newest articles with the alert's own rul
   );
 });
 
-test("the list is read once while the demo corpus has not changed, and again once it has", async (t) => {
+test("the list is read once while the home corpus has not changed, and again once it has", async (t) => {
   const { core, call } = await start(t);
-  const created = await call("/demo/alerts", {
+  const created = await call("/app/alerts", {
     idempotency_key: idem(),
     name: "Orages",
     expression: { kind: "keywords", match: { term: "orage" } },
@@ -734,9 +734,9 @@ test("the list is read once while the demo corpus has not changed, and again onc
   const reads = () =>
     core.seen.filter((r) => r.url.startsWith("/v0/matches")).length;
   const before = reads();
-  const lists = await Promise.all([call("/demo/alerts"), call("/demo/alerts"), call("/demo/alerts")]);
+  const lists = await Promise.all([call("/app/alerts"), call("/app/alerts"), call("/app/alerts")]);
   assert.deepEqual(lists.map((l) => l.data.items[0].match_count), [0, 0, 0]);
-  await call("/demo/alerts");
+  await call("/app/alerts");
   assert.equal(reads() - before, 1, "one read of the Matches for four lists");
   assert.equal(core.seen.filter((r) => r.url === `/v0/subscriptions/${id}`).length, 0,
     "active subscriptions are read from the owner listing");
@@ -749,7 +749,7 @@ test("the list is read once while the demo corpus has not changed, and again onc
     evidence: {},
   });
   core.feed.head++;
-  const after = await call("/demo/alerts");
+  const after = await call("/app/alerts");
   assert.equal(after.data.items[0].match_count, 1);
   assert.deepEqual(after.data.matched, { r1: [id] });
 });
@@ -763,7 +763,7 @@ test("the saved-query version cache is bounded and rereads an evicted version", 
       saved_query_id: `sq${i}`,
       version_id: `sqv${i}`,
       definition: {
-        corpus_ids: ["demo"],
+        corpus_ids: ["home"],
         expression: { kind: "keywords", match: { term: `t${i}` } },
       },
     });
@@ -813,7 +813,7 @@ test("the saved-query version cache is bounded and rereads an evicted version", 
   });
   for (const id of ["sub0", "sub1", "sub2", "sub0", "sub1"]) {
     assert.equal(
-      (await route({ method: "GET" }, `/demo/alerts/${id}`, "demo")).status,
+      (await route({ method: "GET" }, `/app/alerts/${id}`, "home")).status,
       200,
       id,
     );
@@ -834,7 +834,7 @@ function versionGate(status) {
     saved_query_id: "sq",
     version_id: "sqv",
     definition: {
-      corpus_ids: ["demo"],
+      corpus_ids: ["home"],
       expression: { kind: "keywords", match: { term: "x" } },
     },
   };
@@ -891,7 +891,7 @@ function versionGate(status) {
 test("concurrent reads of one saved-query version share a single upstream GET", async () => {
   const core = versionGate(200);
   const pages = Array.from({ length: 4 }, () =>
-    core.route({ method: "GET" }, "/demo/alerts/sub", "demo"),
+    core.route({ method: "GET" }, "/app/alerts/sub", "home"),
   );
   await delay(0);
   assert.equal(core.reads(), 1, "one GET while the other pages wait");
@@ -906,7 +906,7 @@ test("concurrent reads of one saved-query version share a single upstream GET", 
 test("a failed saved-query version read is not cached and leaves no in-flight entry", async () => {
   const core = versionGate(503);
   const pages = Array.from({ length: 3 }, () =>
-    core.route({ method: "GET" }, "/demo/alerts/sub", "demo"),
+    core.route({ method: "GET" }, "/app/alerts/sub", "home"),
   );
   await delay(0);
   assert.equal(core.reads(), 1, "one GET while the other pages wait");
@@ -917,7 +917,7 @@ test("a failed saved-query version read is not cached and leaves no in-flight en
   );
   core.openGate();
   assert.equal(
-    (await core.route({ method: "GET" }, "/demo/alerts/sub", "demo")).status,
+    (await core.route({ method: "GET" }, "/app/alerts/sub", "home")).status,
     503,
   );
   assert.equal(core.reads(), 2, "a failure is read again, not reused");
@@ -997,7 +997,7 @@ test("a Record and its Version fall back read together, halving the sequential r
           saved_query_id: "sq0",
           version_id: "sqv0",
           definition: {
-            corpus_ids: ["demo"],
+            corpus_ids: ["home"],
             expression: { kind: "keywords", match: { term: "x" } },
           },
         },
@@ -1022,7 +1022,7 @@ test("a Record and its Version fall back read together, halving the sequential r
         status: 200,
         data: {
           record_id: record[1],
-          source: { corpus_id: "demo", namespace: "wire" },
+          source: { corpus_id: "home", namespace: "wire" },
           withdrawn: false,
         },
       });
@@ -1044,8 +1044,8 @@ test("a Record and its Version fall back read together, halving the sequential r
   });
   const result = await route(
     { method: "GET" },
-    "/demo/alerts/sub0",
-    "demo",
+    "/app/alerts/sub0",
+    "home",
   );
   assert.equal(result.status, 200);
   assert.equal(result.data.matches.length, TOTAL);
@@ -1085,10 +1085,10 @@ test("a core 5xx on an alerts read is one clean structured error", async () => {
       created: () => undefined,
     },
   });
-  for (const path of ["/demo/alerts/sub0", "/demo/alerts"]) {
-    const result = await route({ method: "GET" }, path, "demo");
+  for (const path of ["/app/alerts/sub0", "/app/alerts"]) {
+    const result = await route({ method: "GET" }, path, "home");
     assert.equal(result.status, 503, path);
-    assert.equal(result.data.code, "demo_unavailable", path);
+    assert.equal(result.data.code, "app_unavailable", path);
     assert.equal(result.data.retryable, true, path);
     assert.ok(!JSON.stringify(result).includes("upstream detail"), path);
   }

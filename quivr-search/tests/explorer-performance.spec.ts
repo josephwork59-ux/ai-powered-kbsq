@@ -19,7 +19,7 @@ function gate() {
 }
 
 const pathname = (url: string) => new URL(url).pathname;
-const listing = (page: Page) => page.waitForRequest((r) => pathname(r.url()) === "/demo/explore");
+const listing = (page: Page) => page.waitForRequest((r) => pathname(r.url()) === "/app/explore");
 
 test("All refreshes the active list and preview only when the readable corpora change", async ({ page }) => {
   const counts = gate();
@@ -27,13 +27,13 @@ test("All refreshes the active list and preview only when the readable corpora c
   engine.explorer.listed = ["rec_wport", kept.record_id];
   let reads = 0;
   page.on("request", (request) => {
-    if (pathname(request.url()) === "/demo/explore") reads++;
+    if (pathname(request.url()) === "/app/explore") reads++;
   });
-  await page.route("**/demo/corpora**", async (route) => {
+  await page.route("**/app/corpora**", async (route) => {
     if (!new URL(route.request().url()).searchParams.has("counts"))
       return route.fulfill({ json: { items: engine.ws.corpora, counts_refreshing: true } });
     await counts.pending;
-    return route.fulfill({ json: { items: engine.ws.corpora.filter((c) => c.demo) } });
+    return route.fulfill({ json: { items: engine.ws.corpora.filter((c) => c.home) } });
   });
   const preview = page.getByRole("complementary", { name: "Preview" }).getByRole("heading", { level: 2 });
   try {
@@ -53,22 +53,22 @@ test("All refreshes the active list and preview only when the readable corpora c
 for (const view of ["feed", "explorer", "images"]) {
   test(`${view} waits for the session before requesting protected data`, async ({ page }) => {
     const session = gate();
-    await page.route("**/demo/session", async (route) => {
+    await page.route("**/app/session", async (route) => {
       await session.pending;
       await route.fallback();
     });
     let sessionConfirmed = false;
     const premature: string[] = [];
     page.on("response", (response) => {
-      if (pathname(response.url()) === "/demo/session" && response.ok()) sessionConfirmed = true;
+      if (pathname(response.url()) === "/app/session" && response.ok()) sessionConfirmed = true;
     });
     page.on("request", (r) => {
       const path = pathname(r.url());
-      if (!sessionConfirmed && path !== "/demo/session" && /^\/(demo|v0)\//.test(path)) {
+      if (!sessionConfirmed && path !== "/app/session" && /^\/(home|v0)\//.test(path)) {
         premature.push(path);
       }
     });
-    const corpora = page.waitForRequest("**/demo/corpora");
+    const corpora = page.waitForRequest("**/app/corpora");
     const profiles = page.waitForRequest("**/v0/search/profiles");
     try {
       await page.goto(`/?view=${view}`);
@@ -84,7 +84,7 @@ for (const view of ["feed", "explorer", "images"]) {
 test("the feed stream opening uses the snapshot already in flight", async ({ page }) => {
   const snapshot = gate();
   let snapshots = 0;
-  await page.route((url) => url.pathname === "/demo/feed", async (route) => {
+  await page.route((url) => url.pathname === "/app/feed", async (route) => {
     snapshots++;
     await snapshot.pending;
     await route.fallback();
@@ -102,11 +102,11 @@ test("the feed stream opening uses the snapshot already in flight", async ({ pag
 test("the first feed stream opening recovers a failed snapshot", async ({ page }) => {
   const stream = gate();
   let snapshots = 0;
-  await page.route("**/demo/feed/stream", async (route) => {
+  await page.route("**/app/feed/stream", async (route) => {
     await stream.pending;
     await route.fallback();
   });
-  await page.route((url) => url.pathname === "/demo/feed", (route) =>
+  await page.route((url) => url.pathname === "/app/feed", (route) =>
     ++snapshots > 1
       ? route.fallback()
       : route.fulfill({ status: 503, json: { message: "Instantané indisponible." } }),
@@ -164,7 +164,7 @@ test("typing stays local until commit and the wire reuses its date formatters", 
 test("hover shares the pending preview, reads older diffs on demand, and Back keeps the wire", async ({ page }) => {
   const target = engine.ws.wires.find((article) => article.record_id === "rec_wgrain")!;
   engine.explorer.listed = ["rec_wport", target.record_id];
-  const recordPath = `/demo/explore/records/${target.record_id}`;
+  const recordPath = `/app/explore/records/${target.record_id}`;
   const versionPath = `/v0/records/${target.record_id}/versions/`;
   const now = new Date().toISOString();
   const version = (id: string, title: string) => ({
@@ -219,14 +219,14 @@ test("hover shares the pending preview, reads older diffs on demand, and Back ke
   await page.getByRole("button", { name: "All documents" }).click();
   await expect(row).toHaveAttribute("aria-selected", "true");
   expect(await row.evaluate((node, first) => node === first, original)).toBe(true);
-  expect(lookedUp.filter((path) => path === recordPath || path === "/demo/explore"))
-    .toEqual(["/demo/explore", "/demo/explore", recordPath]);
+  expect(lookedUp.filter((path) => path === recordPath || path === "/app/explore"))
+    .toEqual(["/app/explore", "/app/explore", recordPath]);
 });
 
 test("an open record refreshes when the delayed wire lists a newer version", async ({ page }) => {
   const target = engine.ws.wires.find((article) => article.record_id === "rec_wport")!;
   const wire = gate();
-  await page.route((url) => url.pathname === "/demo/explore", async (route) => {
+  await page.route((url) => url.pathname === "/app/explore", async (route) => {
     await wire.pending;
     await route.fallback();
   });
@@ -246,18 +246,18 @@ test("an open record refreshes when the delayed wire lists a newer version", asy
 
 test("Explorer paints with stale counts while the refreshed corpus count is pending", async ({ page }) => {
   const stats = gate();
-  await page.route((url) => url.pathname === "/demo/corpora", async (route) => {
+  await page.route((url) => url.pathname === "/app/corpora", async (route) => {
     const waiting = new URL(route.request().url()).searchParams.get("counts") === "wait";
     if (waiting) await stats.pending;
     await route.fulfill({ json: {
       items: [
-        { corpus_id: "demo", name: "My documents", demo: true, common: [], own: [], documents: 1 },
-        { corpus_id: "wires", name: "Archive", demo: false, common: [], own: [], documents: waiting ? 15 : 12 },
+        { corpus_id: "home", name: "My documents", home: true, common: [], own: [], documents: 1 },
+        { corpus_id: "wires", name: "Archive", home: false, common: [], own: [], documents: waiting ? 15 : 12 },
       ],
       ...(!waiting ? { counts_refreshing: true } : {}),
     } });
   });
-  const refreshed = page.waitForResponse("**/demo/corpora?counts=wait");
+  const refreshed = page.waitForResponse("**/app/corpora?counts=wait");
   try {
     await page.goto("/?view=explorer");
     await expect(page.getByText("Port reopens after three-day closure").first()).toBeVisible();
@@ -295,7 +295,7 @@ test("an Explorer session reads the filters column once, whatever is filtered", 
   const asked: { field: string; accuracy: string | null }[] = [];
   page.on("request", (r) => {
     const url = new URL(r.url());
-    if (url.pathname !== "/demo/explore/facets") return;
+    if (url.pathname !== "/app/explore/facets") return;
     for (const field of (url.searchParams.get("fields") || url.searchParams.get("field") || "").split(","))
       asked.push({ field, accuracy: url.searchParams.get("accuracy") });
   });
@@ -307,7 +307,7 @@ test("an Explorer session reads the filters column once, whatever is filtered", 
   const loaded = asked.length;
   expect(asked.map((a) => a.field).sort()).toEqual(["desk", "metadata.country", "metadata.language", "metadata.subjects"]);
 
-  const listed = () => page.waitForRequest((r) => new URL(r.url()).pathname === "/demo/explore");
+  const listed = () => page.waitForRequest((r) => new URL(r.url()).pathname === "/app/explore");
   let next = listed();
   await language.getByRole("button", { name: "anglais" }).click();
   await next;
@@ -337,7 +337,7 @@ test("a held filter batch leaves room for the corpus's own field and the timelin
   // The three common fields share one request; the engine holds it.
   const batch = gate();
   engine.explorer.hold = new Map([["metadata.language:fast", batch.pending]]);
-  const facetPath = (r: { url: () => string }) => pathname(r.url()) === "/demo/explore/facets";
+  const facetPath = (r: { url: () => string }) => pathname(r.url()) === "/app/explore/facets";
   const sent: string[][] = [];
   let open = 0;
   let most = 0;
@@ -374,13 +374,13 @@ test("a held filter batch leaves room for the corpus's own field and the timelin
 
 test("a cold Explorer on Tous lists and counts while the corpora are still read", async ({ page }) => {
   const corpora = gate();
-  await page.route("**/demo/corpora", async (route) => {
+  await page.route("**/app/corpora", async (route) => {
     await corpora.pending;
     await route.fallback();
   });
   try {
     const list = listing(page);
-    const counts = page.waitForRequest((r) => pathname(r.url()) === "/demo/explore/facets");
+    const counts = page.waitForRequest((r) => pathname(r.url()) === "/app/explore/facets");
     await page.goto("/?view=explorer");
     // Neither waits for the corpora: "Tous" names every corpus the facade reads.
     expect(new URL((await list).url()).searchParams.get("corpora")).toBe("*");
@@ -391,7 +391,7 @@ test("a cold Explorer on Tous lists and counts while the corpora are still read"
   // The corpora arriving ask for neither again.
   const asked: string[] = [];
   page.on("request", (r) => {
-    if (["/demo/explore", "/demo/explore/facets"].includes(pathname(r.url()))) asked.push(pathname(r.url()));
+    if (["/app/explore", "/app/explore/facets"].includes(pathname(r.url()))) asked.push(pathname(r.url()));
   });
   const group = page.getByRole("group", { name: "Corpus", exact: true });
   await expect(group.getByRole("button", { name: /^Dépêches d’agence/ })).toBeVisible();

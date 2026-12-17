@@ -9,7 +9,7 @@ const CACHE_MS = 10000;
 const unavailable = () => ({
   status: 503,
   data: {
-    code: "demo_unavailable",
+    code: "app_unavailable",
     message: "Monitoring is temporarily unavailable. Try again.",
     retryable: true,
   },
@@ -26,7 +26,7 @@ export function activePlugins({ upstream, clock = Date.now }) {
           return {
             status: 403,
             data: {
-              code: "demo_request_failed",
+              code: "app_request_failed",
               message:
                 "Monitoring is not enabled on this deployment: the engine key does not have the observability:read permission (QUIVR_DEMO_ADMIN).",
               retryable: false,

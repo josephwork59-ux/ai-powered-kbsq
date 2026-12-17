@@ -21,7 +21,7 @@ import "./audio/audio.css";
 const POLL_DEADLINE_MS = 180_000;
 
 /**
- * Imports an audio file into the demo corpus (THE-32683). The facade checks
+ * Imports an audio file into the home corpus (THE-32683). The facade checks
  * the file's bytes match its format, runs the engine's verified upload
  * session and ingests the Blob; the audio-transcribe normalizer then makes
  * its transcript searchable. The dialog shows the bytes sent, then follows

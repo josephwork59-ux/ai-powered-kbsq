@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { feedStats, filterOf, sourceStats, unread } from "../stats.mjs";
 import { topics } from "../topics.mjs";
 
-// The rules of the demo's counts (stats.mjs) on 1,000 synthetic articles,
+// The rules of the app's counts (stats.mjs) on 1,000 synthetic articles,
 // well past the feed's 300: article i arrived i % 10 days ago, from source
 // i % 4, and alert "a" caught every fifth one, alert "b" every seventh.
 const NOW = Date.parse("2026-10-05T12:00:00Z");

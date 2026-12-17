@@ -5,7 +5,7 @@ import { expect } from 'e2e';
 // its headline, and Escape closes it. A text added by hand has no original to
 // link to, so the link to the original is checked only on an article from a
 // source.
-test('an article opens in the reader, and Escape closes it', { session: 'demo', tags: ['live'] }, async ({ app, screen }) => {
+test('an article opens in the reader, and Escape closes it', { session: 'home', tags: ['live'] }, async ({ app, screen }) => {
   await app.open('/');
   const first = screen.getByRole('list', 'Latest items').getByRole('listitem').first();
   await expect(first).toBeVisible({ timeout: 15_000 });

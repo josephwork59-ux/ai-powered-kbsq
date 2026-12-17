@@ -3,7 +3,7 @@ import { fakeEngine, type Engine } from "./fake-engine";
 
 // The Explorer's Images mode (the former Images tab): a gallery of the
 // documents with an image, searched by words through the Explorer's facade
-// (?modality=image) and by an image through POST /demo/images/search. What
+// (?modality=image) and by an image through POST /app/images/search. What
 // the facade answers is set per step; how it searches is tested in
 // explore.test.mjs and images.test.mjs. These specs check what the page asks
 // and shows.
@@ -43,7 +43,7 @@ const csp = (page: Page) => page.evaluate(() => (window as unknown as { __csp: s
 const listed = (page: Page) =>
   page
     .waitForRequest(
-      (r) => new URL(r.url()).pathname === "/demo/explore" && !new URL(r.url()).searchParams.has("cursor"),
+      (r) => new URL(r.url()).pathname === "/app/explore" && !new URL(r.url()).searchParams.has("cursor"),
       { timeout: 10_000 },
     )
     .then((r) => new URL(r.url()).searchParams);
@@ -52,7 +52,7 @@ const askedFacets = (page: Page) => {
   const asked: string[] = [];
   page.on("request", (r) => {
     const url = new URL(r.url());
-    if (url.pathname === "/demo/explore/facets") asked.push(`${url.searchParams.get("field")}:${url.searchParams.get("accuracy")}`);
+    if (url.pathname === "/app/explore/facets") asked.push(`${url.searchParams.get("field")}:${url.searchParams.get("accuracy")}`);
   });
   return asked;
 };
@@ -93,7 +93,7 @@ test("l’ancienne adresse des Images ouvre l’Explorer en mode Images, avec sa
 });
 
 test("sur Tous, la galerie dit sans alerte quels corpus n’ont pas d’images", async ({ page }) => {
-  engine.explorer.excluded = [{ corpus_id: "demo", fields: [], reason: "modality_filter_unavailable" }];
+  engine.explorer.excluded = [{ corpus_id: "home", fields: [], reason: "modality_filter_unavailable" }];
   const next = listed(page);
   await page.goto("/?view=explorer&modality=image");
   expect((await next).get("corpora")).toBe("*");
@@ -103,7 +103,7 @@ test("sur Tous, la galerie dit sans alerte quels corpus n’ont pas d’images",
   await expect(page.locator(".notice")).toHaveCount(0);
 
   // Visual search exclusions from images.mjs carry fields: ["modality"] and stay quiet too.
-  engine.explorer.excluded = [{ corpus_id: "demo", fields: ["modality"] }];
+  engine.explorer.excluded = [{ corpus_id: "home", fields: ["modality"] }];
   const harbor = cards(page).filter({ hasText: "Harbor at dawn" });
   await harbor.hover();
   await harbor.getByRole("button", { name: "Trouver des images similaires à Harbor at dawn" }).click();
@@ -112,12 +112,12 @@ test("sur Tous, la galerie dit sans alerte quels corpus n’ont pas d’images",
   await expect(page.getByRole("alert")).toHaveCount(0);
 
   // Operational exclusions (filter_too_broad, unavailable) keep their explicit reason instead of "Sans image ici".
-  engine.explorer.excluded = [{ corpus_id: "demo", fields: [], reason: "filter_too_broad" }];
+  engine.explorer.excluded = [{ corpus_id: "home", fields: [], reason: "filter_too_broad" }];
   await page.getByRole("button", { name: "Clear the image search" }).click();
   await expect(page.getByRole("note")).toHaveText(
     "Le corpus « My documents » est exclu : ce filtre y couvre trop de documents, précisez-le.",
   );
-  engine.explorer.excluded = [{ corpus_id: "demo", fields: [], reason: "unavailable" }];
+  engine.explorer.excluded = [{ corpus_id: "home", fields: [], reason: "unavailable" }];
   await page.goto("/?view=explorer&modality=image");
   await expect(page.getByRole("note")).toHaveText(
     "Le corpus « My documents » est exclu : il ne répond pas pour l’instant.",
@@ -128,7 +128,7 @@ test("sur Tous, la galerie dit sans alerte quels corpus n’ont pas d’images",
 test("la galerie conserve une page sans image et reprend au même curseur après un échec", async ({ page }) => {
   const browse = (cursor?: string) => page.waitForResponse((response) => {
     const url = new URL(response.url());
-    return url.pathname === "/demo/explore" &&
+    return url.pathname === "/app/explore" &&
       (url.searchParams.get("modality") || undefined) === (cursor ? "image" : undefined) &&
       (url.searchParams.get("cursor") || undefined) === cursor;
   });
@@ -138,7 +138,7 @@ test("la galerie conserve une page sans image et reprend au même curseur après
   const [photo] = original.items;
   const caption = { ...photo, record_id: "rec_caption", media: undefined };
   const cursors: string[] = [];
-  await page.route("**/demo/explore?**", (route) => {
+  await page.route("**/app/explore?**", (route) => {
     const params = new URL(route.request().url()).searchParams;
     if (params.get("modality") !== "image") return route.fallback();
     const cursor = params.get("cursor");
@@ -169,8 +169,8 @@ test("the Lightbox reuses hover details, paints the thumbnail first and preloads
   await page.goto("/?view=explorer&modality=image");
   await expect(cards(page)).toHaveCount(3);
   const harbor = cards(page).filter({ hasText: "Harbor at dawn" });
-  const details = "**/demo/explore/records/rec_photo";
-  const previewPath = "/demo/explore/records/rec_photo/versions/ver_photo/parts/image/content";
+  const details = "**/app/explore/records/rec_photo";
+  const previewPath = "/app/explore/records/rec_photo/versions/ver_photo/parts/image/content";
   let detailReads = 0;
   await page.route(details, (route) => {
     detailReads++;
@@ -251,7 +251,7 @@ test("la galerie ouvre la visionneuse au clavier, cherche les Similaires et ouvr
   await expect(timing(page)).toContainText("Image → Image");
   await expect(page.getByRole("group", { name: "Active filters" }).getByRole("status")).toHaveText("3 images similaires");
   expect(engine.imageSearches.at(-1)).toEqual({ query_blob_id: "blob_rec_photo_court", limit: 48 });
-  expect(engine.sent.filter((s) => s.path === "/demo/uploads/image")).toEqual([]);
+  expect(engine.sent.filter((s) => s.path === "/app/uploads/image")).toEqual([]);
   await expect(cards(page).first().locator(".photo-score")).toHaveText("96 %");
 
   // "Similaires" from the viewer too, then "Ouvrir la fiche" opens the document.
@@ -297,7 +297,7 @@ test("la recherche par image part du sélecteur ou d’un dépôt, s’affiche e
   await expect(page.getByRole("searchbox", { name: "Search the documents" })).toHaveValue("");
   await expect(page).not.toHaveURL(/q=/);
   expect(engine.imageSearches.at(-1)).toEqual({ query_blob_id: "blob_uploaded_query", corpora: ["wires"], limit: 48 });
-  expect(engine.sent.filter((s) => s.path === "/demo/uploads/image").map((s) => s.body.mode)).toEqual(["query"]);
+  expect(engine.sent.filter((s) => s.path === "/app/uploads/image").map((s) => s.body.mode)).toEqual(["query"]);
 
   // Cleared, the page goes back to the reading room it left. The clear
   // button is a target of at least 24 × 24 px (WCAG 2.5.8).
@@ -477,7 +477,7 @@ test("la galerie tient sans débordement horizontal à 1440, 900 et 390 px, en c
 });
 
 test("la visionneuse affiche titre, légende complète et métadonnées quivr.metadata sans extension EXIF", async ({ page }) => {
-  await page.route("**/demo/explore?**", (route) => {
+  await page.route("**/app/explore?**", (route) => {
     const params = new URL(route.request().url()).searchParams;
     if (params.get("modality") !== "image") return route.fallback();
     return route.fulfill({
@@ -486,7 +486,7 @@ test("la visionneuse affiche titre, légende complète et métadonnées quivr.me
           {
             record_id: "rec_wire_photo",
             version_id: "ver_wire_photo",
-            corpus_id: "demo",
+            corpus_id: "home",
             namespace: "wire-photos",
             title: "wire.example:20261101:PH-42",
             excerpt: "",
@@ -503,12 +503,12 @@ test("la visionneuse affiche titre, légende complète et métadonnées quivr.me
       },
     });
   });
-  await page.route("**/demo/explore/records/rec_wire_photo", (route) =>
+  await page.route("**/app/explore/records/rec_wire_photo", (route) =>
     route.fulfill({
       json: {
         record: {
           record_id: "rec_wire_photo",
-          source: { corpus_id: "demo", namespace: "wire-photos", record_key: "wire.example:20261101:PH-42" },
+          source: { corpus_id: "home", namespace: "wire-photos", record_key: "wire.example:20261101:PH-42" },
           withdrawn: false,
           current_version_id: "ver_wire_photo",
         },
@@ -550,7 +550,7 @@ test("la visionneuse affiche titre, légende complète et métadonnées quivr.me
           availability: { state: "retrieval_ready", is_current: true, searchable: true },
         },
         versions: [{ version_id: "ver_wire_photo", accepted_at: "2026-11-01T12:00:00Z" }],
-        corpus: { corpus_id: "demo", name: "My documents", demo: true, common: [], own: [] },
+        corpus: { corpus_id: "home", name: "My documents", home: true, common: [], own: [] },
         blobs: [],
       },
     }),
@@ -576,7 +576,7 @@ test("la visionneuse affiche titre, légende complète et métadonnées quivr.me
 });
 
 test("la recherche en mode Images trie par pertinence par défaut et permet de basculer vers Plus récentes", async ({ page }) => {
-  await page.route("**/demo/explore?**", (route) => {
+  await page.route("**/app/explore?**", (route) => {
     const params = new URL(route.request().url()).searchParams;
     if (params.get("modality") !== "image" || params.get("q") !== "moto rouge") return route.fallback();
     return route.fulfill({
@@ -585,7 +585,7 @@ test("la recherche en mode Images trie par pertinence par défaut et permet de b
           {
             record_id: "rec_rank1_old",
             version_id: "ver_1",
-            corpus_id: "demo",
+            corpus_id: "home",
             namespace: "photos",
             title: "Red motorcycle on track (older, rank 1)",
             excerpt: "Red racing motorcycle leaning into a corner.",
@@ -596,7 +596,7 @@ test("la recherche en mode Images trie par pertinence par défaut et permet de b
           {
             record_id: "rec_rank2_mid",
             version_id: "ver_2",
-            corpus_id: "demo",
+            corpus_id: "home",
             namespace: "photos",
             title: "Red motorcycle at show (newest, rank 2)",
             excerpt: "Red street motorcycle displayed under bright lights.",
@@ -607,7 +607,7 @@ test("la recherche en mode Images trie par pertinence par défaut et permet de b
           {
             record_id: "rec_rank3_tail",
             version_id: "ver_3",
-            corpus_id: "demo",
+            corpus_id: "home",
             namespace: "photos",
             title: "Weak tail hit (mid-date, rank 3)",
             excerpt: "Lower relevance hit dated between the two motorcycles.",

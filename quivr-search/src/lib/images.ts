@@ -1,4 +1,4 @@
-import { DEMO_SEARCH_TIMEOUT_MS, request } from "./search.ts";
+import { APP_SEARCH_TIMEOUT_MS, request } from "./search.ts";
 import { partContentUrl } from "./explore.ts";
 import type { Exclusion } from "./corpora";
 import type { SearchResponse } from "../types";
@@ -66,11 +66,11 @@ export function searchImages(
   signal?: AbortSignal,
 ): Promise<ImagesSearchResponse> {
   return request<ImagesSearchResponse>(
-    "/demo/images/search",
+    "/app/images/search",
     payload,
     signal,
     "POST",
-    DEMO_SEARCH_TIMEOUT_MS,
+    APP_SEARCH_TIMEOUT_MS,
   );
 }
 

@@ -38,8 +38,8 @@ const core = http.createServer(async (req, res) => {
     res.writeHead(status, { "Content-Type": "application/json" });
     res.end(JSON.stringify(data));
   };
-  if (path === "/v0/corpora" && req.method === "POST") return json(201, { corpus_id: "demo" });
-  if (path === "/v0/corpora/demo") return json(200, { corpus_id: "demo" });
+  if (path === "/v0/corpora" && req.method === "POST") return json(201, { corpus_id: "home" });
+  if (path === "/v0/corpora/home") return json(200, { corpus_id: "home" });
   const content = path.match(/^\/v0\/records\/([^/]+)\/versions\/([^/]+)\/parts\/([^/]+)\/content$/);
   if (content) {
     contentCalls++;
@@ -56,31 +56,31 @@ const core = http.createServer(async (req, res) => {
   const record = path.match(/^\/v0\/records\/([^/]+)$/);
   if (record) {
     await new Promise((done) => setTimeout(done, 1));
-    return json(200, { record_id: record[1], source: { corpus_id: "demo", namespace: "photos" } });
+    return json(200, { record_id: record[1], source: { corpus_id: "home", namespace: "photos" } });
   }
   json(404, {});
 });
 core.listen(0, "127.0.0.1");
 await once(core, "listening");
-const demo = spawn(process.execPath, ["server.mjs"], {
+const app = spawn(process.execPath, ["server.mjs"], {
   cwd: dir,
-  env: { ...process.env, QUIVR_API_URL: `http://127.0.0.1:${core.address().port}`, QUIVR_API_KEY: "fixture", DEMO_PASSWORD: "", QUIVR_DEMO_CORPORA: "", HOST: "127.0.0.1", PORT: "0" },
+  env: { ...process.env, QUIVR_API_URL: `http://127.0.0.1:${core.address().port}`, QUIVR_API_KEY: "fixture", APP_PASSWORD: "", QUIVR_APP_CORPORA: "", HOST: "127.0.0.1", PORT: "0" },
   stdio: ["ignore", "pipe", "inherit"],
 });
 
 async function listeningURL() {
-  const lines = createInterface({ input: demo.stdout, crlfDelay: Infinity });
+  const lines = createInterface({ input: app.stdout, crlfDelay: Infinity });
   const timeout = setTimeout(() => lines.close(), 5_000);
   try {
     for await (const line of lines) {
-      const address = /^Quivr demo listening on (127\.0\.0\.1:\d+)$/.exec(line)?.[1];
+      const address = /^Quivr app listening on (127\.0\.0\.1:\d+)$/.exec(line)?.[1];
       if (address) return `http://${address}`;
     }
-    throw new Error("Demo exited or timed out before announcing its listening address");
+    throw new Error("App exited or timed out before announcing its listening address");
   } finally {
     clearTimeout(timeout);
     lines.close();
-    demo.stdout.resume();
+    app.stdout.resume();
   }
 }
 const round3 = (value) => Math.round(value * 1000) / 1000;
@@ -101,7 +101,7 @@ function summarize(samples) {
 
 try {
   const base = await listeningURL();
-  const path = (id) => `/demo/explore/records/${id}/versions/v-${id}/parts/image/content?variant=preview`;
+  const path = (id) => `/app/explore/records/${id}/versions/v-${id}/parts/image/content?variant=preview`;
   async function get(id) {
     const response = await fetch(base + path(id));
     headers = Math.max(headers, performance.now());
@@ -140,9 +140,9 @@ try {
     fanout_warm: summarize(fanoutWarm),
   }, null, 2));
 } finally {
-  if (demo.exitCode === null && demo.signalCode === null) {
-    const exited = once(demo, "exit");
-    demo.kill();
+  if (app.exitCode === null && app.signalCode === null) {
+    const exited = once(app, "exit");
+    app.kill();
     await exited;
   }
   core.closeAllConnections();

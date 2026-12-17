@@ -76,7 +76,7 @@ test("every tile of one connector shares a single Image load", () => {
   assert.equal(FakeImage.all.length, 1);
   assert.equal(
     FakeImage.all[0].src,
-    `/demo/sources/logo/${encodeURIComponent(id)}?v=2`,
+    `/app/sources/logo/${encodeURIComponent(id)}?v=2`,
   );
 
   FakeImage.all[0].load();
@@ -133,7 +133,7 @@ test("a failed logo is retried only after ten minutes", (t) => {
   assert.equal(FakeImage.all.length, 2);
   assert.equal(
     FakeImage.all[1].src,
-    `/demo/sources/logo/${encodeURIComponent(id)}?v=2`,
+    `/app/sources/logo/${encodeURIComponent(id)}?v=2`,
   );
 });
 

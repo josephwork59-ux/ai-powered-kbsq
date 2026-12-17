@@ -224,7 +224,7 @@ function recordCommand(spec, { corpus, key, filename, blobId, type }) {
     : `${spec.prefix}/${nonce}.${spec.extensions[type]}`;
   return {
     idempotency_key: `${spec.idempotency}:${nonce}`,
-    source: { corpus_id: corpus, namespace: "web-demo", record_key: recordKey },
+    source: { corpus_id: corpus, namespace: "web-app", record_key: recordKey },
     content: { kind: "blob", blob_id: blobId, media_type: type },
   };
 }
@@ -280,10 +280,10 @@ export function createMediaUpload({ upstream, written, authorizeCorpus }) {
     return response;
   }
 
-  return async function uploadMedia(req, { kind, params, demoCorpus, signal }) {
+  return async function uploadMedia(req, { kind, params, homeCorpus, signal }) {
     const spec = UPLOAD_KINDS[kind];
     const { mode, key } = uploadOptions(spec, params);
-    const corpus = await authorizeCorpus(mode, params.get("corpus_id"), demoCorpus);
+    const corpus = await authorizeCorpus(mode, params.get("corpus_id"), homeCorpus);
     const { created, timing, metadata } = await start(req, spec, signal);
     const verified = await verify(created, spec, timing, signal);
     if (!successful(verified)) return verified;

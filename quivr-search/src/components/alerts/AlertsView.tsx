@@ -424,7 +424,7 @@ export function AlertsView({
     [at, shown.length],
   );
 
-  // What an alert can watch: every source of the demo, and texts added by hand.
+  // What an alert can watch: every source of the app, and texts added by hand.
   // Kept stable so the memoized rows that receive it skip re-rendering.
   const sources = useMemo(
     () => [

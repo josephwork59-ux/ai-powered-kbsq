@@ -25,7 +25,7 @@ export class APIError extends Error {
 }
 
 // Explorer and Images share a 35 s server budget, plus transport headroom.
-export const DEMO_SEARCH_TIMEOUT_MS = 40_000;
+export const APP_SEARCH_TIMEOUT_MS = 40_000;
 
 type ErrorBody = { code?: string; message?: string; retryable?: boolean; field?: string };
 
@@ -33,7 +33,7 @@ export function responseError(
   status: number,
   data?: ErrorBody,
 ) {
-  if (data?.code === "demo_corpus_changed" && typeof location !== "undefined") location.reload();
+  if (data?.code === "home_corpus_changed" && typeof location !== "undefined") location.reload();
   return new APIError(
     status,
     data?.code === "query_too_long"
@@ -123,8 +123,8 @@ export async function readJSON(response: Response) {
 }
 
 export const session = () =>
-  request<{ corpus_id: string; name: string }>("/demo/session");
-export const login = (password: string) => request("/demo/login", { password });
+  request<{ corpus_id: string; name: string }>("/app/session");
+export const login = (password: string) => request("/app/login", { password });
 export const search = (
   query: string,
   mode: Mode,
@@ -165,7 +165,7 @@ export const fetchDocument = (
 export const addText = (text: string, key: string, corpus: string) =>
   request<Receipt>("/v0/records", {
     idempotency_key: key,
-    source: { corpus_id: corpus, namespace: "web-demo", record_key: key },
+    source: { corpus_id: corpus, namespace: "web-app", record_key: key },
     content: { kind: "text", text },
   });
 export const fetchReceipt = (id: string, signal?: AbortSignal) =>

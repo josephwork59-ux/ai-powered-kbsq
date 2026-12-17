@@ -1,26 +1,26 @@
-// The Admin tab (THE-796): the demo corpus's latest documents moving through
+// The Admin tab (THE-796): the home corpus's latest documents moving through
 // their steps, their timelines, and the numbers of the last hour and day.
 // Read-only. The facade reads the core's admin list with its own key
-// (observability:read), keeps the documents of the demo corpus, and relays
+// (observability:read), keeps the documents of the home corpus, and relays
 // them to browsers as a snapshot and an SSE stream; neither the key nor a
 // cursor reaches a browser.
 //
 // A refresh rereads the latest page of the admin list. It runs when the Fil's
-// change stream (feed.mjs) reports a change in the demo corpus, and every few
+// change stream (feed.mjs) reports a change in the home corpus, and every few
 // seconds while a browser watches, because an alert decision has no Record
 // event of its own. A bounded scan of the same list over 24 hours gives each
 // step's usual duration, the documents waiting and the errors of the hour.
 // The engine's step rollups (`GET /v0/admin/stats/steps`, THE-795) give the
 // throughput, the per-hour chart and the received-to-searchable p95; they
-// cover the key's whole Organization, which the demo dedicates to its corpus.
+// cover the key's whole Organization, which the app dedicates to its corpus.
 // Without them (a core before THE-795) the scan counts those too.
 //
 // The other sections of the tab read the engine's rollups through
-// `/demo/admin/stats/{kind}`, cached a few seconds so browsers polling them
+// `/app/admin/stats/{kind}`, cached a few seconds so browsers polling them
 // cost the core one read per window.
 //
 // The documents stored per day (THE-1034) come from the engine's exact count
-// of the demo corpus's Records, `GET /v0/records/count`, bounded by the
+// of the home corpus's Records, `GET /v0/records/count`, bounded by the
 // acceptance time of their current Version: one read per local day of the
 // browser's time zone, cached, and a few reads to find the first day.
 
@@ -472,7 +472,7 @@ export function createAdmin({
   // engine's flush interval.
   statsMs = STATS_MS,
 }) {
-  // The demo corpus's documents of the last 24 hours, by Version.
+  // The home corpus's documents of the last 24 hours, by Version.
   const day = new Map();
   // What each browser was last sent for the documents on show, by Version.
   const sent = new Map();
@@ -965,7 +965,7 @@ export function createAdmin({
         days: days.map((day, i) => ({ day, count: perDay[i] })),
       };
     },
-    // One document's steps in time order; a Version outside the demo corpus
+    // One document's steps in time order; a Version outside the home corpus
     // is reported missing.
     async timeline(versionID) {
       // Replacement is judged against the scanned list; a timeline opened

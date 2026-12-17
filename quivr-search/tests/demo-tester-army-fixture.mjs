@@ -54,7 +54,7 @@ export function createMixedFakeCore() {
   };
 
   const corpora = [
-    { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } },
+    { corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } },
     { corpus_id: "archive", name: "Archive presse", effective_retrieval: { fields: [] } },
     { corpus_id: "photos", name: "Photothèque exemple", effective_retrieval: { fields: [] } },
   ];
@@ -66,7 +66,7 @@ export function createMixedFakeCore() {
     records.push({
       record_id: `rec_demo_${String(i).padStart(2, "0")}`,
       version_id: `ver_demo_${String(i).padStart(2, "0")}`,
-      corpus_id: "demo",
+      corpus_id: "home",
       namespace: i % 2 === 0 ? "Gazette de Valmont" : "Revue technique",
       accepted_at: iso((i + 1) * 3_600_000),
       title: `Orages sur la vallée de Valmont — bulletin ${i + 1}`,
@@ -226,7 +226,7 @@ export function createMixedFakeCore() {
   const connectors = [
     {
       connector_id: "con_city",
-      corpus_id: "demo",
+      corpus_id: "home",
       source_namespace: "Gazette de Valmont",
       kind: "rss",
       config: { url: "https://city.example.org/rss" },
@@ -527,7 +527,7 @@ export function createMixedFakeCore() {
   return { server, state };
 }
 
-export async function startDemoServer(corePort, password) {
+export async function startAppServer(corePort, password) {
   const child = spawn(process.execPath, [SERVER], {
     cwd: ROOT,
     env: {
@@ -536,9 +536,9 @@ export async function startDemoServer(corePort, password) {
       PORT: "0",
       QUIVR_API_URL: `http://127.0.0.1:${corePort}`,
       QUIVR_API_KEY: "test-core-key",
-      QUIVR_DEMO_CORPORA: "archive,photos",
-      QUIVR_DEMO_WARM_FACETS: "false",
-      DEMO_PASSWORD: password,
+      QUIVR_APP_CORPORA: "archive,photos",
+      QUIVR_APP_WARM_FACETS: "false",
+      APP_PASSWORD: password,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });

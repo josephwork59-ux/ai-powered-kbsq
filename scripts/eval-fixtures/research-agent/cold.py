@@ -44,7 +44,7 @@ def clean_environment():
 def demo_environment(base, provider, local_settings):
     # Never inherit cookie mode, demo state paths, admin routes, or embedding credentials.
     azure = {name: provider[name] for name in PROVIDER_VARIABLES if name.startswith("AZURE_")}
-    return {**base, **local_settings, **azure, **ROUTING_ENV, "DEMO_SECURE_COOKIE": "false"}
+    return {**base, **local_settings, **azure, **ROUTING_ENV, "APP_SECURE_COOKIE": "false"}
 
 
 def embedding_environment(provider, config_path):
@@ -148,7 +148,7 @@ def preflight(harness, runner):
       const expected = JSON.parse(routing);
       for (const model of Object.keys(expected)) {
         const config = readAgentConfig({
-          DEMO_AGENT_ENABLED: "true", AZURE_FOUNDRY_ENDPOINT: "https://foundry.invalid/openai/v1",
+          APP_AGENT_ENABLED: "true", AZURE_FOUNDRY_ENDPOINT: "https://foundry.invalid/openai/v1",
           AZURE_FOUNDRY_KEY: "preflight-placeholder", AZURE_FOUNDRY_MODEL: model,
           AZURE_FOUNDRY_MODELS: models, AZURE_FOUNDRY_MODEL_APIS: Object.entries(expected).map(p => p.join("=")).join(","),
           QUIVR_API_URL: "http://127.0.0.1:8080", QUIVR_MCP_READ_API_KEY: "preflight-placeholder",
@@ -325,8 +325,8 @@ def main():
         agent_url = f"http://127.0.0.1:{port}"
         proc, log = start(["node", "server.mjs"], web,
             demo_environment(common, provider, {
-                "PORT": str(port), "HOST": "127.0.0.1", "DEMO_PASSWORD": demo_password,
-                "DEMO_AGENT_ENABLED": "true", "QUIVR_DEMO_WARM_FACETS": "false", "QUIVR_DEMO_CORPORA": names,
+                "PORT": str(port), "HOST": "127.0.0.1", "APP_PASSWORD": demo_password,
+                "APP_AGENT_ENABLED": "true", "QUIVR_APP_WARM_FACETS": "false", "QUIVR_APP_CORPORA": names,
                 "QUIVR_API_URL": engine_url, "QUIVR_API_KEY": stack.state["demo"],
                 "QUIVR_MCP_URL": mcp_url, "QUIVR_MCP_READ_API_KEY": mcp_key,
             }), "demo.log")
@@ -335,7 +335,7 @@ def main():
               split=split, model=model, model_api=MODEL_APIS[model], provider_verified=False))
         return run(["node", cli, "--split", split, "--agent-url", agent_url, "--quivr-url", engine_url,
               "--model", model, "--mode", "deep", "--out", str(out)],
-              cwd=runner, timeout=5400, check=False, env={**common, "QUIVR_EVAL_API_KEY": eval_key, "DEMO_PASSWORD": demo_password}).returncode
+              cwd=runner, timeout=5400, check=False, env={**common, "QUIVR_EVAL_API_KEY": eval_key, "APP_PASSWORD": demo_password}).returncode
     finally:
         try:
             if stack_config.exists():

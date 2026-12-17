@@ -117,7 +117,7 @@ export function AgentView({
   const transport = useMemo(
     () =>
       new DefaultChatTransport<ResearchUIMessage>({
-        api: "/demo/agent/stream",
+        api: "/app/agent/stream",
         credentials: "same-origin",
         prepareSendMessagesRequest: ({ id, messages, trigger, messageId }) => ({
           body: {

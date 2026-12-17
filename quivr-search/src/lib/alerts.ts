@@ -1,5 +1,5 @@
-// Alerts through the demo facade (/demo/alerts, quivr-search/alerts.mjs).
-// The facade forces the demo corpus, the alerts evaluator and the webhook
+// Alerts through the app facade (/app/alerts, quivr-search/alerts.mjs).
+// The facade forces the home corpus, the alerts evaluator and the webhook
 // destination; the browser only sends a name and an expression: keywords, or
 // a plain-language description when the deployment has a classifier.
 import { APIError, request } from "./search";
@@ -25,7 +25,7 @@ interface AlertBase {
   enabled: boolean;
   match_count: number;
   capped: boolean;
-  /** When the demo created it (ISO), unknown for older alerts. */
+  /** When the app created it (ISO), unknown for older alerts. */
   created_at?: string;
   /** Articles that arrived since its creation (else since the oldest indexed). */
   arrived?: number;
@@ -143,11 +143,11 @@ export function countUnreadCatches(
   return count;
 }
 
-const path = (id: string) => `/demo/alerts/${encodeURIComponent(id)}`;
+const path = (id: string) => `/app/alerts/${encodeURIComponent(id)}`;
 const key = () => randomKey();
 
 export const fetchAlerts = (signal?: AbortSignal) =>
-  request<AlertList>("/demo/alerts", undefined, signal);
+  request<AlertList>("/app/alerts", undefined, signal);
 
 export const fetchAlert = (id: string, signal?: AbortSignal) =>
   request<AlertDetail>(path(id), undefined, signal);
@@ -157,7 +157,7 @@ export const createAlert = (
   name: string,
   expression: AlertExpression,
   idempotency_key: string,
-) => request<Alert>("/demo/alerts", { name, expression, idempotency_key });
+) => request<Alert>("/app/alerts", { name, expression, idempotency_key });
 
 export const pauseAlert = (id: string) =>
   request<Alert>(`${path(id)}/pause`, { idempotency_key: key() });
@@ -190,7 +190,7 @@ export interface AlertPreview {
 
 /** Nothing is saved: the engine judges recent articles with the alert's own rules. */
 export const previewAlert = (expression: AlertExpression, signal?: AbortSignal) =>
-  request<AlertPreview>("/demo/alerts/preview", { expression }, signal);
+  request<AlertPreview>("/app/alerts/preview", { expression }, signal);
 
 export const deleteAlert = (id: string) =>
   request<{ deleted: true }>(`${path(id)}/delete`, { idempotency_key: key() });
@@ -248,7 +248,7 @@ export const score = (value: number) =>
   });
 
 export const sourceLabel = (namespace: string) =>
-  namespace === "web-demo"
+  namespace === "web-app"
     ? "Added manually"
     : namespace
       ? displayName(namespace)

@@ -1,6 +1,6 @@
 // Dedicated Images BFF facade (OpenBoard #3650): visual gallery feed and
 // multimodal search (Text->Image and Image->Image via query_blob_id) over the
-// corpora the demo reads, with graceful fallback for pre-0.23 generations.
+// corpora the app reads, with graceful fallback for pre-0.23 generations.
 import { createModalityCache } from "./modality-cache.mjs";
 import { createRecordReads } from "./record-reads.mjs";
 import { describe } from "./feed.mjs";
@@ -77,7 +77,7 @@ const proxyThumbnailUrl = (recordId, versionId, partKey) => {
   const v = nonEmpty(versionId);
   const p = nonEmpty(partKey);
   if (!r || !v || !p) return "";
-  return `/demo/explore/records/${encodeURIComponent(r)}/versions/${encodeURIComponent(v)}/parts/${encodeURIComponent(p)}/content?variant=thumbnail`;
+  return `/app/explore/records/${encodeURIComponent(r)}/versions/${encodeURIComponent(v)}/parts/${encodeURIComponent(p)}/content?variant=thumbnail`;
 };
 
 const withThumbnailUrl = (media, recordId, versionId, allowedOrigins) => {
@@ -756,7 +756,7 @@ export function createImages({
         if (entry.ids.some((id) => dropped.has(id))) imageTotals.delete(key);
       }
     },
-    /** GET /demo/images/feed?corpora=...&limit=60 */
+    /** GET /app/images/feed?corpora=...&limit=60 */
     async feed(params, signal) {
       const revision = recordReads.revision;
       const started = performance.now();
@@ -1018,7 +1018,7 @@ export function createImages({
     },
 
     /**
-     * POST /demo/images/search. `options.metadata`, server-side callers only (the research
+     * POST /app/images/search. `options.metadata`, server-side callers only (the research
      * agent's mandatory predicates): every image search of the call must also satisfy them.
      */
     async search(body, signal, options = {}) {

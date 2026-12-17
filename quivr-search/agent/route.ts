@@ -1,4 +1,4 @@
-// `POST /demo/agent/stream` as an HTTP route: the part of the agent that touches
+// `POST /app/agent/stream` as an HTTP route: the part of the agent that touches
 // `node:http`. The caller (server.mjs) has already authenticated the request and
 // passed the same-origin gate; this refuses what the agent cannot take, and streams
 // the turn as AI SDK UIMessageStream server-sent events.

@@ -14,8 +14,8 @@ export function serializeError(error) {
       error?.status && error?.code
         ? error.code
         : status === 503
-          ? "demo_unavailable"
-          : "demo_request_failed",
+          ? "app_unavailable"
+          : "app_request_failed",
     message: error?.status
       ? error.message
       : "The engine is temporarily unavailable. Try again.",

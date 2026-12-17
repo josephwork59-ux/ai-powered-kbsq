@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FeedItem } from "./feed";
 
-const KEY = "quivr-demo.read.v1";
+const KEY = "quivr-app.read.v1";
 const MAX = 2000;
 const FIRST_VISIT_WINDOW = 3600_000;
 export const READ_SAVE_MS = 200;

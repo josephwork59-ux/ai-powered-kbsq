@@ -24,7 +24,7 @@ export interface HistoryMessage {
 export interface ParsedRequest {
   model: string;
   mode: AgentMode;
-  /** The corpora this turn may search: the request's selection intersected with what the demo may read. */
+  /** The corpora this turn may search: the request's selection intersected with what the app may read. */
   corpora: string[];
   /** Predicates every search of the turn must satisfy. */
   predicates: MetadataFilter[];
@@ -35,7 +35,7 @@ export interface ParsedRequest {
 }
 
 export interface ParseDeps {
-  /** The corpora the demo may read now. */
+  /** The corpora the app may read now. */
   readable: string[];
   /** Validates `?metadata=`-style predicates from their JSON text; throws on a bad shape. */
   predicatesOf: (raw: string) => MetadataFilter[];

@@ -1,4 +1,4 @@
-// An index of every article of one corpus the demo reads, so the demo's numbers cover
+// An index of every article of one corpus the app reads, so the app's numbers cover
 // all of them and not only the latest the feed keeps (THE-1038). It holds
 // one small entry per Record: its source, current Version and acceptance
 // time. The engine's listing does not return acceptance times, so the index
@@ -141,7 +141,7 @@ function period(after, before) {
   return out;
 }
 
-/** The body of POST /demo/feed/stats. */
+/** The body of POST /app/feed/stats. */
 export function statsQuery(body) {
   if (!body || typeof body !== "object") throw invalid();
   if (body.read !== undefined && body.read !== "all" && body.read !== "unread")
@@ -158,7 +158,7 @@ export function statsQuery(body) {
   };
 }
 
-/** The query of GET /demo/feed/topics: ?after&before, sources, muted, alerts. */
+/** The query of GET /app/feed/topics: ?after&before, sources, muted, alerts. */
 export function topicsQuery(params) {
   if (!params.get("after") || !params.get("before")) throw invalid();
   const list = (name) => strings(params.getAll(name), MAX_FACETS).sort();
@@ -490,7 +490,7 @@ export function createCatalog({ upstream: read, corpus, caught, ready = async ()
     if (titles.size > MAX_TITLES) titles.delete(titles.keys().next().value);
   }
 
-  // Matches of the demo's alerts, by record id.
+  // Matches of the app's alerts, by record id.
   async function matchedMap() {
     try {
       const map = await caught();
@@ -600,13 +600,13 @@ export function createCatalog({ upstream: read, corpus, caught, ready = async ()
     invalidate() {
       staleAt = Date.now();
     },
-    /** POST /demo/feed/stats: the Fil's counts for a filter. */
+    /** POST /app/feed/stats: the Fil's counts for a filter. */
     async feed(q) {
       ensure();
       const matched = await matchedMap();
       return { ...feedStats(entries.values(), q, matched), ...status() };
     },
-    /** GET /demo/feed/topics: the topics of a period. */
+    /** GET /app/feed/topics: the topics of a period. */
     async topics(q) {
       ensure();
       return topicsOf(q, JSON.stringify(q));
@@ -616,7 +616,7 @@ export function createCatalog({ upstream: read, corpus, caught, ready = async ()
       ensure();
       return { ...status(), ...(await periodTitles(q)) };
     },
-    /** GET /demo/sources/stats: each source's numbers. */
+    /** GET /app/sources/stats: each source's numbers. */
     async sources(bounds) {
       ensure();
       const matched = await matchedMap();

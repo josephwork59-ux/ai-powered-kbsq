@@ -15,13 +15,13 @@ const FRESH_MS = 2800;
 const ARRIVALS_MS = 250;
 
 /**
- * The feed of the demo corpus, newest first. An article that arrives while
+ * The feed of the home corpus, newest first. An article that arrives while
  * `hold()` is true (arrivals paused) waits in `pending` until `showPending`.
  */
 export function useFeedStream(
   hold: () => boolean,
   onUnauthorized: () => void,
-  /** The corpora followed, joined by commas; "" for the demo corpus. */
+  /** The corpora followed, joined by commas; "" for the home corpus. */
   scope = "",
   enabled = true,
 ) {
@@ -314,7 +314,7 @@ export function useAlertList(onUnauthorized: () => void, enabled = true) {
 
 const CONNECTORS_INTERVAL = 30000;
 
-/** The demo's Connector Instances, reread on a slow timer and on demand. */
+/** The app's Connector Instances, reread on a slow timer and on demand. */
 export function useConnectorList(onUnauthorized: () => void, enabled = true) {
   const [connectors, setConnectors] = useState<Connector[]>([]);
   const [available, setAvailable] = useState(true);

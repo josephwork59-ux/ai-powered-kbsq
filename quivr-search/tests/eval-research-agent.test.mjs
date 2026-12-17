@@ -187,8 +187,8 @@ async function fixture(t, split, mutate = () => {}, withJudge = false, shiftCran
         };
         return json(200, { choices: [{ message: { content: JSON.stringify(score) } }] });
       }
-      if (req.url === "/demo/login") {
-        res.setHeader("Set-Cookie", "quivr_demo=fixture-cookie; HttpOnly");
+      if (req.url === "/app/login") {
+        res.setHeader("Set-Cookie", "quivr_app=fixture-cookie; HttpOnly");
         return json(200, { authenticated: true });
       }
       if (req.url === "/v0/uploads") {
@@ -214,11 +214,11 @@ async function fixture(t, split, mutate = () => {}, withJudge = false, shiftCran
         assert.equal(req.headers.authorization, "Bearer fixture-key");
         return json(...storage.handle(req.url, body));
       }
-      assert.equal(req.headers.cookie, "quivr_demo=fixture-cookie");
-      if (req.url === "/demo/session") {
-        return json(200, { corpus_id: "demo", agent_enabled: true, agent_models: ["fixture-model"], agent_default_model: "fixture-model" });
+      assert.equal(req.headers.cookie, "quivr_app=fixture-cookie");
+      if (req.url === "/app/session") {
+        return json(200, { corpus_id: "home", agent_enabled: true, agent_models: ["fixture-model"], agent_default_model: "fixture-model" });
       }
-      assert.equal(req.url, "/demo/agent/stream");
+      assert.equal(req.url, "/app/agent/stream");
       assert.equal(req.headers.origin, `http://${req.headers.host}`);
       assert.equal(body.model, "fixture-model");
       assert.deepEqual(body.corpora, [...storage.corpora.values()].map(({ corpus_id }) => corpus_id));

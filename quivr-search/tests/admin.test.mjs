@@ -333,7 +333,7 @@ test("a refresh reads the day's page and its rollups side by side", async () => 
     return { status: 200, data: { window: "24h", items: [] } };
   };
   let now = Date.parse("2026-09-30T12:30:00Z");
-  const admin = createAdmin({ upstream, corpus: "demo", clock: () => now, statsMs: 0 });
+  const admin = createAdmin({ upstream, corpus: "home", clock: () => now, statsMs: 0 });
   await admin.snapshot();
   now += 2000;
   await admin.snapshot();
@@ -345,7 +345,7 @@ test("a snapshot stays fresh when no stream is watching", async () => {
   let now = Date.parse("2026-09-30T12:30:00Z");
   const version = (id, ago) => ({
     version_id: id,
-    corpus_id: "demo",
+    corpus_id: "home",
     state: "retrieval_ready",
     steps: { accepted_at: new Date(now - ago).toISOString() },
   });
@@ -356,7 +356,7 @@ test("a snapshot stays fresh when no stream is watching", async () => {
     path.startsWith("/v0/admin/documents")
       ? { status: 200, data: { items } }
       : { status: 200, data: { window: "1h", items: [] } };
-  const admin = createAdmin({ upstream, corpus: "demo", clock: () => now });
+  const admin = createAdmin({ upstream, corpus: "home", clock: () => now });
   assert.deepEqual(
     (await admin.snapshot()).documents.map((doc) => doc.version_id),
     ["v_old"],
@@ -374,7 +374,7 @@ test("a version is replaced once a newer one took its place, not while it is sti
   const version = (version_id, record_id, ago, state, is_current) => ({
     version_id,
     record_id,
-    corpus_id: "demo",
+    corpus_id: "home",
     state,
     is_current,
     steps: { accepted_at: at(-ago) },
@@ -404,7 +404,7 @@ test("a version is replaced once a newer one took its place, not while it is sti
       return { status: 200, data: { items: docs } };
     return { status: 404, data: { code: "not_found" } };
   };
-  const admin = createAdmin({ upstream, corpus: "demo", clock: () => now });
+  const admin = createAdmin({ upstream, corpus: "home", clock: () => now });
   // A timeline opened first waits for the list it is judged against.
   assert.equal(
     (await admin.timeline("v_overtaken")).data.document.replaced,
@@ -448,7 +448,7 @@ function counting(times) {
     flight.now--;
     const url = new URL(path, "http://core");
     assert.equal(url.pathname, "/v0/records/count");
-    assert.equal(url.searchParams.get("corpus_id"), "demo");
+    assert.equal(url.searchParams.get("corpus_id"), "home");
     const after = url.searchParams.get("accepted_after");
     const before = url.searchParams.get("accepted_before");
     const count = times.filter((t) =>
@@ -463,7 +463,7 @@ function counting(times) {
   return { upstream, calls, flight };
 }
 const history = (admin, tz) =>
-  admin.history(new URL(`http://demo/demo/admin/history?tz=${tz}`));
+  admin.history(new URL(`http://app/home/admin/history?tz=${tz}`));
 
 test("documents are counted per local day since the first one, empty days at zero", async () => {
   const { upstream, calls } = counting([
@@ -475,7 +475,7 @@ test("documents are counted per local day since the first one, empty days at zer
     null,
   ]);
   const clock = () => Date.parse("2026-10-27T12:00:00Z");
-  const admin = createAdmin({ upstream, corpus: "demo", clock });
+  const admin = createAdmin({ upstream, corpus: "home", clock });
   const paris = await history(admin, "Europe/Paris");
   assert.deepEqual(paris, {
     time_zone: "Europe/Paris",
@@ -494,7 +494,7 @@ test("documents are counted per local day since the first one, empty days at zer
   });
   assert.ok(
     calls.includes(
-      "/v0/records/count?corpus_id=demo&accepted_after=2026-10-25T00%3A00%3A00%2B02%3A00&accepted_before=2026-10-26T00%3A00%3A00%2B01%3A00",
+      "/v0/records/count?corpus_id=home&accepted_after=2026-10-25T00%3A00%3A00%2B02%3A00&accepted_before=2026-10-26T00%3A00%3A00%2B01%3A00",
     ),
     "each bound carries its own offset",
   );
@@ -511,14 +511,14 @@ test("documents are counted per local day since the first one, empty days at zer
   await history(
     createAdmin({
       upstream: skipped.upstream,
-      corpus: "demo",
+      corpus: "home",
       clock: () => Date.parse("2026-09-06T18:00:00Z"),
     }),
     "America/Santiago",
   );
   assert.ok(
     skipped.calls.includes(
-      "/v0/records/count?corpus_id=demo&accepted_after=2026-09-06T01%3A00%3A00-03%3A00&accepted_before=2026-09-07T00%3A00%3A00-03%3A00",
+      "/v0/records/count?corpus_id=home&accepted_after=2026-09-06T01%3A00%3A00-03%3A00&accepted_before=2026-09-07T00%3A00%3A00-03%3A00",
     ),
     skipped.calls.join("\n"),
   );
@@ -527,12 +527,12 @@ test("documents are counted per local day since the first one, empty days at zer
 test("a spring-forward local day keeps its 23 hours with each bound's own offset", async () => {
   const { upstream, calls } = counting(["2026-03-29T12:00:00+02:00"]);
   const clock = () => Date.parse("2026-03-29T18:00:00Z");
-  const admin = createAdmin({ upstream, corpus: "demo", clock });
+  const admin = createAdmin({ upstream, corpus: "home", clock });
   const first = await history(admin, "Europe/Paris");
   assert.deepEqual(first.days, [{ day: "2026-03-29", count: 1 }]);
   assert.ok(
     calls.includes(
-      "/v0/records/count?corpus_id=demo&accepted_after=2026-03-29T00%3A00%3A00%2B01%3A00&accepted_before=2026-03-30T00%3A00%3A00%2B02%3A00",
+      "/v0/records/count?corpus_id=home&accepted_after=2026-03-29T00%3A00%3A00%2B01%3A00&accepted_before=2026-03-30T00%3A00%3A00%2B02%3A00",
     ),
     "midnight before and after the change carry +01:00 and +02:00",
   );
@@ -548,16 +548,16 @@ test("past days are reread less often than today, and history is capped", async 
     "2026-10-20T10:00:00Z",
     "2026-10-27T10:00:00Z",
   ]);
-  const admin = createAdmin({ upstream, corpus: "demo", clock: () => now });
+  const admin = createAdmin({ upstream, corpus: "home", clock: () => now });
   await history(admin, "UTC");
   assert.ok(flight.max <= 4, `${flight.max} counts in flight; at most four`);
   calls.length = 0;
   now += 60_000;
   await history(admin, "UTC");
   assert.deepEqual(calls, [
-    "/v0/records/count?corpus_id=demo",
-    "/v0/records/count?corpus_id=demo&accepted_before=2026-10-28T00%3A00%3A00%2B00%3A00",
-    "/v0/records/count?corpus_id=demo&accepted_after=2026-10-27T00%3A00%3A00%2B00%3A00&accepted_before=2026-10-28T00%3A00%3A00%2B00%3A00",
+    "/v0/records/count?corpus_id=home",
+    "/v0/records/count?corpus_id=home&accepted_before=2026-10-28T00%3A00%3A00%2B00%3A00",
+    "/v0/records/count?corpus_id=home&accepted_after=2026-10-27T00%3A00%3A00%2B00%3A00&accepted_before=2026-10-28T00%3A00%3A00%2B00%3A00",
   ]);
   calls.length = 0;
   now += 15 * 60_000;
@@ -566,7 +566,7 @@ test("past days are reread less often than today, and history is capped", async 
 
   const old = counting(["2025-01-01T10:00:00Z", "2026-10-27T10:00:00Z"]);
   const capped = await history(
-    createAdmin({ upstream: old.upstream, corpus: "demo", clock: () => now }),
+    createAdmin({ upstream: old.upstream, corpus: "home", clock: () => now }),
     "UTC",
   );
   assert.equal(capped.truncated, true);
@@ -587,7 +587,7 @@ test("past days are reread less often than today, and history is capped", async 
       ? { status: 503, data: {} }
       : failing.upstream(path);
   await assert.rejects(
-    history(createAdmin({ upstream: broken, corpus: "demo", clock: () => now }), "UTC"),
+    history(createAdmin({ upstream: broken, corpus: "home", clock: () => now }), "UTC"),
     { status: 503 },
   );
   // Let any count still queued reach the core before counting the reads.
@@ -608,8 +608,8 @@ test("a core 5xx on a rollup is a clean structured error, and the next read retr
       return { status: 500, data: { code: "internal", message: "upstream detail" } };
     return { status: 200, data: { window: "1h", items: [] } };
   };
-  const admin = createAdmin({ upstream, corpus: "demo", clock: () => now });
-  const url = new URL("http://demo/demo/admin/stats/plugins?window=1h");
+  const admin = createAdmin({ upstream, corpus: "home", clock: () => now });
+  const url = new URL("http://app/home/admin/stats/plugins?window=1h");
   await assert.rejects(admin.stats("plugins", url), { status: 503 });
   now = 1000;
   const recovered = await admin.stats("plugins", url);
@@ -631,7 +631,7 @@ test("closing the admin view releases the change-feed watcher and pending timers
   };
   const admin = createAdmin({
     upstream,
-    corpus: "demo",
+    corpus: "home",
     clock: () => Date.parse("2026-09-30T12:00:00Z"),
     follow: (subscribe) => {
       watcher = subscribe;

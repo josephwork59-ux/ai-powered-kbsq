@@ -1,5 +1,5 @@
-// Owner of what only the real server shows: the agent behind the demo's gates, its
-// fields on /demo/session, and a SIGTERM drain, with the bundle the build produces
+// Owner of what only the real server shows: the agent behind the app's gates, its
+// fields on /app/session, and a SIGTERM drain, with the bundle the build produces
 // (dist-server/agent.mjs) loaded by server.mjs. The engine's corpus API is a fake;
 // the stub MCP and the stub model are the same as agent.test.mjs uses.
 import assert from "node:assert/strict";
@@ -18,7 +18,7 @@ execFileSync(process.execPath, ["agent/build.mjs"], { cwd: root, stdio: "pipe" }
 
 const listen = (server) => new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server.address().port)));
 
-/** The engine as the demo server sees it: its corpora, and the record lookup the agent verifies with. */
+/** The engine as the app server sees it: its corpora, and the record lookup the agent verifies with. */
 function fakeCore() {
   return http.createServer(async (req, res) => {
     const chunks = [];
@@ -43,12 +43,12 @@ async function startServer(t, { env = {}, script = defaultScript, mcp: mcpOption
       ...process.env,
       HOST: "127.0.0.1",
       PORT: "0",
-      QUIVR_DEMO_WARM_FACETS: "false",
-      DEMO_PASSWORD: "",
+      QUIVR_APP_WARM_FACETS: "false",
+      APP_PASSWORD: "",
       QUIVR_API_URL: `http://127.0.0.1:${corePort}`,
       QUIVR_API_KEY: "fixture-server-key",
-      QUIVR_DEMO_CORPORA: "crp_b",
-      DEMO_AGENT_ENABLED: "true",
+      QUIVR_APP_CORPORA: "crp_b",
+      APP_AGENT_ENABLED: "true",
       AZURE_FOUNDRY_ENDPOINT: `http://127.0.0.1:${modelPort}/openai/v1`,
       AZURE_FOUNDRY_KEY: STUB_MODEL_KEY,
       AZURE_FOUNDRY_MODELS: "model-a,model-b",
@@ -74,7 +74,7 @@ async function startServer(t, { env = {}, script = defaultScript, mcp: mcpOption
   const [first] = await Promise.race([
     once(child.stdout, "data"),
     delay(10_000, undefined, { ref: false }).then(() => {
-      throw new Error("demo startup timeout");
+      throw new Error("app startup timeout");
     }),
   ]);
   const port = String(first).match(/127\.0\.0\.1:(\d+)/)?.[1];
@@ -86,14 +86,14 @@ const question = (text) => ({ messages: [{ id: "u1", role: "user", parts: [{ typ
 const postJson = (url, body, headers = {}) =>
   fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
 
-test("the demo reports the agent in its session and keeps the stream behind its password and same-origin gates", async (t) => {
-  const { base } = await startServer(t, { env: { DEMO_PASSWORD: "open sesame" } });
-  assert.equal((await fetch(`${base}/demo/session`)).status, 401);
-  assert.equal((await postJson(`${base}/demo/agent/stream`, question("Quoi ?"), { origin: base })).status, 401);
+test("the app reports the agent in its session and keeps the stream behind its password and same-origin gates", async (t) => {
+  const { base } = await startServer(t, { env: { APP_PASSWORD: "open sesame" } });
+  assert.equal((await fetch(`${base}/app/session`)).status, 401);
+  assert.equal((await postJson(`${base}/app/agent/stream`, question("Quoi ?"), { origin: base })).status, 401);
 
-  const login = await postJson(`${base}/demo/login`, { password: "open sesame" });
+  const login = await postJson(`${base}/app/login`, { password: "open sesame" });
   const cookie = login.headers.get("set-cookie").split(";")[0];
-  const session = await (await fetch(`${base}/demo/session`, { headers: { cookie } })).json();
+  const session = await (await fetch(`${base}/app/session`, { headers: { cookie } })).json();
   assert.deepEqual(session, {
     corpus_id: "crp_a",
     name: "My documents",
@@ -102,13 +102,13 @@ test("the demo reports the agent in its session and keeps the stream behind its 
     agent_default_model: "model-a",
   });
 
-  const crossOrigin = await postJson(`${base}/demo/agent/stream`, question("Quoi ?"), { cookie, origin: "https://elsewhere.example" });
+  const crossOrigin = await postJson(`${base}/app/agent/stream`, question("Quoi ?"), { cookie, origin: "https://elsewhere.example" });
   assert.equal(crossOrigin.status, 403);
-  const refusedModel = await postJson(`${base}/demo/agent/stream`, { ...question("Quoi ?"), model: "model-z" }, { cookie, origin: base });
+  const refusedModel = await postJson(`${base}/app/agent/stream`, { ...question("Quoi ?"), model: "model-z" }, { cookie, origin: base });
   assert.deepEqual([refusedModel.status, (await refusedModel.json()).error], [400, "Model not allowed."]);
 
-  // The whole path through the bundle, with the corpora the server found: the demo's and the configured one.
-  const stream = await postJson(`${base}/demo/agent/stream`, { ...question("Quand le pont à haubans a-t-il ouvert ?"), model: "model-b" }, { cookie, origin: base });
+  // The whole path through the bundle, with the corpora the server found: the app's and the configured one.
+  const stream = await postJson(`${base}/app/agent/stream`, { ...question("Quand le pont à haubans a-t-il ouvert ?"), model: "model-b" }, { cookie, origin: base });
   assert.equal(stream.status, 200);
   assert.match(stream.headers.get("content-type"), /text\/event-stream/u);
   const sse = await stream.text();
@@ -119,11 +119,11 @@ test("the demo reports the agent in its session and keeps the stream behind its 
   assert.ok(sse.trimEnd().endsWith("data: [DONE]"));
 });
 
-test("without agent settings the session says so, the stream answers 503, and the demo still serves", async (t) => {
-  const { base } = await startServer(t, { env: { DEMO_AGENT_ENABLED: "" } });
-  const session = await (await fetch(`${base}/demo/session`)).json();
+test("without agent settings the session says so, the stream answers 503, and the app still serves", async (t) => {
+  const { base } = await startServer(t, { env: { APP_AGENT_ENABLED: "" } });
+  const session = await (await fetch(`${base}/app/session`)).json();
   assert.deepEqual([session.agent_enabled, session.agent_models, session.agent_default_model], [false, [], ""]);
-  const stream = await postJson(`${base}/demo/agent/stream`, question("Quoi ?"), { origin: base });
+  const stream = await postJson(`${base}/app/agent/stream`, question("Quoi ?"), { origin: base });
   assert.equal(stream.status, 503);
   assert.equal((await fetch(`${base}/healthz`)).status, 204);
 });
@@ -141,7 +141,7 @@ test("SIGTERM stops new work, lets a turn in flight finish, then ends the proces
       return defaultScript(call);
     },
   });
-  const turn = postJson(`${base}/demo/agent/stream`, question("Quand le pont à haubans a-t-il ouvert ?"), { origin: base });
+  const turn = postJson(`${base}/app/agent/stream`, question("Quand le pont à haubans a-t-il ouvert ?"), { origin: base });
   await reached.promise;
   assert.equal(modelRequests.length, 1);
 
@@ -156,7 +156,7 @@ test("SIGTERM stops new work, lets a turn in flight finish, then ends the proces
     await delay(10);
   }
   // No new agent work is taken either way.
-  const another = await postJson(`${base}/demo/agent/stream`, question("Autre ?"), { origin: base }).then((r) => r.status, () => "refused");
+  const another = await postJson(`${base}/app/agent/stream`, question("Autre ?"), { origin: base }).then((r) => r.status, () => "refused");
   assert.ok(another === 503 || another === "refused", `a new turn was accepted during the drain (${another})`);
   assert.equal(child.exitCode, null, "the process waits for the turn in flight");
   assert.equal(child.signalCode, null);
@@ -173,13 +173,13 @@ test("SIGTERM stops new work, lets a turn in flight finish, then ends the proces
 test("a turn that outlasts the drain period is ended with the fixed failure sentence", async (t) => {
   const reached = Promise.withResolvers();
   const { base, child } = await startServer(t, {
-    env: { DEMO_DRAIN_MS: "50" },
+    env: { APP_DRAIN_MS: "50" },
     script: (call) => {
       reached.resolve();
       return { ...defaultScript(call), hold: new Promise(() => {}) };
     },
   });
-  const turn = postJson(`${base}/demo/agent/stream`, question("Quoi ?"), { origin: base });
+  const turn = postJson(`${base}/app/agent/stream`, question("Quoi ?"), { origin: base });
   await reached.promise;
   child.kill("SIGTERM");
   const sse = await (await turn).text();
@@ -193,10 +193,10 @@ test("a drain ends a turn still connecting to the engine, instead of waiting on 
   const reached = Promise.withResolvers();
   let engineClosed;
   const { base, child, modelRequests } = await startServer(t, {
-    env: { DEMO_DRAIN_MS: "50" },
+    env: { APP_DRAIN_MS: "50" },
     mcp: { holdRpc: (method, { closed }) => (method === "initialize" ? ((engineClosed = closed), reached.resolve(), closed) : undefined) },
   });
-  const turn = postJson(`${base}/demo/agent/stream`, question("Quoi ?"), { origin: base });
+  const turn = postJson(`${base}/app/agent/stream`, question("Quoi ?"), { origin: base });
   await reached.promise;
   child.kill("SIGTERM");
   // The turn is aborted after the grace period, which cancels the pending handshake: the response

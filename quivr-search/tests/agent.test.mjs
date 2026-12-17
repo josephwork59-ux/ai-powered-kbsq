@@ -272,7 +272,7 @@ test("a client that leaves aborts the model call or the engine call behind it", 
 });
 
 test("with the agent off the session says so and the stream answers 503", async (t) => {
-  const { agent, url, modelRequests } = await startAgent(t, { env: { DEMO_AGENT_ENABLED: "false" } });
+  const { agent, url, modelRequests } = await startAgent(t, { env: { APP_AGENT_ENABLED: "false" } });
   assert.deepEqual(agent.sessionFields(), { agent_enabled: false, agent_models: [], agent_default_model: "" });
   const refused = await post(url, { messages: [{ role: "user", parts: [{ type: "text", text: "Bonjour" }] }] });
   assert.deepEqual([refused.status, refused.body], [503, { error: "The agent is not enabled." }]);
@@ -445,7 +445,7 @@ test("an instance at its concurrency limit answers 429 with Retry-After, and fre
   let release;
   const held = new Promise((resolve) => (release = resolve));
   const { url, modelRequests, agent } = await startAgent(t, {
-    env: { DEMO_AGENT_MAX_CONCURRENCY: "1" },
+    env: { APP_AGENT_MAX_CONCURRENCY: "1" },
     script: (call) => (modelRequests.length === 1 ? { ...say("Fin."), hold: held } : say("Fin.")),
   });
   const body = { messages: [{ role: "user", parts: [{ type: "text", text: "Quoi ?" }] }] };

@@ -331,7 +331,7 @@ export function uploadAudio(
   if (file.name) params.set("filename", file.name);
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", `/demo/uploads/audio?${params}`);
+    xhr.open("POST", `/app/uploads/audio?${params}`);
     xhr.setRequestHeader("Content-Type", inferAudioType(file));
     xhr.responseType = "text";
     xhr.timeout = 180_000;
@@ -362,7 +362,7 @@ export function uploadAudio(
         data = {};
       }
       if (xhr.status < 200 || xhr.status >= 300) {
-        if (data.code === "demo_corpus_changed") location.reload();
+        if (data.code === "home_corpus_changed") location.reload();
         reject(
           new AudioUploadError(
             typeof data.message === "string" && data.message ? data.message : "Sending the audio file failed.",

@@ -2,25 +2,25 @@ import { randomUUID } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import { evaluateFacetSnapshot, evaluateSearchLatency } from "./demo-canary-evaluation.mjs";
 
-const FACETS_PATH = "/demo/explore/facets";
-const SEARCH_PATH = "/demo/explore";
+const FACETS_PATH = "/app/explore/facets";
+const SEARCH_PATH = "/app/explore";
 const SEARCH_TERMS = ["économie", "culture", "science", "énergie", "sport"];
 const REQUEST_TIMEOUT_MS = 10_000;
 
 function demoBase(value) {
   if (!value?.trim()) {
-    throw new Error("Missing DEMO_URL. Set the DEMO_URL repository variable in GitHub Actions settings.");
+    throw new Error("Missing APP_URL. Set the APP_URL repository variable in GitHub Actions settings.");
   }
   const url = URL.parse(value);
   if (url?.protocol !== "https:" || url.username || url.password) {
-    throw new Error("DEMO_URL must be an HTTPS base URL without credentials.");
+    throw new Error("APP_URL must be an HTTPS base URL without credentials.");
   }
   return url;
 }
 
 async function runCanary(report) {
-  const base = demoBase(process.env.DEMO_URL);
-  const password = process.env.DEMO_PASSWORD;
+  const base = demoBase(process.env.APP_URL);
+  const password = process.env.APP_PASSWORD;
   let cookie;
 
   async function request(path, params, { cold = false, body } = {}) {
@@ -49,7 +49,7 @@ async function runCanary(report) {
 
     const latency = performance.now() - started;
     if (response.status !== 200) {
-      const authHint = response.status === 401 ? " Check the existing DEMO_PASSWORD secret if the demo requires login." : "";
+      const authHint = response.status === 401 ? " Check the existing APP_PASSWORD secret if the demo requires login." : "";
       throw new Error(`${path}: expected HTTP 200, got ${response.status}.${authHint}`);
     }
     try {
@@ -60,10 +60,10 @@ async function runCanary(report) {
   }
 
   if (password) {
-    const login = await request("/demo/login", undefined, { body: JSON.stringify({ password }) });
+    const login = await request("/app/login", undefined, { body: JSON.stringify({ password }) });
     cookie = login.headers.getSetCookie()
-      .find((value) => value.startsWith("quivr_demo="))?.split(";", 1)[0];
-    if (!login.data?.authenticated || !cookie) throw new Error("/demo/login: missing authenticated demo session.");
+      .find((value) => value.startsWith("quivr_app="))?.split(";", 1)[0];
+    if (!login.data?.authenticated || !cookie) throw new Error("/app/login: missing authenticated demo session.");
   }
 
   // Match the first unfiltered Explorer batch for the default All corpora view.

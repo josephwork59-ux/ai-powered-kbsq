@@ -18,8 +18,8 @@ class ColdLauncherTest(unittest.TestCase):
             "AZURE_FOUNDRY_MODEL": "gpt-6.2-sol",
             "EVAL_EMBEDDING_URL": "https://embed.invalid/v1",
             "EMBED_API_KEY": "synthetic-embed-sentinel",
-            "DEMO_SECURE_COOKIE": "true",
-            "DEMO_STATE_FILE": "synthetic-state-sentinel",
+            "APP_SECURE_COOKIE": "true",
+            "APP_STATE_FILE": "synthetic-state-sentinel",
             "QUIVR_ADMIN_KEY": "synthetic-admin-sentinel",
             "DOCKER_HOST": "tcp://unreachable.invalid:2376",
             "GIT_CONFIG_COUNT": "1",
@@ -39,8 +39,8 @@ class ColdLauncherTest(unittest.TestCase):
         self.assertFalse(set(sentinel) & ordinary.keys())
         self.assertFalse(set(sentinel) & evaluator.keys())
         self.assertEqual(set(sentinel) & demo.keys(),
-                         {"AZURE_FOUNDRY_ENDPOINT", "AZURE_FOUNDRY_KEY", "AZURE_FOUNDRY_MODEL", "DEMO_SECURE_COOKIE"})
-        self.assertEqual(demo["DEMO_SECURE_COOKIE"], "false")
+                         {"AZURE_FOUNDRY_ENDPOINT", "AZURE_FOUNDRY_KEY", "AZURE_FOUNDRY_MODEL", "APP_SECURE_COOKIE"})
+        self.assertEqual(demo["APP_SECURE_COOKIE"], "false")
         self.assertEqual(set(sentinel) & embed.keys(), {"EMBED_API_KEY"})
 
     def test_deadline_ends_unresponsive_child(self):

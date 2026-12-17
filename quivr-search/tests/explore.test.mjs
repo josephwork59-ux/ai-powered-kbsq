@@ -33,7 +33,7 @@ test("Explorer forwards allowlisted profiles on searches and the image metadata 
       return { status: 200, data: { items: [], name: "Example corpus" } };
     },
     picked: async () => ["corpus_a"],
-    demo: () => "corpus_a",
+    home: () => "corpus_a",
   });
 
   for (const modality of ["all", "image", "text"]) {
@@ -72,7 +72,7 @@ test("Explorer search preserves degradation and explains unsupported_search", as
     const explorer = createExplorer({
       upstream: async (path) => path === "/v0/search" ? response : { status: 200, data: { name: "Example corpus" } },
       picked: async () => ["corpus_a"],
-      demo: () => "corpus_a",
+      home: () => "corpus_a",
     });
     if (response.status === 422) {
       await assert.rejects(explorer.page(new URLSearchParams({ q: "harbour" })), (error) =>
@@ -101,7 +101,7 @@ test("Explorer search falls back to lexical once on model_unavailable", async ()
         return { status: 200, data: { name: "Example corpus", schema: { fields: [language] } } };
       },
       picked: async () => ["corpus_a", "corpus_b"],
-      demo: () => "corpus_a",
+      home: () => "corpus_a",
       history: { note() {}, of: () => [] },
     });
     return { searches, explorer };
@@ -151,7 +151,7 @@ async function counted(field, predicates, buckets, window) {
       } };
     },
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
   });
   const params = { field, metadata: JSON.stringify(predicates), ...(window ? { window: `${window.gte},${window.lte}` } : {}) };
   const out = await explorer.facets(new URLSearchParams(params));
@@ -293,7 +293,7 @@ test("a corpus's own fields are counted apart, at most 16 at a time, and only th
       } };
     },
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
   });
   const out = await explorer.facets(new URLSearchParams());
   const common = sent.filter((names) => names.some((name) => name.startsWith("metadata.")));
@@ -314,7 +314,7 @@ test("an explicit common facet honors a single corpus's field type", async () =>
       }] } } }
       : { status: 200, data: { items: [{ field: "metadata.language", buckets: [at("fr", 3)] }] } },
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
   });
   const answer = await explorer.facets(new URLSearchParams({ field: "metadata.language", accuracy: "fast" }));
   assert.deepEqual(answer.fields, [{
@@ -344,7 +344,7 @@ test("one field is counted alone, once, fast when asked, and says how its counts
       return { status: 200, data: { items: body.fields.map((f) => ({ field: f.field, buckets: f.interval ? [at("2026-10-01T00:00:00Z", 4)] : [at("fr", 3)] })), ...marker } };
     },
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
   });
   const ask = (params) => explorer.facets(new URLSearchParams(params));
   const one = await ask({ field: "metadata.language", accuracy: "fast" });
@@ -363,7 +363,7 @@ test("one field is counted alone, once, fast when asked, and says how its counts
         ? { status: 200, data: { items: body.fields.map((f) => ({ field: f.field, buckets: [] })), excluded_corpora: excluded } }
         : { status: 200, data: { name: "Example corpus", effective_retrieval: { fields: [{ name: "desk", type: "string", roles: ["filter"], source_pointer: "/desk" }] } } },
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
   });
   assert.deepEqual((await lone.facets(new URLSearchParams({ field: "desk" }))).excluded_corpora, excluded);
   // Exact counts carry no marker and send none.
@@ -380,7 +380,7 @@ test("one field is counted alone, once, fast when asked, and says how its counts
         return { status: 200, data: { items: body.fields.map((f) => ({ field: f.field, buckets: [at("fr", 3)] })) } };
       },
       picked: async () => ["c1"],
-      demo: () => "c1",
+      home: () => "c1",
       facetAccuracy,
     });
     await configured.facets(new URLSearchParams({ field: "metadata.language", ...params }));
@@ -409,7 +409,7 @@ test("facets send native modality alongside explicit predicates and retry on old
       return { status: 200, data: { items: body.fields.map((f) => ({ field: f.field, buckets: [at("fr", 2)] })) } };
     },
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
   });
   const ask = (params) => explorer.facets(new URLSearchParams({ field: language.name, accuracy: "fast", ...params }));
   const texts = { field: "metadata.source_type", any_of: ["news_item", "rss", "document", "mail", "social", "text", "article", "web"] };
@@ -454,7 +454,7 @@ test("Explorer page forwards abort signal and stops follow-up hydration when cli
       return { status: 200, data: { name: "Example corpus" } };
     },
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
     history: { note() {}, of: () => [] },
   });
   await assert.rejects(
@@ -491,7 +491,7 @@ test("Explorer facets propagates abort signal across multiple corpora without pa
       return { status: 200, data: { name: path, effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["c1", "c2"],
-    demo: () => "c1",
+    home: () => "c1",
   });
   await explorer.facets(new URLSearchParams(), controller.signal);
   const corpusCalls = seenSignals.filter((s) => s.path.startsWith("/v0/corpora/"));
@@ -530,7 +530,7 @@ test("Explorer facets propagates abort signal across multiple corpora without pa
       return { status: 200, data: { items: [] } };
     },
     picked: async () => ["c1", "c2"],
-    demo: () => "c1",
+    home: () => "c1",
   });
   const pendingFacets = abortExplorer.facets(new URLSearchParams(), abortController.signal);
   await bothStarted.promise;
@@ -601,7 +601,7 @@ test("Explorer search propagates image media descriptor on rows and parsed Serve
         return { status: 200, data: { name: "Photos", effective_retrieval: { fields: [] } } };
       },
       picked: async () => ["c1"],
-      demo: () => "c1",
+      home: () => "c1",
       history: { note() {}, of: () => [] },
     });
     return explorer.page(new URLSearchParams({ q: "harbor" }));
@@ -690,7 +690,7 @@ test("Explorer reads the engine within the raised bounds: 35 s for a search, 15 
   const explorer = createExplorer({
     upstream: engine({ corpora: { c1: rows("txt", 3, 10) }, calls }),
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
     history: { note() {}, of: () => [] },
   });
   await explorer.page(new URLSearchParams({ q: "harbour" }));
@@ -713,7 +713,7 @@ test("Explorer list leaves out a corpus whose filter is too broad and merges the
   const explorer = createExplorer({
     upstream: engine({ corpora, tooBroad: new Set(["big"]), calls }),
     picked: async () => ["big", "img_a", "img_b"],
-    demo: () => "big",
+    home: () => "big",
     history: { note() {}, of: () => [] },
   });
   const expected = [...corpora.img_a, ...corpora.img_b]
@@ -759,7 +759,7 @@ test("Explorer avoids a repeated broad listing but still reads every corpus and 
   const explorer = createExplorer({
     upstream: engine({ corpora, tooBroad, calls }),
     picked: async () => ["archive", "recent"],
-    demo: () => "recent",
+    home: () => "recent",
     history: createHistory(),
   });
   const list = async (metadata = imageOnly) => {
@@ -802,7 +802,7 @@ test("Explorer list answers 422 filter_too_broad only when every corpus is too b
     createExplorer({
       upstream: engine({ corpora, ...options }),
       picked: async () => picked,
-      demo: () => picked[0],
+      home: () => picked[0],
       history: { note() {}, of: () => [] },
     });
 
@@ -845,7 +845,7 @@ test("Explorer list answers 422 filter_too_broad only when every corpus is too b
       return upstream(path, method, body, timeout, signal);
     },
     picked: async () => ["big", "img_a"],
-    demo: () => "big",
+    home: () => "big",
     history: { note() {}, of: () => [] },
   });
   await assert.rejects(leaving.page(new URLSearchParams({ metadata: imageOnly }), controller.signal), (error) => error.name === "AbortError");
@@ -859,7 +859,7 @@ test("Explorer search leaves out a corpus that refuses the modality filter", asy
   const explorer = createExplorer({
     upstream: engine({ corpora, searchRefused: new Set(["old"]), calls }),
     picked: async () => ["old", "img_a", "img_b"],
-    demo: () => "old",
+    home: () => "old",
     history: { note() {}, of: () => [] },
   });
   const page = await explorer.page(new URLSearchParams({ q: "harbour", profile: "fast", metadata: imageOnly }));
@@ -876,7 +876,7 @@ test("Explorer search leaves out a corpus that refuses the modality filter", asy
   const partialSearch = createExplorer({
     upstream: engine({ corpora, searchRefused: new Set(["old"]), down: new Set(["img_b"]) }),
     picked: async () => ["old", "img_a", "img_b"],
-    demo: () => "old",
+    home: () => "old",
     history: { note() {}, of: () => [] },
   });
   const partialPage = await partialSearch.page(new URLSearchParams({ q: "harbour", metadata: imageOnly }));
@@ -889,7 +889,7 @@ test("Explorer search leaves out a corpus that refuses the modality filter", asy
   const allDownSearch = createExplorer({
     upstream: engine({ corpora, searchRefused: new Set(["old"]), down: new Set(["img_b"]) }),
     picked: async () => ["old", "img_b"],
-    demo: () => "old",
+    home: () => "old",
     history: { note() {}, of: () => [] },
   });
   await assert.rejects(
@@ -901,7 +901,7 @@ test("Explorer search leaves out a corpus that refuses the modality filter", asy
   const refused = createExplorer({
     upstream: engine({ corpora, searchRefused: new Set(["old", "img_a"]) }),
     picked: async () => ["old", "img_a"],
-    demo: () => "old",
+    home: () => "old",
     history: { note() {}, of: () => [] },
   });
   await assert.rejects(refused.page(new URLSearchParams({ q: "harbour", metadata: imageOnly })), (error) =>
@@ -977,7 +977,7 @@ test("Explorer modality=all search omits include_media, preserves hit media/scor
       return { status: 200, data: { name: "Mixed", effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["mixed"],
-    demo: () => "mixed",
+    home: () => "mixed",
     history: { note() {}, of: () => [] },
   });
 
@@ -1044,7 +1044,7 @@ test("Explorer modality=image search isolates mixed corpora, caches rejections f
       return { status: 200, data: { name: path.split("/").at(-1), effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["legacy", "photos"],
-    demo: () => "legacy",
+    home: () => "legacy",
     history: { note() {}, of: () => [] },
   });
 
@@ -1142,7 +1142,7 @@ test("Explorer modality=image search isolates mixed corpora, caches rejections f
       return { status: 200, data: { name: "Legacy", effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["legacy_a", "legacy_b"],
-    demo: () => "legacy_a",
+    home: () => "legacy_a",
     history: { note() {}, of: () => [] },
   });
 
@@ -1191,7 +1191,7 @@ test("Explorer modality=image search isolates mixed corpora, caches rejections f
       return { status: 200, data: { name: "Corpus", effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["c1", "c2"],
-    demo: () => "c1",
+    home: () => "c1",
     history: { note() {}, of: () => [] },
   });
   await assert.rejects(
@@ -1227,7 +1227,7 @@ test("Explorer modality=image search searches a corpus again once its background
       return { status: 200, data: { name: path.split("/").at(-1), effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["legacy", "photos"],
-    demo: () => "legacy",
+    home: () => "legacy",
     history: { note() {}, of: () => [] },
   });
   const params = new URLSearchParams({ q: "harbor", modality: "image", profile: "deep" });
@@ -1303,7 +1303,7 @@ test("Explorer modality=image browse isolates filter_too_broad/metadata_filter_u
       return { status: 200, data: { name: path.split("/").at(-1), effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["archive", "legacy", "photos_a", "photos_b"],
-    demo: () => "archive",
+    home: () => "archive",
     history: { note() {}, of: () => [] },
   });
 
@@ -1341,7 +1341,7 @@ test("Explorer modality=image browse isolates filter_too_broad/metadata_filter_u
       return { status: 200, data: { name: "Legacy", effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["legacy"],
-    demo: () => "legacy",
+    home: () => "legacy",
     history: { note() {}, of: () => [] },
   });
   const scanned = await legacyBrowse.page(new URLSearchParams({ modality: "image" }));
@@ -1374,7 +1374,7 @@ test("Explorer modality=image browse isolates filter_too_broad/metadata_filter_u
       return { status: 200, data: { name: "Huge", effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["huge"],
-    demo: () => "huge",
+    home: () => "huge",
     history: { note() {}, of: () => [] },
   });
   const boundedPage = await boundedBrowse.page(new URLSearchParams({ modality: "image" }));
@@ -1418,7 +1418,7 @@ test("Explorer modality=text keeps per-corpus isolation for search and sends nat
       return { status: 200, data: { name: path.split("/").at(-1), effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["broken", "news"],
-    demo: () => "news",
+    home: () => "news",
     history: { note() {}, of: () => [] },
   });
 
@@ -1479,7 +1479,7 @@ test("Explorer searchApart merges per-corpus hits when all corpora succeed indiv
       return { status: 200, data: { name: path.split("/").at(-1), effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["legacy", "photos"],
-    demo: () => "legacy",
+    home: () => "legacy",
     history: { note() {}, of: () => [] },
   });
 
@@ -1530,7 +1530,7 @@ test("Explorer modality=image browse recovers images via bounded page-1 scan new
       return { status: 200, data: { name: path.split("/").at(-1), effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["photos_old", "archive", "flaky", "photos_new"],
-    demo: () => "archive",
+    home: () => "archive",
     history: { note() {}, of: () => [] },
   });
 
@@ -1604,7 +1604,7 @@ test("Explorer coalesces concurrent record/version fetches and reuses versions c
       return { status: 200, data: { name: "Corpus", effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
     history: { note() {}, of: () => [] },
   });
 
@@ -1665,7 +1665,7 @@ test("Explorer coalesced reads isolate caller aborts and avoid retrying failed o
       return { status: 200, data: { name: "Corpus", effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
     history: { note() {}, of: () => [] },
   });
 
@@ -1700,7 +1700,7 @@ test("Explorer coalesced reads isolate caller aborts and avoid retrying failed o
       return { status: 200, data: { items: [{ field: "metadata.language", buckets: [] }] } };
     },
     picked: async () => ["c_cold"],
-    demo: () => "c_cold",
+    home: () => "c_cold",
   });
   const pendingCorpora = Promise.all([
     corpusCoalesceExplorer.facets(new URLSearchParams()),
@@ -1728,7 +1728,7 @@ test("Explorer coalesced reads isolate caller aborts and avoid retrying failed o
       return { status: 200, data: { name: "Corpus", effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
     history: { note() {}, of: () => [] },
   });
   await assert.rejects(failureExplorer.page(new URLSearchParams({ q: "err" })), (err) => err.status === 503);
@@ -1759,7 +1759,7 @@ test("Explorer coalesced reads isolate caller aborts and avoid retrying failed o
       return { status: 200, data: { name: "Corpus", effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
     history: { note() {}, of: () => [] },
   });
   const emptyPage = await missingSourceExplorer.page(new URLSearchParams({ q: "gone" }));
@@ -1780,7 +1780,7 @@ test("Explorer never joins a list or detail read begun before the Record was wit
       records,
       picked: async () => ["c1"],
       readable: async () => ["c1"],
-      demo: () => "c1",
+      home: () => "c1",
       history: createHistory(),
       upstream: async (path) => {
         if (path === "/v0/corpora/c1") return { status: 200, data: { name: "Corpus" } };
@@ -1826,7 +1826,7 @@ test("Explorer cancels sibling version reads when a shared listing fails", async
   const explorer = createExplorer({
     records,
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
     history: createHistory(),
     upstream: async (path, _method, _body, _timeout, signal) => {
       if (path.startsWith("/v0/records?")) return { status: 200, data: { items } };
@@ -1897,7 +1897,7 @@ function lookupEngine({ lookup = "supported", hidden = new Set() } = {}) {
     if (vid) return { status: 200, data: versionOf.get(vid) };
     return { status: 200, data: record(id) };
   };
-  const explorer = createExplorer({ upstream, picked: async () => ["c1"], demo: () => "c1", history: createHistory() });
+  const explorer = createExplorer({ upstream, picked: async () => ["c1"], home: () => "c1", history: createHistory() });
   // Calls a search or a page made to read its documents, the corpus description aside.
   const reads = () => calls.filter((c) => !c.includes("/v0/corpora/"));
   return { explorer, calls, reads, lookups };
@@ -1982,7 +1982,7 @@ function cachedVersionEngine(ids, answer) {
     gets.push(`${method} ${path}`);
     return { status: 404, data: { code: "not_found", message: "not found", retryable: false } };
   };
-  const explorer = createExplorer({ upstream, picked: async () => ["c1"], demo: () => "c1", history: createHistory() });
+  const explorer = createExplorer({ upstream, picked: async () => ["c1"], home: () => "c1", history: createHistory() });
   return { explorer, lookups, gets };
 }
 
@@ -2090,7 +2090,7 @@ test("Explorer page runs corpus() concurrently with search() and avoids duplicat
       return { status: 404, data: {} };
     },
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
     history: createHistory(),
   });
 
@@ -2133,7 +2133,7 @@ test("Explorer page runs corpus() concurrently with search() and avoids duplicat
       return { status: 404, data: {} };
     },
     picked: async () => ["c_slow"],
-    demo: () => "c_slow",
+    home: () => "c_slow",
     history: createHistory(),
   });
   await assert.rejects(
@@ -2175,7 +2175,7 @@ test("Explorer resumes a split modality listing through empty upstream pages wit
       return { status: 200, data: { effective_retrieval: { fields: [] } } };
     },
     picked: async (params) => params.get("corpora").split(","),
-    demo: () => "first",
+    home: () => "first",
     history: { note() {}, of: () => [] },
   });
   for (const { corpora, metadata, excluded } of [
@@ -2221,7 +2221,7 @@ test("text search retries only the native modality refusal with legacy source ty
       return { status: 200, data: { items: [] } };
     },
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
   });
   const predicate = { field: "metadata.language", any_of: ["fr"] };
   const params = new URLSearchParams({ q: "port", modality: "text", metadata: JSON.stringify([predicate]) });
@@ -2245,7 +2245,7 @@ test("Explorer search fallback intersects selected source types with the request
       return { status: 200, data: { items: [] } };
     },
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
   });
   const ask = (modality, anyOf) => explorer.page(new URLSearchParams({
     q: "port", modality, metadata: JSON.stringify([{ field: "metadata.source_type", any_of: anyOf }]),
@@ -2306,7 +2306,7 @@ test("rich hits render Explorer rows, hydrate only legacy hits and fetch manifes
     return { status: 404, data: {} };
   };
   const explorer = createExplorer({
-    upstream, picked: async () => ["c1"], readable: async () => ["c1"], demo: () => "c1", history: createHistory(),
+    upstream, picked: async () => ["c1"], readable: async () => ["c1"], home: () => "c1", history: createHistory(),
   });
   const page = await explorer.page(new URLSearchParams({ q: "port" }));
   assert.deepEqual(page.items.map(({ record_id, title }) => [record_id, title]), [
@@ -2387,7 +2387,7 @@ test("inline hits render without lookup even with custom corpus fields, omitted 
     },
     picked: async () => ["c1"],
     readable: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
     history: createHistory(),
   });
 
@@ -2447,7 +2447,7 @@ test("fast common facets share a warmed sample across orderings and refresh it w
     },
     readable: async () => ["c1", "c2"],
     picked: async (params) => params.get("corpora").split(","),
-    demo: () => "c1",
+    home: () => "c1",
   });
   const params = new URLSearchParams("corpora=c2,c1&fields=metadata.country,metadata.language,metadata.subjects&accuracy=fast");
   const controller = new AbortController();
@@ -2554,7 +2554,7 @@ test("Explorer modality=text excludes captioned image/photo records while preser
       return { status: 200, data: {} };
     },
     picked: async () => ["c_mixed"],
-    demo: () => "c_mixed",
+    home: () => "c_mixed",
     history: { note() {}, of: () => [] },
   });
 
@@ -2635,7 +2635,7 @@ test("image search hit without inline title or text prefetches Version and prefe
     },
     picked: async () => ["c_photos"],
     readable: async () => ["c_photos"],
-    demo: () => "c_photos",
+    home: () => "c_photos",
     history: createHistory(),
   });
 
@@ -2656,7 +2656,7 @@ test("corpus counts and image capability refresh without blocking the corpus pic
   let countCalls = 0;
   const explorer = createExplorer({
     readable: async () => ["text"],
-    demo: () => "text",
+    home: () => "text",
     upstream: async (path) => {
       const url = new URL(path, "http://fixture");
       if (url.pathname === "/v0/records/count") {
@@ -2704,7 +2704,7 @@ test("a dropped corpus cannot seed counts after its pending description settles"
   let ids = ["archive"];
   const explorer = createExplorer({
     readable: async () => ids,
-    demo: () => "demo",
+    home: () => "home",
     upstream: async (path) => {
       assert.equal(path, "/v0/corpora/archive");
       started.resolve();
@@ -2783,7 +2783,7 @@ test("Explorer modality=audio searches audio passages and describes the recordin
           status: 200,
           data: {
             record_id: "rec_talk",
-            source: { corpus_id: "talks", namespace: "web-demo", record_key: "audio/n/talk.mp3" },
+            source: { corpus_id: "talks", namespace: "web-app", record_key: "audio/n/talk.mp3" },
             withdrawn: false,
             current_version_id: "ver_rec_talk",
           },
@@ -2792,7 +2792,7 @@ test("Explorer modality=audio searches audio passages and describes the recordin
       return { status: 200, data: { name: "Talks", effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["talks"],
-    demo: () => "talks",
+    home: () => "talks",
     history: { note() {}, of: () => [] },
   });
 
@@ -2858,7 +2858,7 @@ test("Explorer describes a diarized recording with its speaker count, and an und
           status: 200,
           data: {
             record_id: record,
-            source: { corpus_id: "talks", namespace: "web-demo", record_key: `audio/${record}.wav` },
+            source: { corpus_id: "talks", namespace: "web-app", record_key: `audio/${record}.wav` },
             withdrawn: false,
             current_version_id: `ver_${record}`,
           },
@@ -2868,7 +2868,7 @@ test("Explorer describes a diarized recording with its speaker count, and an und
       return { status: 200, data: { name: "Talks", effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["talks"],
-    demo: () => "talks",
+    home: () => "talks",
     history: { note() {}, of: () => [] },
   });
 
@@ -2891,8 +2891,8 @@ test("Explorer resolves ?corpora=* to every readable corpus through the picker",
       return { status: 200, data: { items: [], name: id || "Example corpus", buckets: [] } };
     },
     readable: async () => readable,
-    picked: corporaPicker({ readable: async () => readable, demo: () => "corpus_a" }),
-    demo: () => "corpus_a",
+    picked: corporaPicker({ readable: async () => readable, home: () => "corpus_a" }),
+    home: () => "corpus_a",
   });
   await explorer.page(new URLSearchParams({ corpora: "*" }));
   assert.deepEqual(described.sort(), ["corpus_a", "corpus_b"]);
@@ -2927,7 +2927,7 @@ test("Explorer shares a split listing and a single lookup until its last reader 
       };
     },
     picked: async () => ["big", "img_a", "img_b"],
-    demo: () => "big",
+    home: () => "big",
     history: { note() {}, of: () => [] },
   });
   const params = new URLSearchParams({ metadata: imageOnly });
@@ -2971,7 +2971,7 @@ test("Explorer remembers an engine without the listing modality parameter", asyn
       return { status: 200, data: { name: "Legacy", effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["legacy"],
-    demo: () => "legacy",
+    home: () => "legacy",
     history: { note() {}, of: () => [] },
   });
   await explorer.page(new URLSearchParams({ modality: "image" }));
@@ -3024,7 +3024,7 @@ test("Explorer record() isolates cancellation of shared reads and never caches a
     },
     picked: async () => ["c1"],
     readable: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
     history: createHistory(),
   });
 
@@ -3112,7 +3112,7 @@ function blobExplorer() {
     },
     picked: async () => ["c1"],
     readable: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
     history: createHistory(),
   });
   return { explorer, blobReads };
@@ -3153,7 +3153,7 @@ test("Explorer hydration queues start rows in order and keep the page order", as
       upstream: makeUpstream({ gates, started, allStarted, ids }),
       picked: async () => ["c1"],
       readable: async () => ["c1"],
-      demo: () => "c1",
+      home: () => "c1",
       history: createHistory(),
     });
     const pending = open(explorer);
@@ -3241,7 +3241,7 @@ test("Explorer corpus() serves stale-while-revalidate past CORPUS_TTL_MS, evicts
 
   const explorer = createExplorer({
     readable: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
     upstream: async (path, _method, _body, _timeout, signal) => {
       if (path === "/v0/corpora/c1") {
         corpusCalls++;
@@ -3352,7 +3352,7 @@ test("Explorer modality=text caches negative modality support, revalidates in ba
       return { status: 200, data: { name: path.split("/").at(-1), effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["legacy", "modern"],
-    demo: () => "modern",
+    home: () => "modern",
     history: createHistory(),
   });
 
@@ -3441,7 +3441,7 @@ test("Explorer modality=text caches negative modality support, revalidates in ba
       return { status: 200, data: { name: path.split("/").at(-1), effective_retrieval: { fields: [] } } };
     },
     picked: async () => ["leg_a", "leg_b"],
-    demo: () => "leg_a",
+    home: () => "leg_a",
     history: createHistory(),
   });
   const fb1 = await allLegacy.page(new URLSearchParams({ q: "alpha", modality: "text" }));
@@ -3508,7 +3508,7 @@ test("Explorer search() coalesces concurrent queries with abort isolation, cache
     },
     picked: async () => activeCorpora,
     readable: async () => activeCorpora,
-    demo: () => "c1",
+    home: () => "c1",
     history: createHistory(),
   });
 
@@ -3638,7 +3638,7 @@ test("Explorer stream() rechecks queued frames and invalidates fast results on l
     records,
     profiles: async () => ({ status: 200, data: { items: PROFILES_DEFAULT_DEEP } }),
     picked: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
     history: createHistory(),
     upstream: async (path, _method, body) => {
       if (path === "/v0/corpora/c1") return { status: 200, data: { name: "Corpus" } };
@@ -3752,7 +3752,7 @@ test("Explorer stream() runs progressive fast+deep concurrently, reuses fast hyd
       return ["c1"];
     },
     readable: async () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
     history: createHistory(),
   });
 
@@ -4002,7 +4002,7 @@ test("Explorer stream() reuses pre-serialized SSE frames on warm LRU hits, share
     },
     readable: async () => ["c1"],
     picked: () => ["c1"],
-    demo: () => "c1",
+    home: () => "c1",
     history,
   });
 
@@ -4113,7 +4113,7 @@ test("Explorer stream() non-progressive branch starts cold corpus resolution con
       },
       readable: async () => ["c1"],
       picked: () => ["c1"],
-      demo: () => "c1",
+      home: () => "c1",
       history: createHistory(),
     });
 

@@ -1,4 +1,4 @@
-// The documents stored in the demo corpus (THE-1034): the total since the
+// The documents stored in the home corpus (THE-1034): the total since the
 // first document, today's count, the days without any, and one column per
 // day with its exact count on hover, on focus and in the table by day. A day
 // without a document shows as zero, so a gap in the history stands out.

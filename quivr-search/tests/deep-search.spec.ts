@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { fakeEngine, type Engine } from "./fake-engine";
 
 // The "Recherche approfondie" (the `deep` search profile) against the fake
-// engine: never a paid re-ranker, never the live demo.
+// engine: never a paid re-ranker, never the live app.
 
 let engine: Engine;
 test.beforeEach(async ({ page }) => {

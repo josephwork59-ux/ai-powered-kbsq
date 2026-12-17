@@ -2,9 +2,9 @@ import { test, expect, type Page, type Route } from "@playwright/test";
 import { fakeEngine, type Engine } from "./fake-engine";
 
 // The Admin tab's usage section (THE-798) against the engine's rollups as
-// the facade relays them (/demo/admin/stats/*), answered here from synthetic
+// the facade relays them (/app/admin/stats/*), answered here from synthetic
 // buckets: the real bundle, no core. usage-stack.spec.ts covers the same
-// section end to end on the local demo.
+// section end to end on the local app.
 
 type Window = "24h" | "7d";
 // One clock for the fake engine and the assertions, so a bucket boundary
@@ -42,7 +42,7 @@ const SOURCES = [
   ["Dépêches exemple", 9],
   ["Revue technique", 4],
   ["Météo locale", 3],
-  ["web-demo", 1],
+  ["web-app", 1],
   ["Agence régionale", 1],
   ["Blog municipal", 0.6],
   ["Lettre hebdomadaire", 0.4],
@@ -207,8 +207,8 @@ async function usageEngine(page: Page, options: Options = {}) {
   asked.length = 0;
   const json = (route: Route, data: unknown, status = 200) =>
     route.fulfill({ status, contentType: "application/json", json: data });
-  await page.route("**/demo/admin/stream", (route) => route.abort());
-  await page.route("**/demo/admin", (route) =>
+  await page.route("**/app/admin/stream", (route) => route.abort());
+  await page.route("**/app/admin", (route) =>
     json(route, {
       documents: [],
       live: true,
@@ -226,7 +226,7 @@ async function usageEngine(page: Page, options: Options = {}) {
       },
     }),
   );
-  await page.route("**/demo/admin/stats/**", async (route) => {
+  await page.route("**/app/admin/stats/**", async (route) => {
     const url = new URL(route.request().url());
     const kind = url.pathname.split("/").pop()!;
     const window = (url.searchParams.get("window") || "1h") as Window;

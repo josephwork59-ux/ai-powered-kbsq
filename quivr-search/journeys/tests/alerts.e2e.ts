@@ -4,10 +4,10 @@ import { headlineWord } from '../support/headline.ts';
 import { WRITES_ONLY_LOCALLY, writable } from '../support/target.ts';
 
 // Journeys 7 and 8 of Spec 26. The preview saves nothing on the server, so it
-// runs on the live demo: it fails when the core refuses the demo's alerts
+// runs on the live app: it fails when the core refuses the app's alerts
 // evaluator, as on 2026-11-02 (THE-2150). The query builder, described
 // alerts and what an alert catches are owned by quivr-search/tests/alerts.spec.ts.
-test('a keyword alert previews what it would have caught, and Annuler saves nothing', { session: 'demo', tags: ['live'] }, async ({ app, screen, browser }) => {
+test('a keyword alert previews what it would have caught, and Annuler saves nothing', { session: 'home', tags: ['live'] }, async ({ app, screen, browser }) => {
   await app.open('/');
   const word = await headlineWord(screen);
   await app.open('/?view=alerts');
@@ -19,7 +19,7 @@ test('a keyword alert previews what it would have caught, and Annuler saves noth
   await expect(screen.getByLabel('All of these words')).toBeHidden();
 });
 
-test('a keyword alert is saved, paused and deleted', { session: 'demo', tags: ['local'] }, async ({ app, screen }) => {
+test('a keyword alert is saved, paused and deleted', { session: 'home', tags: ['local'] }, async ({ app, screen }) => {
   test.skip(!writable(app.baseUrl), WRITES_ONLY_LOCALLY);
   const name = `Alert ${Math.random().toString(36).slice(2, 8)}`;
   await app.open('/?view=alerts');

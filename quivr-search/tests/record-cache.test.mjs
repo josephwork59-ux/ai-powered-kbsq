@@ -61,7 +61,7 @@ test("a refined page drops withdrawn or superseded previews without losing reada
   const release = Promise.withResolvers();
   let correctedReads = 0;
   t.mock.method(globalThis, "fetch", async (url) => {
-    if (url.startsWith("/demo/explore/stream")) {
+    if (url.startsWith("/app/explore/stream")) {
       return new Response(`event: fast\ndata: ${JSON.stringify(fast)}\n\nevent: deep\ndata: ${JSON.stringify(deep)}\n\n`, {
         headers: { "Content-Type": "text/event-stream" },
       });

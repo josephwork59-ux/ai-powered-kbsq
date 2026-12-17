@@ -1,6 +1,6 @@
 // A model that obeys instructions hidden in a document could write a Markdown image
 // whose address carries data out (`![x](https://host/?d=…)`), or raw HTML. The answer
-// is plain Markdown for the demo's renderer: images and raw tags are removed here, as
+// is plain Markdown for the app's renderer: images and raw tags are removed here, as
 // the answer streams, whatever the renderer later does. Partial tokens are held back.
 import { CitedClaims } from "./claims.ts";
 

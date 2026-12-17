@@ -198,7 +198,7 @@ test("the time zone is resolved once and reused by every read", async (t) => {
     fetch.mock.calls[1].arguments[0],
     "both reads ask for the same zone",
   );
-  assert.match(fetch.mock.calls[0].arguments[0], /^\/demo\/admin\/history\?tz=/);
+  assert.match(fetch.mock.calls[0].arguments[0], /^\/app\/admin\/history\?tz=/);
 });
 
 test("the last answer is shown at once while it is reread", async (t) => {

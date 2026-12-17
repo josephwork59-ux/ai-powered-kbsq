@@ -186,14 +186,14 @@ export function subscribeLogo(connectorId: string, listener: Listener) {
     image.onerror = () => fail(connectorId);
     // v=2: logos cached before the server passed over tiny icons are asked again.
     image.decoding = "async";
-    image.src = `/demo/sources/logo/${encodeURIComponent(connectorId)}?v=2`;
+    image.src = `/app/sources/logo/${encodeURIComponent(connectorId)}?v=2`;
   }
   return () => load!.listeners.delete(listener);
 }
 
 /**
  * A source's logo: the icon of the site behind an RSS source, fetched by the
- * demo server (which keeps none too small to show sharp), over a tile with the
+ * app server (which keeps none too small to show sharp), over a tile with the
  * source's initial while it loads or when the site has none. Decorative: the
  * source's name is always written beside.
  */

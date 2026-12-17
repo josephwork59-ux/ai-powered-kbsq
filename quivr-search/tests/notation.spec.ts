@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 import { NotationError, parse, print } from "../src/lib/notation";
 
 // The alerts plugin's Python parser is held to the same cases
-// (plugins/alerts/tests/test_notation.py), so the demo reads a query exactly
+// (plugins/alerts/tests/test_notation.py), so the app reads a query exactly
 // as the plugin documents it.
 const cases = JSON.parse(
   readFileSync(

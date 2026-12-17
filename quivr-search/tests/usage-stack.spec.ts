@@ -8,15 +8,15 @@ const query = `relevé des marées ${run}`;
 const SEARCHES = 5;
 
 test.beforeEach(async ({ page }) => {
-  await page.request.post("/demo/login", {
-    data: { password: process.env.QUIVR_DEMO_PASSWORD || "local-browser-demo" },
+  await page.request.post("/app/login", {
+    data: { password: process.env.QUIVR_APP_PASSWORD || "local-browser-app" },
   });
 });
 
-test("des recherches faites sur la démo apparaissent dans l’utilisation et les requêtes fréquentes", async ({
+test("des recherches faites sur l’application apparaissent dans l’utilisation et les requêtes fréquentes", async ({
   page,
 }, info) => {
-  const { corpus_id } = await (await page.request.get("/demo/session")).json();
+  const { corpus_id } = await (await page.request.get("/app/session")).json();
   // The same search several times, as the top bar sends it: more often than
   // any query the earlier specs typed, so it ranks in the top ten shown.
   for (let i = 0; i < SEARCHES; i++) {

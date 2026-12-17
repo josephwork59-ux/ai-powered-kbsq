@@ -1,5 +1,5 @@
-// A fake engine behind the demo's facade routes, for the dashboard specs: the
-// browser talks to the real bundle, and every /demo and /v0 call it makes is
+// A fake engine behind the app's facade routes, for the dashboard specs: the
+// browser talks to the real bundle, and every /app and /v0 call it makes is
 // answered here from an in-memory workspace. The feed's live stream comes from
 // a small local SSE server so a test decides when an article arrives.
 // Synthetic, neutral content only.
@@ -43,7 +43,7 @@ export interface Article {
     metadataText?: string;
     imageMetadata?: Record<string, unknown>;
   };
-  /** Its corpus, when not the demo corpus. */
+  /** Its corpus, when not the home corpus. */
   corpus_id?: string;
   /** Its common metadata (quivr.metadata) and its corpus's own extension. */
   metadata?: Record<string, unknown>;
@@ -71,7 +71,7 @@ const article = (
   body,
   topics,
   received_at: minutes(age),
-  link: namespace === "web-demo" ? undefined : `https://news.example.org/${id}`,
+  link: namespace === "web-app" ? undefined : `https://news.example.org/${id}`,
   ...extra,
 });
 
@@ -79,7 +79,7 @@ export function workspace() {
   const articles: Article[] = [
     article("storm", "Dépêches exemple", 2, "Orages : la grêle frappe les vergers de la vallée", "Un violent épisode orageux a traversé la vallée en fin d’après-midi. Des grêlons ont été signalés autour du village, où plusieurs vergers ont perdu leur récolte.\n\nLa préfecture a activé sa cellule de crise.", ["meteo", "intemperies", "agriculture"]),
     article("cell", "Météo locale", 5, "Cellule orageuse active au nord de la ville, grêle observée", "Cellule orageuse très active au nord de la ville, grêle observée depuis 20 h 40. Rafales estimées à 90 km/h.", ["meteo", "intemperies"]),
-    article("note", "web-demo", 9, "Compte rendu de la réunion du matin", "Compte rendu de la réunion du matin\nPriorités du jour : suivi des intempéries, point sur les transports.", ["redaction"], { link: undefined }),
+    article("note", "web-app", 9, "Compte rendu de la réunion du matin", "Compte rendu de la réunion du matin\nPriorités du jour : suivi des intempéries, point sur les transports.", ["redaction"], { link: undefined }),
     article("tram", "Revue technique", 14, "Les conducteurs de tramway cessent le travail", "Les conducteurs du réseau de tramway ont cessé le travail ce matin. Les lignes sont interrompues jusqu’à nouvel ordre.", ["transports", "social"], { updated_at: minutes(4), previous: { version_id: "ver_tram_0", title: "Les conducteurs de tramway menacent de cesser le travail", body: "Les conducteurs du réseau de tramway menacent de cesser le travail demain. Les lignes restent ouvertes." } }),
     article("match", "Dépêches exemple", 25, "Football : le match du soir reporté en raison des orages", "La rencontre prévue ce soir a été reportée après la chute de grêle sur la pelouse.", ["sport", "meteo"]),
     article("flood", "Dépêches exemple", 70, "Inondations : la mairie ouvre un gymnase", "Après les pluies de la nuit, la mairie a ouvert un gymnase pour accueillir les personnes évacuées.", ["meteo", "intemperies"]),
@@ -148,7 +148,7 @@ export function workspace() {
     extra: Record<string, unknown> = {},
   ) => ({
     connector_id: id,
-    corpus_id: "demo",
+    corpus_id: "home",
     source_namespace: namespace,
     kind: "rss",
     config: { url },
@@ -171,7 +171,7 @@ export function workspace() {
     article("market", "Dépêches exemple", 0, "Le marché couvert rouvre ses portes", "Après travaux, le marché couvert rouvre ce matin.", ["commerce"], { received_at: daysAgo(3, 8) }),
     article("archive", "Dépêches exemple", 0, "Les archives municipales numérisées", "Les archives municipales sont désormais consultables en ligne.", ["culture"], { received_at: daysAgo(5, 10) }),
   ];
-  // A second corpus the demo reads, with a field of its own (desk), for the
+  // A second corpus the app reads, with a field of its own (desk), for the
   // Explorer and the feed's corpus picker.
   const wire = (id: string, age: number, title: string, body: string, metadata: Record<string, unknown>, desk: string, extra: Partial<Article> = {}) =>
     article(id, "Agence exemple", age, title, body, [], { corpus_id: "wires", metadata, own: { desk }, link: undefined, ...extra });
@@ -238,7 +238,7 @@ export function workspace() {
       "Outdoor basketball match illuminated under evening floodlights.",
       ["sport", "basket", "match"],
       {
-        corpus_id: "demo",
+        corpus_id: "home",
         metadata: {
           language: "en",
           subjects: ["sport"],
@@ -314,11 +314,11 @@ export function workspace() {
     source_pointer: `/extensions/quivr.metadata/data/${name}`,
   }));
   const corpora = [
-    { corpus_id: "demo", name: "My documents", demo: true, common, own: [] },
+    { corpus_id: "home", name: "My documents", home: true, common, own: [] },
     {
       corpus_id: "wires",
       name: "Dépêches d’agence",
-      demo: false,
+      home: false,
       common,
       own: [{ name: "desk", type: "string", source_pointer: "/extensions/wire.item/data/desk" }],
     },
@@ -338,7 +338,7 @@ const feedItem = (a: Article) => {
   const item: Record<string, unknown> = {
     record_id: a.record_id,
     version_id: a.version_id,
-    corpus_id: a.corpus_id || "demo",
+    corpus_id: a.corpus_id || "home",
     namespace: a.namespace,
     title: a.title,
     excerpt: a.body.slice(0, 200),
@@ -397,7 +397,7 @@ export interface Engine {
     modalities?: string[];
     profile?: string;
   }[];
-  /** Image search requests sent to POST /demo/images/search. */
+  /** Image search requests sent to POST /app/images/search. */
   imageSearches: { query?: string; query_blob_id?: string; corpora?: string[]; limit?: number }[];
   /**
    * sourceFilter false answers like a corpus built before source filtering.
@@ -471,12 +471,12 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
     capped: false,
     created_at: "created_at" in a ? a.created_at : undefined,
   });
-  // Every stored article of the corpora asked (the demo corpus by default).
-  const stored = (corpora = ["demo"]) => [
-    ...(corpora.includes("demo") ? [...ws.articles, ...ws.archive] : []),
+  // Every stored article of the corpora asked (the home corpus by default).
+  const stored = (corpora = ["home"]) => [
+    ...(corpora.includes("home") ? [...ws.articles, ...ws.archive] : []),
     ...(corpora.includes("wires") ? ws.wires : []),
   ];
-  const find = (id: string) => [...stored(["demo", "wires"]), ...ws.photos].find((a) => a.record_id === id);
+  const find = (id: string) => [...stored(["home", "wires"]), ...ws.photos].find((a) => a.record_id === id);
   // A Version as the engine returns it: its text, metadata and own fields.
   const versionOf = (a: Article, version_id = a.version_id) => {
     const isPrev = a.previous?.version_id === version_id;
@@ -502,7 +502,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
             ? [{ key: "metadata", role: "metadata", parent_key: shownMedia.part_key, content: { kind: "text", text: shownMetadataText } }]
             : []),
         ]
-      : a.namespace === "web-demo"
+      : a.namespace === "web-app"
         ? [{ key: "text", role: "body", content: { kind: "text", text: shown.body } }]
         : [
             { key: "title", role: "title", content: { kind: "text", text: shown.title } },
@@ -526,14 +526,14 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
       availability: { state: "retrieval_ready", searchable: true, is_current: !isPrev },
     };
   };
-  // The corpora a facade request picks (?corpora=), the demo corpus by
+  // The corpora a facade request picks (?corpora=), the home corpus by
   // default; "*" ("Tous") is every corpus, as the facade resolves it.
   const pickedOf = (url: URL) => {
     const asked = url.searchParams.get("corpora");
-    return asked === "*" ? ws.corpora.map((c) => c.corpus_id) : (asked || "demo").split(",");
+    return asked === "*" ? ws.corpora.map((c) => c.corpus_id) : (asked || "home").split(",");
   };
   const inCorpora = (corpora: string[]) => [
-    ...(corpora.includes("demo") ? ws.articles : []),
+    ...(corpora.includes("home") ? ws.articles : []),
     ...(corpora.includes("wires") ? ws.wires : []),
   ];
   // An Explorer row: the article's fields, by filter name.
@@ -557,10 +557,10 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
   };
   const instant = (value?: string) => (value ? Date.parse(value) : undefined);
 
-  await page.route("**/demo/feed/stream", (route) =>
+  await page.route("**/app/feed/stream", (route) =>
     route.continue({ url: streamURL }),
   );
-  await page.route(/\/(demo|v0)\//, async (route) => {
+  await page.route(/\/(home|v0)\//, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const path = url.pathname;
@@ -571,12 +571,12 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
         ? undefined
         : request.postDataJSON();
     if (body !== undefined) sent.push({ path, body });
-    if (path === "/demo/feed/stream") return route.continue({ url: streamURL });
-    if (path === "/demo/session")
-      return json(route, { corpus_id: "demo", name: "My documents" });
-    if (path === "/demo/feed")
+    if (path === "/app/feed/stream") return route.continue({ url: streamURL });
+    if (path === "/app/session")
+      return json(route, { corpus_id: "home", name: "My documents" });
+    if (path === "/app/feed")
       return json(route, { items: inCorpora(pickedOf(url)).map(feedItem), live: true });
-    if (path === "/demo/corpora")
+    if (path === "/app/corpora")
       return json(route, {
         items: ws.corpora.map((c) => ({ ...c, documents: stored([c.corpus_id]).length })),
       });
@@ -585,7 +585,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
       return {
         record_id: a.record_id,
         version_id: a.version_id,
-        corpus_id: a.corpus_id || "demo",
+        corpus_id: a.corpus_id || "home",
         headline: (meta.headline as string) || a.title,
         caption: a.caption || a.body,
         source: (meta.credit as string) || a.namespace,
@@ -594,12 +594,12 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
         ...extra,
       };
     };
-    if (path === "/demo/images/feed" && method === "GET") {
+    if (path === "/app/images/feed" && method === "GET") {
       const rawCorpora = url.searchParams.get("corpora");
       const scopes = rawCorpora ? rawCorpora.split(",").filter(Boolean) : ws.corpora.map((c) => c.corpus_id);
       const rawLimit = Number(url.searchParams.get("limit"));
       const limit = Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 100) : 60;
-      const matched = ws.photos.filter((a) => a.media && scopes.includes(a.corpus_id || "demo"));
+      const matched = ws.photos.filter((a) => a.media && scopes.includes(a.corpus_id || "home"));
       return json(route, {
         items: matched.slice(0, limit).map((a) => imageItem(a)),
         total: matched.length,
@@ -607,7 +607,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
         timing: { total_ms: 14, core_ms: 9 },
       });
     }
-    if (path === "/demo/images/search" && method === "POST") {
+    if (path === "/app/images/search" && method === "POST") {
       imageSearches.push({
         query: body.query,
         query_blob_id: body.query_blob_id,
@@ -620,7 +620,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
           : ws.corpora.map((c) => c.corpus_id);
       const rawLimit = Number(body.limit);
       const limit = Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 100) : 48;
-      const pool = ws.photos.filter((a) => a.media && scopes.includes(a.corpus_id || "demo"));
+      const pool = ws.photos.filter((a) => a.media && scopes.includes(a.corpus_id || "home"));
       if (body.query_blob_id) {
         const seed = pool.find((a) => a.media?.blob_id === body.query_blob_id);
         const ordered = seed
@@ -660,7 +660,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
         timing: { total_ms: 42, core_ms: 31, phases: { encode: 18, index: 13 } },
       });
     }
-    if (path === "/demo/uploads/image" && method === "POST") {
+    if (path === "/app/uploads/image" && method === "POST") {
       const mode = url.searchParams.get("mode") || "ingest";
       const buf = request.postDataBuffer() || TINY_PNG;
       sent.push({ path, body: { mode, media_type: contentType, size_bytes: buf.length } });
@@ -687,7 +687,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
       );
     }
     const excluded = explorer.excluded?.length ? { excluded_corpora: explorer.excluded } : {};
-    if (path === "/demo/explore") {
+    if (path === "/app/explore") {
       const start = Number(url.searchParams.get("cursor") || 0);
       const searching = !!url.searchParams.get("q")?.trim();
       const modality = url.searchParams.get("modality");
@@ -706,7 +706,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
         ...excluded,
       });
     }
-    if (path === "/demo/explore/facets") {
+    if (path === "/app/explore/facets") {
       const names = (url.searchParams.get("fields") || url.searchParams.get("field") || "").split(",");
       const accuracy = url.searchParams.get("accuracy") || "exact";
       await Promise.all(names.map((name) => explorer.hold?.get(`${name}:${accuracy}`)));
@@ -728,7 +728,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
         ...excluded,
       });
     }
-    const partContent = path.match(/^\/demo\/explore\/records\/([\w-]+)\/versions\/([\w-]+)\/parts\/([\w-]+)\/content$/);
+    const partContent = path.match(/^\/app\/explore\/records\/([\w-]+)\/versions\/([\w-]+)\/parts\/([\w-]+)\/content$/);
     if (partContent) {
       const a = find(partContent[1]);
       const variant = url.searchParams.get("variant") || "thumbnail";
@@ -749,11 +749,11 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
         body: TINY_PNG,
       });
     }
-    const explored = path.match(/^\/demo\/explore\/records\/([\w-]+)$/);
+    const explored = path.match(/^\/app\/explore\/records\/([\w-]+)$/);
     if (explored) {
       const a = find(explored[1]);
       if (!a) return json(route, { message: "Document not found." }, 404);
-      const corpus = ws.corpora.find((c) => c.corpus_id === (a.corpus_id || "demo"));
+      const corpus = ws.corpora.find((c) => c.corpus_id === (a.corpus_id || "home"));
       return json(route, {
         record: {
           record_id: a.record_id,
@@ -776,7 +776,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
     }
     // Like the facade: Quivr's counts per period, and a day newest first,
     // two articles a page so that paging shows.
-    if (path === "/demo/feed/days") {
+    if (path === "/app/feed/days") {
       const bounds = (url.searchParams.get("bounds") || "").split(",").map(Date.parse);
       if (bounds.some((b, i) => Number.isNaN(b) || (i > 0 && b >= bounds[i - 1])))
         return json(route, { message: "This period is not valid." }, 422);
@@ -790,7 +790,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
         as_of: new Date().toISOString(),
       });
     }
-    if (path === "/demo/feed/page") {
+    if (path === "/app/feed/page") {
       const after = Date.parse(url.searchParams.get("after") || "");
       const before = Date.parse(url.searchParams.get("before") || "");
       if (Number.isNaN(after) || Number.isNaN(before) || after >= before)
@@ -804,7 +804,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
         next_cursor: start + 2 < day.length ? String(start + 2) : undefined,
       });
     }
-    if (path === "/demo/feed/stats" && method === "POST")
+    if (path === "/app/feed/stats" && method === "POST")
       return json(route, {
         ...feedStats(
           rows(pickedOf(url)),
@@ -823,7 +823,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
         ),
         building: false,
       });
-    if (path === "/demo/feed/topics") {
+    if (path === "/app/feed/topics") {
       const p = url.searchParams;
       const keep = filterOf(
         {
@@ -841,7 +841,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
         .map((a) => a.title);
       return json(route, { items: topics(titles, 10), building: false });
     }
-    if (path === "/demo/sources/stats") {
+    if (path === "/app/sources/stats") {
       const bounds = (url.searchParams.get("bounds") || "").split(",").map(Date.parse);
       return json(route, { sources: sourceStats(rows(), bounds, catchesOf()), building: false });
     }
@@ -864,7 +864,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
       });
       if (body.query_blob_id || modalities?.includes("image")) {
         const pool = ws.photos.filter(
-          (a) => a.media && (body.corpus_ids || ["demo"]).includes(a.corpus_id || "demo"),
+          (a) => a.media && (body.corpus_ids || ["home"]).includes(a.corpus_id || "home"),
         );
         const typed = words(String(body.query || ""));
         const matched = body.query_blob_id
@@ -877,7 +877,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
           items: matched.map((a, idx) => ({
             record_id: a.record_id,
             version_id: a.version_id,
-            corpus_id: a.corpus_id || "demo",
+            corpus_id: a.corpus_id || "home",
             part_key: a.media!.part_key,
             segment_id: `seg_${a.record_id}`,
             segmentation_id: "s",
@@ -969,7 +969,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
       if (!a) return json(route, { message: "Document not found." }, 404);
       return json(route, versionOf(a, version[2]));
     }
-    if (path === "/demo/alerts" && method === "GET") {
+    if (path === "/app/alerts" && method === "GET") {
       const matched: Record<string, string[]> = {};
       for (const a of ws.alerts)
         for (const record of Object.keys(a.caught))
@@ -992,7 +992,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
         dated: { namespaces, records, oldest: new Date(oldest).toISOString(), building: false },
       });
     }
-    if (path === "/demo/alerts" && method === "POST") {
+    if (path === "/app/alerts" && method === "POST") {
       const a = {
         alert_id: `alert_${ws.alerts.length + 1}`,
         name: body.name,
@@ -1007,7 +1007,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
       ws.alerts.unshift(a);
       return json(route, alertView(a), 201);
     }
-    if (path === "/demo/alerts/preview") {
+    if (path === "/app/alerts/preview") {
       const caught = ws.articles.filter((a) => caughtBy(body.expression, a));
       return json(route, {
         evaluated: ws.articles.length,
@@ -1028,7 +1028,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
         })),
       });
     }
-    const action = path.match(/^\/demo\/alerts\/([\w-]+)(?:\/(\w+))?$/);
+    const action = path.match(/^\/app\/alerts\/([\w-]+)(?:\/(\w+))?$/);
     if (action) {
       const a = ws.alerts.find((x) => x.alert_id === action[1]);
       if (!a) return json(route, { message: "Alert not found." }, 404);
@@ -1118,7 +1118,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
     const one = path.match(/^\/v0\/connectors\/([\w-]+)$/);
     if (one)
       return json(route, ws.connectors.find((x) => x.connector_id === one[1]));
-    if (path === "/demo/sources/rename") {
+    if (path === "/app/sources/rename") {
       // Like the facade: the name of the namespace, on every instance.
       const c = ws.connectors.find((x) => x.connector_id === body.connector_id)!;
       const name = String(body.name).trim();
@@ -1127,21 +1127,21 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
           Object.assign(x, { display_name: name && name !== c.source_namespace ? name : undefined });
       return json(route, { source_namespace: c.source_namespace, display_name: name || null });
     }
-    if (path === "/demo/sources/remove") {
+    if (path === "/app/sources/remove") {
       // Like the facade: every instance of the source's namespace goes.
       const c = ws.connectors.find((x) => x.connector_id === body.connector_id)!;
       const gone = ws.connectors.filter((x) => x.source_namespace === c.source_namespace);
       ws.connectors = ws.connectors.filter((x) => !gone.includes(x));
       return json(route, { removed: gone.map((x) => x.connector_id) });
     }
-    if (path === "/demo/feeds/suggestions")
+    if (path === "/app/feeds/suggestions")
       return json(route, {
         items: [
           { title: "Fil exemple — International", url: "https://world.example.org/rss.xml" },
           { title: "Journal exemple — Sciences", url: "https://science.example.com/feed" },
         ],
       });
-    if (path === "/demo/feeds/discover") {
+    if (path === "/app/feeds/discover") {
       const host = new URL(body.url).hostname;
       return json(route, {
         feeds: [{ url: `https://${host}/rss.xml`, title: `${host} — À la une` }],

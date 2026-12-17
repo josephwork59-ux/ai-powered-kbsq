@@ -64,7 +64,7 @@
   pattern." for HTML proxy errors or empty bodies. Provide an
   `AbortSignal.any` fallback. Set the search fetch timeout above the engine's
   25 s hard cap, for example 35 s.
-- Wait for `/demo/session` to confirm authentication before making any
+- Wait for `/app/session` to confirm authentication before making any
   protected `/demo/*` request. Batch independent fast facets and use
   stale-while-revalidate caching in the BFF, purged on corpus drop. Serve
   scope-sensitive browser responses with `private, no-cache` and revalidate

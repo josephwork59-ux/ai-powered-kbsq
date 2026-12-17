@@ -36,7 +36,7 @@ test("the upload receipt timeout covers the header and keep-alive timeouts", () 
       HOST: "127.0.0.1",
       QUIVR_API_URL: "http://127.0.0.1:1",
       QUIVR_API_KEY: "fixture-server-key",
-      QUIVR_DEMO_WARM_FACETS: "false",
+      QUIVR_APP_WARM_FACETS: "false",
     },
   });
 });
@@ -63,7 +63,7 @@ test("upstream read failures remain retryable; out-of-corpus resources stay hidd
     upstream.closeAllConnections();
     upstream.close();
   });
-  const base = await startDemo(t, upstream.address().port);
+  const base = await startApp(t, upstream.address().port);
   for (const route of [
     "/v0/records/known",
     "/v0/records/known/versions/version",
@@ -90,22 +90,22 @@ test("upstream read failures remain retryable; out-of-corpus resources stay hidd
   }
 });
 
-// The demo in front of a fake core whose demo corpus, created by the demo,
-// is "demo" and stays there; every other call reaches the fake as it is.
-async function startDemo(t, upstreamPort, env = {}) {
-  const demoCorpus = (res, status) => {
+// The app in front of a fake core whose home corpus, created by the app,
+// is "home" and stays there; every other call reaches the fake as it is.
+async function startApp(t, upstreamPort, env = {}) {
+  const homeCorpus = (res, status) => {
     res.writeHead(status, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }));
+    res.end(JSON.stringify({ corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } }));
   };
   const core = http.createServer((req, res) => {
-    if (req.method === "POST" && req.url === "/v0/corpora") return demoCorpus(res, 201);
+    if (req.method === "POST" && req.url === "/v0/corpora") return homeCorpus(res, 201);
     const relay = http.request(
       { host: "127.0.0.1", port: upstreamPort, method: req.method, path: req.url, headers: req.headers },
       (answer) => {
-        // A fake that does not describe the demo corpus still has it.
-        if (answer.statusCode === 404 && req.method === "GET" && req.url === "/v0/corpora/demo") {
+        // A fake that does not describe the home corpus still has it.
+        if (answer.statusCode === 404 && req.method === "GET" && req.url === "/v0/corpora/home") {
           answer.resume();
-          return demoCorpus(res, 200);
+          return homeCorpus(res, 200);
         }
         res.writeHead(answer.statusCode, answer.headers);
         answer.pipe(res);
@@ -120,36 +120,36 @@ async function startDemo(t, upstreamPort, env = {}) {
     core.closeAllConnections();
     core.close();
   });
-  return (await spawnDemo(t, core.address().port, env)).base;
+  return (await spawnApp(t, core.address().port, env)).base;
 }
 
-async function spawnDemo(t, upstreamPort, env = {}) {
-  const demo = spawn(process.execPath, ["server.mjs"], {
+async function spawnApp(t, upstreamPort, env = {}) {
+  const app = spawn(process.execPath, ["server.mjs"], {
     env: {
       ...process.env,
       HOST: "127.0.0.1",
       PORT: "0",
-      QUIVR_DEMO_WARM_FACETS: "false",
-      DEMO_PASSWORD: "",
+      QUIVR_APP_WARM_FACETS: "false",
+      APP_PASSWORD: "",
       QUIVR_API_URL: `http://127.0.0.1:${upstreamPort}`,
       QUIVR_API_KEY: "fixture-server-key",
       ...env,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
-  // What the demo logs as errors, line by line.
+  // What the app logs as errors, line by line.
   const errors = [];
-  demo.stderr.on("data", (chunk) => errors.push(...String(chunk).split("\n").filter(Boolean)));
+  app.stderr.on("data", (chunk) => errors.push(...String(chunk).split("\n").filter(Boolean)));
   t.after(async () => {
-    if (demo.exitCode === null) {
-      demo.kill();
-      await once(demo, "exit");
+    if (app.exitCode === null) {
+      app.kill();
+      await once(app, "exit");
     }
   });
   const ready = await Promise.race([
-    once(demo.stdout, "data"),
+    once(app.stdout, "data"),
     delay(5000, undefined, { ref: false }).then(() => {
-      throw new Error("demo startup timeout");
+      throw new Error("app startup timeout");
     }),
   ]);
   const port = String(ready[0]).match(/127\.0\.0\.1:(\d+)/)?.[1];
@@ -181,7 +181,7 @@ test("search relays the chosen profile and shares profile reads until core refus
           ? profiles
           : req.url === "/v0/records/article/versions/revision"
             ? { version_id: "revision" }
-            : { items: [{ record_id: "article", source: { corpus_id: "demo" } }], retrieval_profile: { name: "deep", version: "v" } },
+            : { items: [{ record_id: "article", source: { corpus_id: "home" } }], retrieval_profile: { name: "deep", version: "v" } },
       ),
     );
   });
@@ -191,7 +191,7 @@ test("search relays the chosen profile and shares profile reads until core refus
     upstream.closeAllConnections();
     upstream.close();
   });
-  const base = await startDemo(t, upstream.address().port);
+  const base = await startApp(t, upstream.address().port);
 
   const readProfiles = () => fetch(base + "/v0/search/profiles");
   const profileCalls = () => seen.filter((r) => r.url === "/v0/search/profiles").length;
@@ -207,7 +207,7 @@ test("search relays the chosen profile and shares profile reads until core refus
   assert.equal((await fetch(base + "/v0/records/denied")).status, 404);
   assert.deepEqual(await (await readProfiles()).json(), profiles);
   assert.equal(profileCalls(), 2);
-  const body = { query: "q", mode: "hybrid", profile: "deep", limit: 50, corpus_ids: ["demo"] };
+  const body = { query: "q", mode: "hybrid", profile: "deep", limit: 50, corpus_ids: ["home"] };
   const search = await fetch(base + "/v0/search", {
     method: "POST",
     headers: { Origin: base, "Content-Type": "application/json" },
@@ -226,7 +226,7 @@ test("search relays the chosen profile and shares profile reads until core refus
     assert.deepEqual(await version.json(), { version_id: "revision" });
   }
   assert.deepEqual(seen.slice(firstVersion).map((r) => r.url), [versionPath, versionPath]);
-  const phases = await fetch(base + "/demo/admin/search-phases");
+  const phases = await fetch(base + "/app/admin/search-phases");
   assert.deepEqual(await phases.json(), {
     searches: 1,
     phases: [
@@ -247,8 +247,8 @@ test("the Explorer relays search phases without hashing a dynamic search answer"
       res.end(JSON.stringify(data));
     };
     const url = new URL(req.url, "http://core");
-    if (url.pathname === "/v0/corpora/demo")
-      return json(200, { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } });
+    if (url.pathname === "/v0/corpora/home")
+      return json(200, { corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } });
     if (url.pathname === "/v0/search" && req.method === "POST") {
       return json(
         200,
@@ -257,7 +257,7 @@ test("the Explorer relays search phases without hashing a dynamic search answer"
             record_id: "rec_1",
             version_id: "v1",
             rank: 1,
-            source: { corpus_id: "demo", namespace: "web-demo", record_key: "rec_1" },
+            source: { corpus_id: "home", namespace: "web-app", record_key: "rec_1" },
             common_metadata: {},
             title: "Harbor",
             text: "The harbor at dawn.",
@@ -274,9 +274,9 @@ test("the Explorer relays search phases without hashing a dynamic search answer"
     upstream.closeAllConnections();
     upstream.close();
   });
-  const base = await startDemo(t, upstream.address().port);
+  const base = await startApp(t, upstream.address().port);
 
-  const found = await fetch(base + "/demo/explore?corpora=demo&q=harbor");
+  const found = await fetch(base + "/app/explore?corpora=home&q=harbor");
   assert.equal(found.status, 200);
   assert.deepEqual((await found.json()).items.map((item) => item.record_id), ["rec_1"]);
   // The engine's phases are relayed before the facade's own core time.
@@ -289,11 +289,11 @@ test("the Explorer relays search phases without hashing a dynamic search answer"
   assert.equal(found.headers.get("cache-control"), "private, no-cache");
 
   // A browse page still has a stable answer to revalidate.
-  const browse = await fetch(base + "/demo/explore?corpora=demo");
+  const browse = await fetch(base + "/app/explore?corpora=home");
   assert.equal(browse.status, 200);
   assert.match(browse.headers.get("etag"), /^W\/"[^"]+"$/);
 
-  const phases = await fetch(base + "/demo/admin/search-phases");
+  const phases = await fetch(base + "/app/admin/search-phases");
   assert.deepEqual(await phases.json(), {
     searches: 1,
     phases: [
@@ -302,15 +302,15 @@ test("the Explorer relays search phases without hashing a dynamic search answer"
     ],
   });
   // A repeat search served from the BFF searchCache must not re-record stale Server-Timing.
-  const cached = await fetch(base + "/demo/explore?corpora=demo&q=harbor");
+  const cached = await fetch(base + "/app/explore?corpora=home&q=harbor");
   assert.equal(cached.status, 200);
   assert.deepEqual((await cached.json()).items.map((item) => item.record_id), ["rec_1"]);
-  const phasesAfterCache = await fetch(base + "/demo/admin/search-phases");
+  const phasesAfterCache = await fetch(base + "/app/admin/search-phases");
   assert.equal((await phasesAfterCache.json()).searches, 1);
   // The search reached the engine once, unchanged apart from the Explorer's limits.
   const searches = seen.filter((call) => call.method === "POST" && new URL(call.url, "http://core").pathname === "/v0/search");
   assert.equal(searches.length, 1);
-  assert.deepEqual(JSON.parse(searches[0].body).corpus_ids, ["demo"]);
+  assert.deepEqual(JSON.parse(searches[0].body).corpus_ids, ["home"]);
 });
 
 test("closing a search or document request closes its pending engine connection", { timeout: 5000 }, async (t) => {
@@ -319,7 +319,7 @@ test("closing a search or document request closes its pending engine connection"
     if (req.url === "/v0/corpora") {
       req.resume();
       res.writeHead(201, { "Content-Type": "application/json" });
-      return res.end('{"corpus_id":"demo"}');
+      return res.end('{"corpus_id":"home"}');
     }
     if (req.url === "/v0/search" || req.url === "/v0/records/doc") {
       const disconnected = Promise.withResolvers();
@@ -334,11 +334,11 @@ test("closing a search or document request closes its pending engine connection"
     core.closeAllConnections();
     core.close();
   });
-  const { base } = await spawnDemo(t, core.address().port);
+  const { base } = await spawnApp(t, core.address().port);
   for (const [path, body] of [
-    ["/v0/search", { query: "harbor", corpus_ids: ["demo"] }],
-    ["/demo/images/search", { query_blob_id: "blob_seed", corpora: ["demo"] }],
-    ["/demo/explore/records/doc"],
+    ["/v0/search", { query: "harbor", corpus_ids: ["home"] }],
+    ["/app/images/search", { query_blob_id: "blob_seed", corpora: ["home"] }],
+    ["/app/explore/records/doc"],
   ]) {
     arrived = Promise.withResolvers();
     const browser = new AbortController();
@@ -358,7 +358,7 @@ test("closing a search or document request closes its pending engine connection"
   }
 });
 
-test("connector routes are fenced to the demo corpus and mutations must be same-origin", async (t) => {
+test("connector routes are fenced to the home corpus and mutations must be same-origin", async (t) => {
   const seen = [];
   const upstream = http.createServer(async (req, res) => {
     const chunks = [];
@@ -372,7 +372,7 @@ test("connector routes are fenced to the demo corpus and mutations must be same-
     });
     const instance = (id) => ({
       connector_id: id,
-      corpus_id: id === "connector_outside" ? "private-corpus" : "demo",
+      corpus_id: id === "connector_outside" ? "private-corpus" : "home",
     });
     let data = { ok: true };
     const match = req.url.match(/^\/v0\/connectors\/([\w-]+)/);
@@ -386,11 +386,11 @@ test("connector routes are fenced to the demo corpus and mutations must be same-
     upstream.closeAllConnections();
     upstream.close();
   });
-  const base = await startDemo(t, upstream.address().port);
+  const base = await startApp(t, upstream.address().port);
   const origin = { Origin: base, "Content-Type": "application/json" };
   const call = (path, init = {}) => fetch(base + path, init);
 
-  // Reads: the list and the change feed are forced to the demo corpus.
+  // Reads: the list and the change feed are forced to the home corpus.
   assert.equal((await call("/v0/connector-kinds")).status, 200);
   await call("/v0/connectors?corpus_id=private-corpus&page_cursor=abc");
   await call("/v0/changes?corpus_id=private-corpus&cursor=c1");
@@ -398,7 +398,7 @@ test("connector routes are fenced to the demo corpus and mutations must be same-
   const feed = seen.find((r) => r.url.startsWith("/v0/changes?"));
   assert.equal(
     new URL(list.url, "http://x").searchParams.get("corpus_id"),
-    "demo",
+    "home",
   );
   assert.equal(
     new URL(list.url, "http://x").searchParams.get("page_cursor"),
@@ -406,7 +406,7 @@ test("connector routes are fenced to the demo corpus and mutations must be same-
   );
   assert.equal(
     new URL(feed.url, "http://x").searchParams.get("corpus_id"),
-    "demo",
+    "home",
   );
   assert.equal(new URL(feed.url, "http://x").searchParams.get("cursor"), "c1");
   assert.equal(list.auth, "Bearer fixture-server-key");
@@ -431,16 +431,16 @@ test("connector routes are fenced to the demo corpus and mutations must be same-
       `${suffix} must not be relayed`,
     );
   }
-  const rotated = await call("/v0/connectors/connector_demo/credential", {
+  const rotated = await call("/v0/connectors/connector_home/credential", {
     method: "PUT",
     headers: origin,
     body: JSON.stringify({ idempotency_key: "k", secret: { token: "t" } }),
   });
   assert.equal(rotated.status, 200);
   assert.equal(seen.at(-1).method, "PUT");
-  assert.equal(seen.at(-1).url, "/v0/connectors/connector_demo/credential");
+  assert.equal(seen.at(-1).url, "/v0/connectors/connector_home/credential");
 
-  // Creation is limited to the demo corpus and a namespace of its own; another
+  // Creation is limited to the home corpus and a namespace of its own; another
   // corpus is one the page's session no longer knows.
   const create = (body, headers = origin) =>
     call("/v0/connectors", {
@@ -450,11 +450,11 @@ test("connector routes are fenced to the demo corpus and mutations must be same-
     });
   assert.equal((await create({ corpus_id: "private-corpus" })).status, 409);
   assert.equal(
-    (await create({ corpus_id: "demo", source_namespace: "web-demo" })).status,
+    (await create({ corpus_id: "home", source_namespace: "web-app" })).status,
     422,
   );
   assert.equal(
-    (await create({ corpus_id: "demo", source_namespace: "wire" })).status,
+    (await create({ corpus_id: "home", source_namespace: "wire" })).status,
     200,
   );
 
@@ -464,20 +464,20 @@ test("connector routes are fenced to the demo corpus and mutations must be same-
   assert.equal(
     (
       await create(
-        { corpus_id: "demo", source_namespace: "wire" },
+        { corpus_id: "home", source_namespace: "wire" },
         { ...json, Origin: "https://untrusted.example" },
       )
     ).status,
     403,
   );
   assert.equal(
-    (await create({ corpus_id: "demo", source_namespace: "wire" }, json))
+    (await create({ corpus_id: "home", source_namespace: "wire" }, json))
       .status,
     403,
   );
   assert.equal(
     (
-      await call("/v0/connectors/connector_demo/schedule", {
+      await call("/v0/connectors/connector_home/schedule", {
         method: "PUT",
         headers: { ...json, "Sec-Fetch-Site": "cross-site" },
         body: JSON.stringify({ interval_seconds: 60 }),
@@ -489,7 +489,7 @@ test("connector routes are fenced to the demo corpus and mutations must be same-
   assert.equal(
     (
       await create(
-        { corpus_id: "demo", source_namespace: "wire" },
+        { corpus_id: "home", source_namespace: "wire" },
         { ...json, "Sec-Fetch-Site": "same-origin" },
       )
     ).status,
@@ -497,7 +497,7 @@ test("connector routes are fenced to the demo corpus and mutations must be same-
   );
   // Unknown connector sub-routes stay closed.
   assert.equal(
-    (await call("/v0/connectors/connector_demo/checkpoint")).status,
+    (await call("/v0/connectors/connector_home/checkpoint")).status,
     404,
   );
 });
@@ -516,7 +516,7 @@ test("sources: suggestions, guarded discovery and creation, renaming, removal hi
   };
   const view = (id) => ({
     connector_id: id,
-    corpus_id: "demo",
+    corpus_id: "home",
     ...instances[id],
   });
   const upstream = http.createServer(async (req, res) => {
@@ -534,7 +534,7 @@ test("sources: suggestions, guarded discovery and creation, renaming, removal hi
       data = {
         items: Object.keys(instances)
           .map(view)
-          .filter((c) => c.corpus_id === "demo"),
+          .filter((c) => c.corpus_id === "home"),
       };
     else if (disable) {
       instances[disable[1]].enabled = false;
@@ -558,12 +558,12 @@ test("sources: suggestions, guarded discovery and creation, renaming, removal hi
     site.close();
   });
   const feed = `http://127.0.0.1:${site.address().port}/feed.xml`;
-  const base = await startDemo(t, upstream.address().port, {
-    DEMO_FEED_SUGGESTIONS: JSON.stringify([
+  const base = await startApp(t, upstream.address().port, {
+    APP_FEED_SUGGESTIONS: JSON.stringify([
       { title: "Example news", url: "https://news.example.org/rss" },
       { title: "Broken" },
     ]),
-    DEMO_FEED_PRIVATE_ORIGINS: new URL(feed).origin,
+    APP_FEED_PRIVATE_ORIGINS: new URL(feed).origin,
   });
   const origin = { Origin: base, "Content-Type": "application/json" };
   const post = (path, body, headers = origin) =>
@@ -573,17 +573,17 @@ test("sources: suggestions, guarded discovery and creation, renaming, removal hi
       body: JSON.stringify(body),
     });
 
-  const listed = await (await fetch(base + "/demo/feeds/suggestions")).json();
+  const listed = await (await fetch(base + "/app/feeds/suggestions")).json();
   assert.deepEqual(listed, {
     items: [{ title: "Example news", url: "https://news.example.org/rss" }],
   });
 
-  const found = await post("/demo/feeds/discover", { url: feed });
+  const found = await post("/app/feeds/discover", { url: feed });
   assert.equal(found.status, 200);
   assert.deepEqual(await found.json(), {
     feeds: [{ url: feed, title: "Local feed" }],
   });
-  const refused = await post("/demo/feeds/discover", {
+  const refused = await post("/app/feeds/discover", {
     url: "http://10.0.0.1/feed",
   });
   assert.equal(refused.status, 422);
@@ -591,7 +591,7 @@ test("sources: suggestions, guarded discovery and creation, renaming, removal hi
   assert.equal(
     (
       await post(
-        "/demo/feeds/discover",
+        "/app/feeds/discover",
         { url: feed },
         {
           "Content-Type": "application/json",
@@ -605,7 +605,7 @@ test("sources: suggestions, guarded discovery and creation, renaming, removal hi
   // An rss instance is only relayed when its URL passes the same guard.
   const before = seen.length;
   const privateCreate = await post("/v0/connectors", {
-    corpus_id: "demo",
+    corpus_id: "home",
     source_namespace: "Private",
     kind: "rss",
     config: { url: "http://169.254.169.254/latest" },
@@ -616,7 +616,7 @@ test("sources: suggestions, guarded discovery and creation, renaming, removal hi
   assert.equal(
     (
       await post("/v0/connectors", {
-        corpus_id: "demo",
+        corpus_id: "home",
         source_namespace: "Local",
         kind: "rss",
         config: { url: feed },
@@ -627,11 +627,11 @@ test("sources: suggestions, guarded discovery and creation, renaming, removal hi
 
   // Removal disables the enabled instances of the namespace and hides them all.
   assert.equal(
-    (await post("/demo/sources/remove", { connector_id: "connector_outside" }))
+    (await post("/app/sources/remove", { connector_id: "connector_outside" }))
       .status,
     404,
   );
-  const removed = await post("/demo/sources/remove", {
+  const removed = await post("/app/sources/remove", {
     connector_id: "connector_a1",
   });
   assert.equal(removed.status, 200);
@@ -646,7 +646,7 @@ test("sources: suggestions, guarded discovery and creation, renaming, removal hi
   );
   assert.equal(
     JSON.parse(disables[0].body).idempotency_key,
-    "demo-remove:connector_a2",
+    "app-remove:connector_a2",
   );
   const after = await (await fetch(base + "/v0/connectors")).json();
   assert.deepEqual(
@@ -660,14 +660,14 @@ test("sources: suggestions, guarded discovery and creation, renaming, removal hi
   // name gives the source its namespace back. The core is not asked.
   const writes = seen.length;
   assert.equal(
-    (await post("/demo/sources/rename", { connector_id: "connector_outside", name: "X" })).status,
+    (await post("/app/sources/rename", { connector_id: "connector_outside", name: "X" })).status,
     404,
   );
-  const renamed = await post("/demo/sources/rename", { connector_id: "connector_b", name: "  Le   fil " });
+  const renamed = await post("/app/sources/rename", { connector_id: "connector_b", name: "  Le   fil " });
   assert.deepEqual(await renamed.json(), { source_namespace: "Other", display_name: "Le fil" });
   assert.equal((await (await fetch(base + "/v0/connectors")).json()).items[0].display_name, "Le fil");
   assert.equal((await (await fetch(base + "/v0/connectors/connector_b")).json()).display_name, "Le fil");
-  await post("/demo/sources/rename", { connector_id: "connector_b", name: "" });
+  await post("/app/sources/rename", { connector_id: "connector_b", name: "" });
   assert.equal((await (await fetch(base + "/v0/connectors")).json()).items[0].display_name, undefined);
   assert.equal(
     seen.slice(writes).filter((r) => r.method === "POST").length,
@@ -676,7 +676,7 @@ test("sources: suggestions, guarded discovery and creation, renaming, removal hi
   );
 });
 
-test("source logos: an RSS source of the demo corpus only, raster images served from this origin", async (t) => {
+test("source logos: an RSS source of the home corpus only, raster images served from this origin", async (t) => {
   const png = Buffer.from("89504e470d0a1a0a0000000d494844520000004000000040", "hex");
   const hits = [];
   const site = http.createServer((req, res) => {
@@ -719,7 +719,7 @@ test("source logos: an RSS source of the demo corpus only, raster images served 
     res.end(
       JSON.stringify(
         found
-          ? { connector_id: id, corpus_id: "demo", source_namespace: "Example news", ...found }
+          ? { connector_id: id, corpus_id: "home", source_namespace: "Example news", ...found }
           : { code: "not_found", message: "Not found" },
       ),
     );
@@ -731,10 +731,10 @@ test("source logos: an RSS source of the demo corpus only, raster images served 
     upstream.close();
     site.close();
   });
-  const base = await startDemo(t, upstream.address().port, {
-    DEMO_FEED_PRIVATE_ORIGINS: origin,
+  const base = await startApp(t, upstream.address().port, {
+    APP_FEED_PRIVATE_ORIGINS: origin,
   });
-  const logo = await fetch(`${base}/demo/sources/logo/rss_ok`);
+  const logo = await fetch(`${base}/app/sources/logo/rss_ok`);
   assert.equal(logo.status, 200);
   assert.equal(logo.headers.get("content-type"), "image/png");
   assert.equal(logo.headers.get("x-content-type-options"), "nosniff");
@@ -743,7 +743,7 @@ test("source logos: an RSS source of the demo corpus only, raster images served 
   assert.deepEqual(Buffer.from(await logo.arrayBuffer()), png);
   // A second request is served from the cache, without fetching the site again.
   const fetched = hits.length;
-  assert.equal((await fetch(`${base}/demo/sources/logo/rss_ok`)).status, 200);
+  assert.equal((await fetch(`${base}/app/sources/logo/rss_ok`)).status, 200);
   assert.equal(hits.length, fetched);
   assert.equal(ownerReads, 1);
   const disabled = await fetch(`${base}/v0/connectors/rss_ok/disable`, {
@@ -752,21 +752,21 @@ test("source logos: an RSS source of the demo corpus only, raster images served 
     body: "{}",
   });
   assert.equal(disabled.status, 200);
-  assert.equal((await fetch(`${base}/demo/sources/logo/rss_ok`)).status, 404);
+  assert.equal((await fetch(`${base}/app/sources/logo/rss_ok`)).status, 404);
   assert.equal(ownerReads, 3, "the mutation and the next logo read both recheck ownership");
   // Another corpus, another kind, an unknown connector and a site without an
   // icon all answer 404.
   for (const id of ["rss_outside", "other_kind", "missing", "rss_bare"])
-    assert.equal((await fetch(`${base}/demo/sources/logo/${id}`)).status, 404, id);
+    assert.equal((await fetch(`${base}/app/sources/logo/${id}`)).status, 404, id);
   // A site without an icon is not asked again by the browser for an hour.
-  const bare = await fetch(`${base}/demo/sources/logo/rss_bare`);
+  const bare = await fetch(`${base}/app/sources/logo/rss_bare`);
   assert.equal(bare.headers.get("cache-control"), "private, max-age=3600");
 });
 
 test("the Veille feed scans the catalog, relays live Records newest first and never exposes the key", async (t) => {
   const records = {
     rec_rss: { namespace: "wire", version: "v_rss" },
-    rec_hand: { namespace: "web-demo", version: "v_hand" },
+    rec_hand: { namespace: "web-app", version: "v_hand" },
     rec_gone: { namespace: "wire", version: "v_gone", withdrawn: true },
     rec_other: { namespace: "wire", version: "v_other", corpus: "private" },
   };
@@ -837,7 +837,7 @@ test("the Veille feed scans the catalog, relays live Records newest first and ne
     };
     if (url.pathname === "/v0/changes/stream") {
       assert.equal(url.searchParams.get("cursor"), "c0");
-      assert.equal(url.searchParams.get("corpus_id"), "demo");
+      assert.equal(url.searchParams.get("corpus_id"), "home");
       res.writeHead(200, { "Content-Type": "text/event-stream" });
       res.write(": resumed\n\n");
       stream = res;
@@ -847,7 +847,7 @@ test("the Veille feed scans the catalog, relays live Records newest first and ne
     if (url.pathname === "/v0/changes")
       return json(200, { items: [], next_cursor: "c0", has_more: false });
     if (url.pathname === "/v0/records") {
-      assert.equal(url.searchParams.get("corpus_id"), "demo");
+      assert.equal(url.searchParams.get("corpus_id"), "home");
       // Newest first, so a restart keeps the latest articles.
       assert.equal(url.searchParams.get("order"), "accepted_at_desc");
       return json(200, {
@@ -868,7 +868,7 @@ test("the Veille feed scans the catalog, relays live Records newest first and ne
     json(200, {
       record_id: match[1],
       source: {
-        corpus_id: record.corpus || "demo",
+        corpus_id: record.corpus || "home",
         namespace: record.namespace,
         record_key: match[1],
       },
@@ -882,9 +882,9 @@ test("the Veille feed scans the catalog, relays live Records newest first and ne
     upstream.closeAllConnections();
     upstream.close();
   });
-  const base = await startDemo(t, upstream.address().port);
+  const base = await startApp(t, upstream.address().port);
 
-  const snapshot = await (await fetch(base + "/demo/feed")).json();
+  const snapshot = await (await fetch(base + "/app/feed")).json();
   assert.deepEqual(
     snapshot.items.map((item) => item.record_id),
     ["rec_rss", "rec_hand"],
@@ -895,7 +895,7 @@ test("the Veille feed scans the catalog, relays live Records newest first and ne
   assert.deepEqual(snapshot.items[0], {
     record_id: "rec_rss",
     version_id: "v_rss",
-    corpus_id: "demo",
+    corpus_id: "home",
     namespace: "wire",
     title: "Feed headline",
     excerpt: "Body of the article",
@@ -910,7 +910,7 @@ test("the Veille feed scans the catalog, relays live Records newest first and ne
   // Live: a Record event reaches subscribers as a hydrated item.
   const controller = new AbortController();
   t.after(() => controller.abort());
-  const live = await fetch(base + "/demo/feed/stream", {
+  const live = await fetch(base + "/app/feed/stream", {
     signal: controller.signal,
   });
   assert.equal(live.status, 200);
@@ -926,7 +926,7 @@ test("the Veille feed scans the catalog, relays live Records newest first and ne
     }
   };
   await streamOpened.promise;
-  records.rec_new = { namespace: "web-demo", version: "v_new" };
+  records.rec_new = { namespace: "web-app", version: "v_new" };
   const change = (id, cursor) =>
     stream.write(
       `id: ${cursor}\nevent: change\ndata: ${JSON.stringify({
@@ -934,13 +934,13 @@ test("the Veille feed scans the catalog, relays live Records newest first and ne
         type: "record.materialized",
         schema_version: "1",
         occurred_at: "2026-09-29T10:00:00Z",
-        resource: { kind: "record", id, corpus_id: "demo" },
+        resource: { kind: "record", id, corpus_id: "home" },
         cursor,
       })}\n\n`,
     );
   change("rec_new", "c1");
   await until(/event: item\ndata: [^\n]*"rec_new"/);
-  const after = await (await fetch(base + "/demo/feed")).json();
+  const after = await (await fetch(base + "/app/feed")).json();
   assert.equal(after.items[0].record_id, "rec_new");
   assert.equal(
     after.items[0].received_at,
@@ -957,7 +957,7 @@ test("the Veille feed scans the catalog, relays live Records newest first and ne
   records.rec_new.version = "v_new2";
   change("rec_new", "c1a");
   await until(/event: item\ndata: [^\n]*"v_new2"/);
-  const redated = (await (await fetch(base + "/demo/feed")).json()).items[0];
+  const redated = (await (await fetch(base + "/app/feed")).json()).items[0];
   assert.equal(redated.version_id, "v_new2");
   assert.equal(redated.updated_at, undefined, "same text, no correction");
 
@@ -967,7 +967,7 @@ test("the Veille feed scans the catalog, relays live Records newest first and ne
   records.rec_rss.version = "v_rss2";
   change("rec_rss", "c1b");
   await until(/event: item\ndata: [^\n]*"v_rss2"/);
-  const corrected = (await (await fetch(base + "/demo/feed")).json()).items.find(
+  const corrected = (await (await fetch(base + "/app/feed")).json()).items.find(
     (item) => item.record_id === "rec_rss",
   );
   assert.equal(corrected.title, "Feed headline, corrected");
@@ -979,7 +979,7 @@ test("the Veille feed scans the catalog, relays live Records newest first and ne
   records.rec_rss.version = "v_rss3";
   change("rec_rss", "c1c");
   await until(/event: item\ndata: [^\n]*"v_rss3"/);
-  const kept = (await (await fetch(base + "/demo/feed")).json()).items.find(
+  const kept = (await (await fetch(base + "/app/feed")).json()).items.find(
     (item) => item.record_id === "rec_rss",
   );
   assert.equal(kept.previous_version_id, "v_rss");
@@ -988,7 +988,7 @@ test("the Veille feed scans the catalog, relays live Records newest first and ne
   records.rec_hand.withdrawn = true;
   change("rec_hand", "c2");
   await until(/event: remove\ndata: \{"record_id":"rec_hand"\}/);
-  const final = await (await fetch(base + "/demo/feed")).json();
+  const final = await (await fetch(base + "/app/feed")).json();
   assert.deepEqual(
     final.items.map((item) => item.record_id),
     ["rec_new", "rec_rss"],
@@ -1014,7 +1014,7 @@ test("an older day of the feed is listed by date and day counts are cached", asy
   const seen = [];
   const record = (id, extra = {}) => ({
     record_id: id,
-    source: { corpus_id: "demo", namespace: "wire", record_key: id },
+    source: { corpus_id: "home", namespace: "wire", record_key: id },
     withdrawn: false,
     current_version_id: `v_${id}`,
     ...extra,
@@ -1067,16 +1067,16 @@ test("an older day of the feed is listed by date and day counts are cached", asy
     upstream.closeAllConnections();
     upstream.close();
   });
-  const base = await startDemo(t, upstream.address().port);
+  const base = await startApp(t, upstream.address().port);
 
   // A day in the browser's time zone, newest first, from the page before.
   const after = "2026-10-02T00:00:00+02:00";
   const before = "2026-10-03T00:00:00+02:00";
   const day = new URLSearchParams({ after, before, cursor: "p1" });
-  const page = await (await fetch(`${base}/demo/feed/page?${day}`)).json();
+  const page = await (await fetch(`${base}/app/feed/page?${day}`)).json();
   const listed = seen.find((u) => u.pathname === "/v0/records");
   assert.deepEqual(Object.fromEntries(listed.searchParams), {
-    corpus_id: "demo",
+    corpus_id: "home",
     order: "accepted_at_desc",
     accepted_after: after,
     accepted_before: before,
@@ -1092,36 +1092,36 @@ test("an older day of the feed is listed by date and day counts are cached", asy
     "withdrawn Records and Records without a Version stay out, in listing order",
   );
   assert.equal(page.next_cursor, "p2");
-  const stale = await fetch(`${base}/demo/feed/page?${new URLSearchParams({ after, before, cursor: "stale" })}`);
+  const stale = await fetch(`${base}/app/feed/page?${new URLSearchParams({ after, before, cursor: "stale" })}`);
   assert.equal(stale.status, 409);
   // A Version that cannot be read now fails the page, to be retried, rather
   // than leave its Record out of a day the cursor has moved past.
-  const broken = await fetch(`${base}/demo/feed/page?${new URLSearchParams({ after, before, cursor: "broken" })}`);
+  const broken = await fetch(`${base}/app/feed/page?${new URLSearchParams({ after, before, cursor: "broken" })}`);
   assert.equal(broken.status, 503);
   for (const bad of [
     { after: "2026-10-02", before },
     { after: before, before: after },
     { after: "2026-10-02T00:00:00", before },
   ]) {
-    const refused = await fetch(`${base}/demo/feed/page?${new URLSearchParams(bad)}`);
+    const refused = await fetch(`${base}/app/feed/page?${new URLSearchParams(bad)}`);
     assert.equal(refused.status, 422, JSON.stringify(bad));
   }
 
   // Counts: the total, one per day between the bounds, and what is older.
   const bounds = ["2026-10-04T00:00:00+02:00", "2026-10-03T00:00:00+02:00", "2026-10-02T00:00:00+02:00"].join(",");
-  const counted = await (await fetch(`${base}/demo/feed/days?${new URLSearchParams({ bounds })}`)).json();
+  const counted = await (await fetch(`${base}/app/feed/days?${new URLSearchParams({ bounds })}`)).json();
   assert.deepEqual({ ...counted, as_of: undefined }, { total: 1234, days: [3, 5], older: 7, as_of: undefined });
   assert.ok(!Number.isNaN(Date.parse(counted.as_of)));
   const calls = seen.filter((u) => u.pathname === "/v0/records/count").length;
   assert.equal(calls, 4);
-  const again = await (await fetch(`${base}/demo/feed/days?${new URLSearchParams({ bounds })}`)).json();
+  const again = await (await fetch(`${base}/app/feed/days?${new URLSearchParams({ bounds })}`)).json();
   assert.deepEqual(again, counted, "a second reader within a minute shares the counts");
   assert.equal(seen.filter((u) => u.pathname === "/v0/records/count").length, calls);
-  const reversed = await fetch(`${base}/demo/feed/days?${new URLSearchParams({ bounds: bounds.split(",").reverse().join(",") })}`);
+  const reversed = await fetch(`${base}/app/feed/days?${new URLSearchParams({ bounds: bounds.split(",").reverse().join(",") })}`);
   assert.equal(reversed.status, 422);
 });
 
-test("the Veille feed and Admin routes need the demo session", async (t) => {
+test("the Veille feed and Admin routes need the app session", async (t) => {
   const seen = [];
   const upstream = http.createServer((req, res) => {
     seen.push(req.url);
@@ -1134,23 +1134,23 @@ test("the Veille feed and Admin routes need the demo session", async (t) => {
     upstream.closeAllConnections();
     upstream.close();
   });
-  const base = await startDemo(t, upstream.address().port, {
-    DEMO_PASSWORD: "fixture-demo-password",
+  const base = await startApp(t, upstream.address().port, {
+    APP_PASSWORD: "fixture-app-password",
   });
   for (const route of [
-    "/demo/feed",
-    "/demo/feed/stream",
-    "/demo/feed/page",
-    "/demo/feed/days",
-    "/demo/admin",
-    "/demo/admin/stream",
-    "/demo/admin/documents/v/timeline",
-    "/demo/admin/stats/steps",
-    "/demo/admin/search-phases",
-    "/demo/admin/history",
-    "/demo/sources/logo/connector_any",
-    "/demo/explore/records/rec_1/versions/ver_1/parts/image/content",
-    "/demo/explore/facets?corpora=*&field=metadata.language&accuracy=fast",
+    "/app/feed",
+    "/app/feed/stream",
+    "/app/feed/page",
+    "/app/feed/days",
+    "/app/admin",
+    "/app/admin/stream",
+    "/app/admin/documents/v/timeline",
+    "/app/admin/stats/steps",
+    "/app/admin/search-phases",
+    "/app/admin/history",
+    "/app/sources/logo/connector_any",
+    "/app/explore/records/rec_1/versions/ver_1/parts/image/content",
+    "/app/explore/facets?corpora=*&field=metadata.language&accuracy=fast",
   ]) {
     const response = await fetch(base + route);
     assert.equal(response.status, 401, route);
@@ -1176,29 +1176,29 @@ test("the Veille feed and the Admin tab explain a key without access", async (t)
     upstream.closeAllConnections();
     upstream.close();
   });
-  const base = await startDemo(t, upstream.address().port);
-  const response = await fetch(base + "/demo/feed");
+  const base = await startApp(t, upstream.address().port);
+  const response = await fetch(base + "/app/feed");
   assert.equal(response.status, 403);
   assert.match((await response.json()).message, /changes/);
   // The stream is refused too, so the browser retries instead of waiting.
-  const stream = await fetch(base + "/demo/feed/stream", { signal: AbortSignal.timeout(3000) });
+  const stream = await fetch(base + "/app/feed/stream", { signal: AbortSignal.timeout(3000) });
   assert.equal(stream.status, 403);
   await stream.body?.cancel();
   // The Admin tab says which right its key lacks.
-  const admin = await fetch(base + "/demo/admin");
+  const admin = await fetch(base + "/app/admin");
   assert.equal(admin.status, 403);
   assert.match((await admin.json()).message, /observability:read/);
-  const phases = await fetch(base + "/demo/admin/search-phases");
+  const phases = await fetch(base + "/app/admin/search-phases");
   assert.equal(phases.status, 403);
   assert.match((await phases.json()).message, /observability:read/);
 });
 
-test("the Admin tab relays the demo corpus's documents live, fences timelines and stays read-only", async (t) => {
+test("the Admin tab relays the home corpus's documents live, fences timelines and stays read-only", async (t) => {
   const now = Date.now();
   const at = (ms) => new Date(now - ms).toISOString();
   const docs = [
     {
-      version_id: "v_ready", record_id: "r1", corpus_id: "demo", source_namespace: "wire", record_key: "k1",
+      version_id: "v_ready", record_id: "r1", corpus_id: "home", source_namespace: "wire", record_key: "k1",
       title: "Ready", state: "retrieval_ready", is_current: true,
       steps: { accepted_at: at(9000), materialized_at: at(8900), segmented_at: at(8800), retrieval_ready_at: at(8700) },
     },
@@ -1256,10 +1256,10 @@ test("the Admin tab relays the demo corpus's documents live, fences timelines an
     upstream.closeAllConnections();
     upstream.close();
   });
-  const base = await startDemo(t, upstream.address().port);
+  const base = await startApp(t, upstream.address().port);
 
-  const snapshot = await (await fetch(base + "/demo/admin")).json();
-  assert.deepEqual(snapshot.documents.map((d) => d.version_id), ["v_ready"], "only the demo corpus");
+  const snapshot = await (await fetch(base + "/app/admin")).json();
+  assert.deepEqual(snapshot.documents.map((d) => d.version_id), ["v_ready"], "only the home corpus");
   assert.deepEqual(
     snapshot.documents[0].flow.map((c) => c.state),
     ["done", "done", "done", "run", "run"],
@@ -1268,10 +1268,10 @@ test("the Admin tab relays the demo corpus's documents live, fences timelines an
   assert.equal(snapshot.stats.per_minute, 2);
   assert.equal(snapshot.stats.searchable_p95_ms, 1500);
 
-  // Live: a change in the demo corpus pushes the new document to the stream.
+  // Live: a change in the home corpus pushes the new document to the stream.
   const controller = new AbortController();
   t.after(() => controller.abort());
-  const live = await fetch(base + "/demo/admin/stream", { signal: controller.signal });
+  const live = await fetch(base + "/app/admin/stream", { signal: controller.signal });
   assert.equal(live.status, 200);
   const reader = live.body.getReader();
   const decoder = new TextDecoder();
@@ -1285,7 +1285,7 @@ test("the Admin tab relays the demo corpus's documents live, fences timelines an
   };
   await streamOpened.promise;
   docs.unshift({
-    version_id: "v_new", record_id: "r3", corpus_id: "demo", source_namespace: "web-demo", record_key: "k3",
+    version_id: "v_new", record_id: "r3", corpus_id: "home", source_namespace: "web-app", record_key: "k3",
     state: "received", is_current: true, steps: { accepted_at: at(0) },
   });
   stream.write(
@@ -1308,14 +1308,14 @@ test("the Admin tab relays the demo corpus's documents live, fences timelines an
   assert.doesNotMatch(received, /"v_ready"/);
 
   // Timelines and rollups: fenced, relayed, never written.
-  assert.equal((await fetch(base + "/demo/admin/documents/v_ready/timeline")).status, 200);
+  assert.equal((await fetch(base + "/app/admin/documents/v_ready/timeline")).status, 200);
   for (const id of ["v_other", "v_unknown"])
-    assert.equal((await fetch(base + `/demo/admin/documents/${id}/timeline`)).status, 404, id);
-  const plugins = await fetch(base + "/demo/admin/stats/plugins?window=24h");
+    assert.equal((await fetch(base + `/app/admin/documents/${id}/timeline`)).status, 404, id);
+  const plugins = await fetch(base + "/app/admin/stats/plugins?window=24h");
   assert.equal((await plugins.json()).window, "24h");
-  assert.equal((await fetch(base + "/demo/admin/stats/plugins?window=1y")).status, 422);
-  assert.equal((await fetch(base + "/demo/admin/stats/anything")).status, 404);
-  const post = await fetch(base + "/demo/admin/stats/plugins", {
+  assert.equal((await fetch(base + "/app/admin/stats/plugins?window=1y")).status, 422);
+  assert.equal((await fetch(base + "/app/admin/stats/anything")).status, 404);
+  const post = await fetch(base + "/app/admin/stats/plugins", {
     method: "POST",
     headers: { Origin: base, "Content-Type": "application/json" },
     body: "{}",
@@ -1350,7 +1350,7 @@ const decode = ({ headers, body }) =>
 test("answers are compressed, revalidated with an ETag and say what they waited on in the core", async (t) => {
   const items = Array.from({ length: 50 }, (_, i) => ({
     connector_id: `c${i}`,
-    corpus_id: "demo",
+    corpus_id: "home",
     kind: "rss",
     source_namespace: `Source ${i}`,
     enabled: true,
@@ -1365,11 +1365,11 @@ test("answers are compressed, revalidated with an ETag and say what they waited 
     upstream.closeAllConnections();
     upstream.close();
   });
-  const base = await startDemo(t, upstream.address().port);
+  const base = await startApp(t, upstream.address().port);
   for (const coding of ["br", "gzip"]) {
-    // The session checks the demo corpus exists, so the read just after it
+    // The session checks the home corpus exists, so the read just after it
     // makes its own call only.
-    await fetch(`${base}/demo/session`);
+    await fetch(`${base}/app/session`);
     const first = await raw(`${base}/v0/connectors`, { "Accept-Encoding": coding });
     assert.equal(first.status, 200);
     assert.equal(first.headers["content-encoding"], coding);
@@ -1395,7 +1395,7 @@ test("answers are compressed, revalidated with an ETag and say what they waited 
   const plain = await raw(`${base}/v0/connectors`);
   assert.equal(plain.headers["content-encoding"], undefined);
   assert.deepEqual(JSON.parse(plain.body).items, items);
-  const missing = await raw(`${base}/demo/unknown`);
+  const missing = await raw(`${base}/app/unknown`);
   assert.equal(missing.headers["cache-control"], "no-store");
 
   // The built bundle, when present (npm run build runs before npm test).
@@ -1407,7 +1407,7 @@ test("answers are compressed, revalidated with an ETag and say what they waited 
   assert.equal(asset.headers["cache-control"], "public,max-age=31536000,immutable");
   assert.deepEqual(decode(asset), readFileSync(new URL("../dist" + script, import.meta.url)));
   assert.ok(asset.body.length < decode(asset).length / 3);
-  // The build compressed it once (vite.config.ts): every demo start sends those
+  // The build compressed it once (vite.config.ts): every app start sends those
   // bytes instead of spending seconds of CPU compressing the bundle again.
   assert.deepEqual(asset.body, readFileSync(new URL("../dist" + script + ".br", import.meta.url)));
   const gzipped = await raw(base + script, { "Accept-Encoding": "gzip" });
@@ -1416,7 +1416,7 @@ test("answers are compressed, revalidated with an ETag and say what they waited 
   assert.equal((await raw(base + script + ".br")).status, 404);
 });
 
-test("the demo's numbers count every article of the corpus, beyond the feed's latest 300", async (t) => {
+test("the app's numbers count every article of the corpus, beyond the feed's latest 300", async (t) => {
   const { fakeCore } = await import("../scripts/fake-core.mjs");
   const now = Date.now();
   const HOUR = 3600000;
@@ -1450,18 +1450,18 @@ test("the demo's numbers count every article of the corpus, beyond the feed's la
     core.server.close();
   });
   const iso = (time) => new Date(time).toISOString();
-  // The demo noted when it created sub_new; sub_arch was there before it.
-  const dir = await mkdtemp(join(tmpdir(), "quivr-demo-"));
+  // The app noted when it created sub_new; sub_arch was there before it.
+  const dir = await mkdtemp(join(tmpdir(), "quivr-app-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const state = join(dir, "state.json");
   await writeFile(state, JSON.stringify({ created: { sub_new: iso(now - DAY) } }));
-  const base = await startDemo(t, core.server.address().port, {
-    DEMO_STATE_FILE: state,
+  const base = await startApp(t, core.server.address().port, {
+    APP_STATE_FILE: state,
   });
   // Today and the three days before, newest first.
   const bounds = [iso(now + HOUR), iso(now - DAY), iso(now - 4 * DAY)];
   const stats = async (body) => {
-    const response = await fetch(`${base}/demo/feed/stats`, {
+    const response = await fetch(`${base}/app/feed/stats`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Origin: base },
       body: JSON.stringify(body),
@@ -1480,7 +1480,7 @@ test("the demo's numbers count every article of the corpus, beyond the feed's la
     }
   }
 
-  assert.equal((await get("/demo/feed")).items.length, 300);
+  assert.equal((await get("/app/feed")).items.length, 300);
   const all = await until(() => stats({ buckets: bounds }).then((r) => r.data), (d) => !d.building, "index built");
   assert.deepEqual(
     { total: all.total, buckets: all.buckets, sources: all.sources, alerts: all.alerts, any: all.any_alert },
@@ -1497,33 +1497,33 @@ test("the demo's numbers count every article of the corpus, beyond the feed's la
   assert.deepEqual([picked.total, picked.buckets, picked.sources], [120, [0, 120], all.sources]);
   // Cached counts do not reload data; corpus-existence checks may still reach the core.
   const dataCalls = () => Object.fromEntries(
-    Object.entries(core.calls()).filter(([route]) => route !== "/v0/corpora/demo"),
+    Object.entries(core.calls()).filter(([route]) => route !== "/v0/corpora/home"),
   );
   const calls = dataCalls();
   // Force corpus revalidation without waiting for its cache to expire.
-  await get("/demo/session");
+  await get("/app/session");
   await stats({ buckets: bounds, alerts: ["sub_arch"] });
   assert.deepEqual(dataCalls(), calls);
 
   // Topics come from every title of the period, the older ones included.
   const period = new URLSearchParams({ after: bounds[2], before: bounds[0] });
-  const topics = await until(() => get(`/demo/feed/topics?${period}`), (d) => !d.building, "titles read");
+  const topics = await until(() => get(`/app/feed/topics?${period}`), (d) => !d.building, "titles read");
   assert.deepEqual(topics.items.find((x) => x.label === "Archives"), { label: "Archives", count: 120 });
   period.append("source", "Dépêches exemple");
-  const narrowed = await get(`/demo/feed/topics?${period}`);
+  const narrowed = await get(`/app/feed/topics?${period}`);
   assert.equal(narrowed.items.some((x) => x.label === "Archives"), false);
 
   // The Sources page's numbers, and the alerts' catches dated by the index.
-  const sources = await get(`/demo/sources/stats?bounds=${bounds.join(",")}`);
+  const sources = await get(`/app/sources/stats?bounds=${bounds.join(",")}`);
   assert.deepEqual(sources.sources["Revue technique"].days, [0, 120]);
   assert.deepEqual(
     [sources.sources["Revue technique"].all, sources.sources["Revue technique"].caught],
     [120, 120],
   );
-  const alerts = await get("/demo/alerts");
+  const alerts = await get("/app/alerts");
   assert.equal(Object.keys(alerts.dated.records).length, 120);
   assert.deepEqual(alerts.dated.namespaces, ["Revue technique"]);
-  // Arrivals count from the oldest article indexed, or from when the demo
+  // Arrivals count from the oldest article indexed, or from when the app
   // created the alert.
   assert.equal(alerts.dated.oldest, iso(now - 3 * DAY - 120 * 60000));
   const arrived = Object.fromEntries(alerts.items.map((a) => [a.alert_id, a.arrived]));
@@ -1538,17 +1538,17 @@ test("the demo's numbers count every article of the corpus, beyond the feed's la
 
   for (const bad of [{ buckets: [...bounds].reverse() }, { read: "some" }, { sources: "Revue technique" }])
     assert.equal((await stats(bad)).status, 422, JSON.stringify(bad));
-  assert.equal((await fetch(`${base}/demo/feed/topics`)).status, 422);
+  assert.equal((await fetch(`${base}/app/feed/topics`)).status, 422);
   // Topics cover a week or a day: a longer period would read too many titles.
   const long = new URLSearchParams({ after: iso(now - 9 * DAY), before: iso(now) });
-  assert.equal((await fetch(`${base}/demo/feed/topics?${long}`)).status, 422);
+  assert.equal((await fetch(`${base}/app/feed/topics?${long}`)).status, 422);
 });
 
-test("the corpora the demo reads: search, feed and Explorer span them, any other is refused", async (t) => {
-  // Two corpora read (demo, wires), one not (private). wires maps its own
-  // filterable field, desk; the demo corpus maps none.
+test("the corpora the app reads: search, feed and Explorer span them, any other is refused", async (t) => {
+  // Two corpora read (home, wires), one not (private). wires maps its own
+  // filterable field, desk; the home corpus maps none.
   const corpora = {
-    demo: { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } },
+    home: { corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } },
     wires: {
       corpus_id: "wires",
       name: "Dépêches",
@@ -1561,7 +1561,7 @@ test("the corpora the demo reads: search, feed and Explorer span them, any other
     },
   };
   const records = {
-    rec_note: { corpus: "demo", version: "v_note", at: "2026-10-05T08:00:00Z", text: "Port : note du matin", language: "fr" },
+    rec_note: { corpus: "home", version: "v_note", at: "2026-10-05T08:00:00Z", text: "Port : note du matin", language: "fr" },
     rec_wire: { corpus: "wires", version: "v_wire2", at: "2026-10-05T09:00:00Z", text: "Port reopens", language: "en", desk: "economy", blobs: ["blob_1"] },
     rec_secret: { corpus: "private", version: "v_secret", at: "2026-10-05T10:00:00Z", text: "Hidden" },
   };
@@ -1599,17 +1599,17 @@ test("the corpora the demo reads: search, feed and Explorer span them, any other
       const asked = JSON.parse(Buffer.concat(chunks).toString("utf8"));
       searches.push(asked);
       // Two passages of one document, then another; a desk filter keeps the
-      // wire alone, as the demo corpus has no desk.
+      // wire alone, as the home corpus has no desk.
       const hit = (record_id, version_id, rank) => ({ record_id, version_id, rank });
       const desk = asked.filter?.metadata?.some((p) => p.field === "desk");
       return json(200, {
         items: [...(desk ? [] : [hit("rec_note", "v_note", 3)]), hit("rec_wire", "v_wire2", 1), hit("rec_wire", "v_wire2", 2)],
-        ...(desk ? { excluded_corpora: [{ corpus_id: "demo", fields: ["desk"] }] } : {}),
+        ...(desk ? { excluded_corpora: [{ corpus_id: "home", fields: ["desk"] }] } : {}),
         retrieval_profile: { name: "default", version: "v" },
       });
     }
     if (url.pathname === "/v0/facets") {
-      // One desk value; the demo corpus lacks desk, when it is filtered on.
+      // One desk value; the home corpus lacks desk, when it is filtered on.
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
       const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
@@ -1618,7 +1618,7 @@ test("the corpora the demo reads: search, feed and Explorer span them, any other
       return json(200, {
         items: body.fields.map(({ field }) => ({ field, buckets: field === "desk" ? [{ value: "economy", count: 1 }] : [] })),
         ...(body.accuracy === "fast" ? { approximate: true } : {}),
-        ...(desk && body.corpus_ids.includes("demo") ? { excluded_corpora: [{ corpus_id: "demo", fields: ["desk"] }] } : {}),
+        ...(desk && body.corpus_ids.includes("home") ? { excluded_corpora: [{ corpus_id: "home", fields: ["desk"] }] } : {}),
       });
     }
     if (url.pathname === "/v0/corpora") return json(200, { items: Object.values(corpora) });
@@ -1640,7 +1640,7 @@ test("the corpora the demo reads: search, feed and Explorer span them, any other
       const filtered = url.searchParams.has("metadata");
       return json(200, {
         items: Object.entries(records)
-          .filter(([, r]) => asked.includes(r.corpus) && within(r) && (!filtered || r.corpus !== "demo"))
+          .filter(([, r]) => asked.includes(r.corpus) && within(r) && (!filtered || r.corpus !== "home"))
           .sort(([, a], [, b]) => b.at.localeCompare(a.at))
           .map(([record_id, r]) => ({
             record_id,
@@ -1648,7 +1648,7 @@ test("the corpora the demo reads: search, feed and Explorer span them, any other
             withdrawn: false,
             current_version_id: r.version,
           })),
-        ...(filtered && asked.includes("demo") ? { excluded_corpora: [{ corpus_id: "demo", fields: ["desk"] }] } : {}),
+        ...(filtered && asked.includes("home") ? { excluded_corpora: [{ corpus_id: "home", fields: ["desk"] }] } : {}),
       });
     }
     const match = url.pathname.match(/^\/v0\/records\/(\w+)(?:\/versions\/(\w+))?$/);
@@ -1669,15 +1669,15 @@ test("the corpora the demo reads: search, feed and Explorer span them, any other
     upstream.closeAllConnections();
     upstream.close();
   });
-  const base = await startDemo(t, upstream.address().port, { QUIVR_DEMO_CORPORA: "Dépêches" });
+  const base = await startApp(t, upstream.address().port, { QUIVR_APP_CORPORA: "Dépêches" });
   const get = async (path) => {
     const response = await fetch(base + path);
     return { status: response.status, data: await response.json() };
   };
 
   // The corpora read, with the common fields and each one's filterable own fields.
-  const listed = (await get("/demo/corpora?counts=wait")).data.items;
-  assert.deepEqual(listed.map((c) => [c.corpus_id, c.name, c.demo]), [["demo", "My documents", true], ["wires", "Dépêches", false]]);
+  const listed = (await get("/app/corpora?counts=wait")).data.items;
+  assert.deepEqual(listed.map((c) => [c.corpus_id, c.name, c.home]), [["home", "My documents", true], ["wires", "Dépêches", false]]);
   assert.ok(listed[1].common.some((f) => f.name === "metadata.language"));
   assert.deepEqual(listed[1].own.map((f) => f.name), ["desk"]);
   // Each with how many documents it holds, for the Explorer's corpus switcher.
@@ -1690,17 +1690,17 @@ test("the corpora the demo reads: search, feed and Explorer span them, any other
       headers: { "Content-Type": "application/json", Origin: base },
       body: JSON.stringify({ query: "port", mode: "lexical", limit: 10, corpus_ids }),
     });
-  assert.equal((await search(["demo", "wires"])).status, 200);
+  assert.equal((await search(["home", "wires"])).status, 200);
   assert.equal((await search(["wires", "private"])).status, 403);
-  assert.deepEqual(searches.map((s) => s.corpus_ids), [["demo", "wires"]]);
+  assert.deepEqual(searches.map((s) => s.corpus_ids), [["home", "wires"]]);
 
   // The Explorer lists newest first with the predicates as sent, each row with
   // its fields' values, and relays the corpora a field excluded.
   const predicates = [{ field: "desk", any_of: ["economy"] }];
-  const page = await get(`/demo/explore?corpora=demo,wires&metadata=${encodeURIComponent(JSON.stringify(predicates))}`);
+  const page = await get(`/app/explore?corpora=home,wires&metadata=${encodeURIComponent(JSON.stringify(predicates))}`);
   assert.equal(page.status, 200);
   assert.deepEqual(listings.at(-1), {
-    corpus_ids: "demo,wires",
+    corpus_ids: "home,wires",
     order: "accepted_at_desc",
     limit: "25",
     metadata: JSON.stringify(predicates),
@@ -1708,46 +1708,46 @@ test("the corpora the demo reads: search, feed and Explorer span them, any other
   assert.deepEqual(page.data.items.map((i) => [i.record_id, i.corpus_id, i.metadata]), [
     ["rec_wire", "wires", { "metadata.language": ["en"], desk: ["economy"] }],
   ]);
-  assert.deepEqual(page.data.excluded_corpora, [{ corpus_id: "demo", fields: ["desk"] }]);
+  assert.deepEqual(page.data.excluded_corpora, [{ corpus_id: "home", fields: ["desk"] }]);
   // A text searches the same corpora under the same predicates, relaying
   // the exclusions; its documents come one row each, in rank order.
-  const found = await get(`/demo/explore?corpora=demo,wires&q=port&metadata=${encodeURIComponent(JSON.stringify(predicates))}`);
+  const found = await get(`/app/explore?corpora=home,wires&q=port&metadata=${encodeURIComponent(JSON.stringify(predicates))}`);
   assert.deepEqual(searches.at(-1), {
     query: "port",
-    corpus_ids: ["demo", "wires"],
+    corpus_ids: ["home", "wires"],
     limit: 50,
     filter: { metadata: predicates },
   });
   assert.deepEqual(found.data.items.map((i) => i.record_id), ["rec_wire"]);
-  assert.deepEqual(found.data.excluded_corpora, [{ corpus_id: "demo", fields: ["desk"] }]);
-  const ranked = await get("/demo/explore?corpora=demo,wires&q=port");
+  assert.deepEqual(found.data.excluded_corpora, [{ corpus_id: "home", fields: ["desk"] }]);
+  const ranked = await get("/app/explore?corpora=home,wires&q=port");
   assert.deepEqual(ranked.data.items.map((i) => [i.record_id, i.corpus_id, i.version]), [
     ["rec_wire", "wires", 1],
-    ["rec_note", "demo", 1],
+    ["rec_note", "home", 1],
   ]);
-  // Explicit ?modality=image flows through /demo/explore to POST /v0/search with filter.modalities.
-  const imgSearch = await get("/demo/explore?corpora=demo,wires&q=port&modality=image");
+  // Explicit ?modality=image flows through /app/explore to POST /v0/search with filter.modalities.
+  const imgSearch = await get("/app/explore?corpora=home,wires&q=port&modality=image");
   assert.equal(imgSearch.status, 200);
   assert.deepEqual(searches.at(-1), {
     query: "port",
-    corpus_ids: ["demo", "wires"],
+    corpus_ids: ["home", "wires"],
     limit: 50,
     filter: { modalities: ["image"] },
   });
-  assert.equal((await get("/demo/explore?corpora=demo&modality=video")).status, 422);
+  assert.equal((await get("/app/explore?corpora=home&modality=video")).status, 422);
   // The engine counts the facets under the same corpora and predicates, and
   // its exclusions are relayed. A corpus's own fields are counted only when it
   // is picked alone, and a field's own filter is left out of its count.
   const filtered = `metadata=${encodeURIComponent(JSON.stringify(predicates))}`;
-  const both = await get(`/demo/explore/facets?corpora=demo,wires&${filtered}`);
-  assert.deepEqual(both.data.excluded_corpora, [{ corpus_id: "demo", fields: ["desk"] }]);
-  const alone = await get(`/demo/explore/facets?corpora=wires&${filtered}`);
+  const both = await get(`/app/explore/facets?corpora=home,wires&${filtered}`);
+  assert.deepEqual(both.data.excluded_corpora, [{ corpus_id: "home", fields: ["desk"] }]);
+  const alone = await get(`/app/explore/facets?corpora=wires&${filtered}`);
   // The counts of one view run concurrently: compared in any order.
   const asked = (b) => JSON.stringify([b.corpus_ids, b.filter?.metadata, b.fields.map((f) => f.field).filter((f) => !f.startsWith("metadata."))]);
   assert.deepEqual(
     counts.map(asked).sort(),
     [
-      [["demo", "wires"], predicates, []],
+      [["home", "wires"], predicates, []],
       [["wires"], predicates, []],
       [["wires"], undefined, ["desk"]],
     ]
@@ -1764,7 +1764,7 @@ test("the corpora the demo reads: search, feed and Explorer span them, any other
     type: "string",
     values: [{ value: "economy", count: 1 }],
   });
-  const batchPath = "/demo/explore/facets?corpora=wires&fields=metadata.language,metadata.subjects,metadata.country&accuracy=fast";
+  const batchPath = "/app/explore/facets?corpora=wires&fields=metadata.language,metadata.subjects,metadata.country&accuracy=fast";
   const batchFields = ["metadata.language", "metadata.subjects", "metadata.country"];
   const countsBeforeBatch = counts.length;
   const batch = await fetch(base + batchPath);
@@ -1790,49 +1790,49 @@ test("the corpora the demo reads: search, feed and Explorer span them, any other
     assert.equal(response.headers.get("cache-control"), "no-store");
   }
   for (const path of [
-    "/demo/explore?corpora=private",
-    "/demo/explore/facets?corpora=wires,private",
-    "/demo/feed?corpora=demo,private",
+    "/app/explore?corpora=private",
+    "/app/explore/facets?corpora=wires,private",
+    "/app/feed?corpora=home,private",
   ])
     assert.equal((await get(path)).status, 403, path);
-  assert.equal((await get(`/demo/explore?metadata=${encodeURIComponent('[{"field":"Bad"}]')}`)).status, 422);
+  assert.equal((await get(`/app/explore?metadata=${encodeURIComponent('[{"field":"Bad"}]')}`)).status, 422);
 
-  // One document: its current Version, the Versions the demo read, its
+  // One document: its current Version, the Versions the app read, its
   // corpus's fields and its source files described. Others are not found.
   assert.equal((await get("/v0/records/rec_wire/versions/v_wire1")).status, 200);
-  const doc = await get("/demo/explore/records/rec_wire");
+  const doc = await get("/app/explore/records/rec_wire");
   assert.equal(doc.data.version.version_id, "v_wire2");
   assert.deepEqual(doc.data.versions.map((v) => v.version_id), ["v_wire2", "v_wire1"]);
   assert.equal(doc.data.corpus.corpus_id, "wires");
   assert.deepEqual(doc.data.blobs.map((b) => b.media_type), ["application/xml"]);
-  assert.equal((await get("/demo/explore/records/rec_secret")).status, 404);
+  assert.equal((await get("/app/explore/records/rec_secret")).status, 404);
   assert.equal((await get("/v0/records/rec_secret")).status, 404);
 
   // The feed merges the corpora picked, newest first.
-  const feed = await get("/demo/feed?corpora=demo,wires");
-  assert.deepEqual(feed.data.items.map((i) => [i.record_id, i.corpus_id]), [["rec_wire", "wires"], ["rec_note", "demo"]]);
-  assert.deepEqual((await get("/demo/feed")).data.items.map((i) => i.record_id), ["rec_note"]);
+  const feed = await get("/app/feed?corpora=home,wires");
+  assert.deepEqual(feed.data.items.map((i) => [i.record_id, i.corpus_id]), [["rec_wire", "wires"], ["rec_note", "home"]]);
+  assert.deepEqual((await get("/app/feed")).data.items.map((i) => i.record_id), ["rec_note"]);
   // Its numbers too: each corpus's day counts and index summed, one listing
   // for a day's page, and topics over both corpora's titles.
   const day = { after: "2026-10-05T00:00:00Z", before: "2026-10-06T00:00:00Z" };
-  const days = await get(`/demo/feed/days?corpora=demo,wires&bounds=${day.before},${day.after}`);
+  const days = await get(`/app/feed/days?corpora=home,wires&bounds=${day.before},${day.after}`);
   assert.deepEqual([days.data.total, days.data.days, days.data.older], [2, [2], 0]);
-  const dayPage = await get(`/demo/feed/page?corpora=demo,wires&after=${day.after}&before=${day.before}`);
+  const dayPage = await get(`/app/feed/page?corpora=home,wires&after=${day.after}&before=${day.before}`);
   assert.deepEqual(dayPage.data.items.map((i) => i.record_id), ["rec_wire", "rec_note"]);
-  assert.equal(listings.at(-1).corpus_ids, "demo,wires");
-  const stats = await fetch(base + "/demo/feed/stats?corpora=demo,wires", {
+  assert.equal(listings.at(-1).corpus_ids, "home,wires");
+  const stats = await fetch(base + "/app/feed/stats?corpora=home,wires", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: base },
     body: JSON.stringify({ ...day, buckets: [day.before, day.after], read: "all" }),
   }).then((r) => r.json());
   assert.deepEqual([stats.total, stats.buckets, stats.sources.wire], [2, [2], 2]);
-  const topics = await get(`/demo/feed/topics?corpora=demo,wires&after=${day.after}&before=${day.before}`);
+  const topics = await get(`/app/feed/topics?corpora=home,wires&after=${day.after}&before=${day.before}`);
   assert.ok(
     topics.data.items.some((topic) => topic.label.toLowerCase() === "port" && topic.count === 2),
     JSON.stringify(topics.data.items),
   );
 
-  // The merged stream is live only when every corpus's feed is: the demo
+  // The merged stream is live only when every corpus's feed is: the app
   // corpus's alone goes live, both together stay off while one is down.
   const statusOf = async (path, wanted) => {
     const response = await fetch(base + path, { signal: AbortSignal.timeout(5000) });
@@ -1850,25 +1850,25 @@ test("the corpora the demo reads: search, feed and Explorer span them, any other
       await reader.cancel();
     }
   };
-  assert.equal(await statusOf("/demo/feed/stream", true), true);
-  assert.equal(await statusOf("/demo/feed/stream?corpora=demo,wires"), false);
+  assert.equal(await statusOf("/app/feed/stream", true), true);
+  assert.equal(await statusOf("/app/feed/stream?corpora=home,wires"), false);
 
   // Another corpus is read, never written to: the page that asks reloads its session.
   const write = await fetch(base + "/v0/records", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: base },
-    body: JSON.stringify({ source: { corpus_id: "wires", namespace: "web-demo", record_key: "k" }, content: { kind: "text", text: "x" } }),
+    body: JSON.stringify({ source: { corpus_id: "wires", namespace: "web-app", record_key: "k" }, content: { kind: "text", text: "x" } }),
   });
   assert.equal(write.status, 409);
-  assert.equal((await write.json()).code, "demo_corpus_changed");
+  assert.equal((await write.json()).code, "home_corpus_changed");
 });
 
-test("after the engine's databases are reset, the demo forgets its corpora and finds them again", async (t) => {
-  // The engine's corpora, renewed by each reset: the demo's own and one named "Archive".
+test("after the engine's databases are reset, the app forgets its corpora and finds them again", async (t) => {
+  // The engine's corpora, renewed by each reset: the app's own and one named "Archive".
   let generation = 1;
-  const demoID = () => `demo-${generation}`;
+  const homeID = () => `home-${generation}`;
   const listed = () => [
-    { corpus_id: demoID(), name: "My documents" },
+    { corpus_id: homeID(), name: "My documents" },
     { corpus_id: `archive-${generation}`, name: "Archive" },
   ];
   const known = (id) => listed().some((c) => c.corpus_id === id);
@@ -1885,7 +1885,7 @@ test("after the engine's databases are reset, the demo forgets its corpora and f
       res.end(JSON.stringify(data));
     };
     const gone = () => json(404, { code: "not_found", message: "Not found" });
-    if (url.pathname === "/v0/corpora" && req.method === "POST") return json(201, { corpus_id: demoID(), name: body.name });
+    if (url.pathname === "/v0/corpora" && req.method === "POST") return json(201, { corpus_id: homeID(), name: body.name });
     if (url.pathname === "/v0/corpora") return json(200, { items: listed() });
     const one = url.pathname.match(/^\/v0\/corpora\/([\w-]+)$/);
     if (one) return known(one[1]) ? json(200, { ...listed().find((c) => c.corpus_id === one[1]), effective_retrieval: { fields: [] } }) : gone();
@@ -1911,8 +1911,8 @@ test("after the engine's databases are reset, the demo forgets its corpora and f
     upstream.closeAllConnections();
     upstream.close();
   });
-  const { base, errors } = await spawnDemo(t, upstream.address().port, {
-    QUIVR_DEMO_CORPORA: "Archive, corpus-from-before",
+  const { base, errors } = await spawnApp(t, upstream.address().port, {
+    QUIVR_APP_CORPORA: "Archive, corpus-from-before",
   });
   const until = async (what, done) => {
     for (const deadline = Date.now() + 3000; !done(); await delay(20))
@@ -1929,27 +1929,27 @@ test("after the engine's databases are reset, the demo forgets its corpora and f
   // One line at startup names the variable and the entry that matches no corpus.
   await until("the startup check", () => errors.length);
   assert.equal(errors.length, 1);
-  assert.match(errors[0], /^QUIVR_DEMO_CORPORA: .*"corpus-from-before"/);
+  assert.match(errors[0], /^QUIVR_APP_CORPORA: .*"corpus-from-before"/);
   assert.doesNotMatch(errors[0], /Archive/);
 
-  assert.equal((await get("/demo/session")).corpus_id, "demo-1");
-  assert.deepEqual((await get("/demo/corpora")).items.map((c) => c.corpus_id), ["demo-1", "archive-1"]);
-  // A browser follows the demo corpus's feed and its Admin tab.
+  assert.equal((await get("/app/session")).corpus_id, "home-1");
+  assert.deepEqual((await get("/app/corpora")).items.map((c) => c.corpus_id), ["home-1", "archive-1"]);
+  // A browser follows the home corpus's feed and its Admin tab.
   const follow = async (path) => {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
     assert.match(response.headers.get("content-type"), /^text\/event-stream/, path);
     return response.body.getReader();
   };
-  const followed = [await follow("/demo/feed/stream"), await follow("/demo/admin/stream")];
-  await until("the demo corpus's change stream", () => streams.has("demo-1"));
+  const followed = [await follow("/app/feed/stream"), await follow("/app/admin/stream")];
+  await until("the home corpus's change stream", () => streams.has("home-1"));
 
-  // The databases are wiped while the demo runs; the page reloads. The demo
+  // The databases are wiped while the app runs; the page reloads. The app
   // forgets the corpus, leaves its change stream and runs on new corpora,
   // the archive found by its name.
   generation = 2;
-  assert.equal((await get("/demo/session")).corpus_id, "demo-2");
-  await until("the old change stream to close", () => !streams.has("demo-1"));
+  assert.equal((await get("/app/session")).corpus_id, "home-2");
+  await until("the old change stream to close", () => !streams.has("home-1"));
   // The browser's streams of the old corpus end, so it reconnects to the new one.
   const ended = Promise.all(
     followed.map(async (stream) => {
@@ -1960,20 +1960,20 @@ test("after the engine's databases are reset, the demo forgets its corpora and f
     ended,
     delay(3000, undefined, { ref: false }).then(() => assert.fail("a browser stream of the old corpus stayed open")),
   ]);
-  assert.deepEqual((await get("/demo/corpora")).items.map((c) => c.corpus_id), ["demo-2", "archive-2"]);
-  assert.equal((await addSource("demo-2")).status, 201);
+  assert.deepEqual((await get("/app/corpora")).items.map((c) => c.corpus_id), ["home-2", "archive-2"]);
+  assert.equal((await addSource("home-2")).status, 201);
   // A tab opened before the reset writes to its old corpus: it reloads.
-  const stale = await addSource("demo-1");
+  const stale = await addSource("home-1");
   assert.equal(stale.status, 409);
-  assert.equal((await stale.json()).code, "demo_corpus_changed");
+  assert.equal((await stale.json()).code, "home_corpus_changed");
 
   // Wiped again, a page left open writes first: the engine no longer has the
-  // corpus, so the demo forgets it and the page reloads.
+  // corpus, so the app forgets it and the page reloads.
   generation = 3;
-  const lost = await addSource("demo-2");
+  const lost = await addSource("home-2");
   assert.equal(lost.status, 409);
-  assert.equal((await lost.json()).code, "demo_corpus_changed");
-  assert.equal((await get("/demo/session")).corpus_id, "demo-3");
+  assert.equal((await lost.json()).code, "home_corpus_changed");
+  assert.equal((await get("/app/session")).corpus_id, "home-3");
   assert.equal(errors.length, 1);
 });
 
@@ -2010,21 +2010,21 @@ test("admin routes use QUIVR_ADMIN_URL and QUIVR_ADMIN_KEY when separated", asyn
       server.close();
     });
   }
-  const base = await startDemo(t, functional.address().port, {
+  const base = await startApp(t, functional.address().port, {
     QUIVR_ADMIN_URL: `http://127.0.0.1:${admin.address().port}`,
     QUIVR_ADMIN_KEY: "fixture-admin-key",
   });
-  const response = await fetch(base + "/demo/admin/plugins");
+  const response = await fetch(base + "/app/admin/plugins");
   assert.equal(response.status, 200);
   assert.ok(adminSeen.some((entry) => entry.url === "/v0/admin/active-plugins" && entry.auth === "Bearer fixture-admin-key"));
   assert.ok(!functionalSeen.some((entry) => entry.url.startsWith("/v0/admin")));
   // Explicit empty strings (such as cleared Railway variables) fall back to combined mode cleanly.
   allowFunctionalAdmin = true;
-  const combinedBase = await startDemo(t, functional.address().port, {
+  const combinedBase = await startApp(t, functional.address().port, {
     QUIVR_ADMIN_URL: "",
     QUIVR_ADMIN_KEY: "",
   });
-  const combinedResponse = await fetch(combinedBase + "/demo/admin/plugins");
+  const combinedResponse = await fetch(combinedBase + "/app/admin/plugins");
   assert.equal(combinedResponse.status, 200);
   assert.ok(
     functionalSeen.some(
@@ -2041,8 +2041,8 @@ test("admin routes use QUIVR_ADMIN_URL and QUIVR_ADMIN_KEY when separated", asyn
         ...process.env,
         HOST: "127.0.0.1",
         PORT: "0",
-        QUIVR_DEMO_WARM_FACETS: "false",
-        DEMO_PASSWORD: "",
+        QUIVR_APP_WARM_FACETS: "false",
+        APP_PASSWORD: "",
         QUIVR_API_URL: `http://127.0.0.1:${functional.address().port}`,
         QUIVR_API_KEY: "fixture-server-key",
         ...partial,
@@ -2085,7 +2085,7 @@ test("part content proxy streams bytes with corpus fence, ETag 304, variant chec
     const rec = url.pathname.match(/^\/v0\/records\/([\w-]+)$/);
     if (rec) {
       if (rec[1] === "rec_img")
-        return json(200, { record_id: "rec_img", source: { corpus_id: "demo", namespace: "photos", record_key: "harbor.jpg" } });
+        return json(200, { record_id: "rec_img", source: { corpus_id: "home", namespace: "photos", record_key: "harbor.jpg" } });
       if (rec[1] === "rec_other")
         return json(200, { record_id: "rec_other", source: { corpus_id: "private-corpus", namespace: "photos", record_key: "secret.jpg" } });
       return json(404, { code: "not_found", message: "Not found" });
@@ -2152,12 +2152,12 @@ test("part content proxy streams bytes with corpus fence, ETag 304, variant chec
     upstream.closeAllConnections();
     upstream.close();
   });
-  const base = await startDemo(t, upstream.address().port);
+  const base = await startApp(t, upstream.address().port);
   const expectedCsp =
     "default-src 'none'; sandbox; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
   // The default thumbnail is served inline with strict CSP and a weak validator.
-  const thumb = await fetch(`${base}/demo/explore/records/rec_img/versions/v_1/parts/image/content`);
+  const thumb = await fetch(`${base}/app/explore/records/rec_img/versions/v_1/parts/image/content`);
   assert.equal(thumb.status, 200);
   assert.equal(thumb.headers.get("content-type"), "image/jpeg");
   assert.equal(thumb.headers.get("content-disposition"), "inline");
@@ -2174,7 +2174,7 @@ test("part content proxy streams bytes with corpus fence, ETag 304, variant chec
   // facade answers exact and multi-value weak browser validators.
   for (const validator of ['"thumb-sha256"', '"other-sha256", W/"thumb-sha256"']) {
     const notModified = await fetch(
-      `${base}/demo/explore/records/rec_img/versions/v_1/parts/image/content?variant=thumbnail`,
+      `${base}/app/explore/records/rec_img/versions/v_1/parts/image/content?variant=thumbnail`,
       { headers: { "If-None-Match": validator } },
     );
     assert.equal(notModified.status, 304, validator);
@@ -2188,7 +2188,7 @@ test("part content proxy streams bytes with corpus fence, ETag 304, variant chec
 
   // Encoded Part keys containing characters outside \w.- (e.g. colons) decode and proxy cleanly.
   const encodedKey = await fetch(
-    `${base}/demo/explore/records/rec_img/versions/v_1/parts/${encodeURIComponent("image:0")}/content`,
+    `${base}/app/explore/records/rec_img/versions/v_1/parts/${encodeURIComponent("image:0")}/content`,
   );
   assert.equal(encodedKey.status, 200);
   assert.equal(
@@ -2199,7 +2199,7 @@ test("part content proxy streams bytes with corpus fence, ETag 304, variant chec
 
   // Decode an encoded upstream part while streaming > 2 MiB past the JSON buffer cap.
   const orig = await fetch(
-    `${base}/demo/explore/records/rec_img/versions/v_1/parts/image/content?variant=original`,
+    `${base}/app/explore/records/rec_img/versions/v_1/parts/image/content?variant=original`,
   );
   assert.equal(orig.status, 200);
   assert.equal(orig.headers.get("content-type"), "image/png");
@@ -2211,7 +2211,7 @@ test("part content proxy streams bytes with corpus fence, ETag 304, variant chec
 
   // Non-raster types (SVG) and missing Content-Type are forced to attachment and safe defaults.
   const svg = await fetch(
-    `${base}/demo/explore/records/rec_img/versions/v_1/parts/vector/content?variant=original`,
+    `${base}/app/explore/records/rec_img/versions/v_1/parts/vector/content?variant=original`,
   );
   assert.equal(svg.status, 200);
   assert.equal(svg.headers.get("content-type"), "image/svg+xml");
@@ -2220,7 +2220,7 @@ test("part content proxy streams bytes with corpus fence, ETag 304, variant chec
   assert.deepEqual(Buffer.from(await svg.arrayBuffer()), svgBytes);
 
   const mystery = await fetch(
-    `${base}/demo/explore/records/rec_img/versions/v_1/parts/mystery/content?variant=preview`,
+    `${base}/app/explore/records/rec_img/versions/v_1/parts/mystery/content?variant=preview`,
   );
   assert.equal(mystery.status, 200);
   assert.equal(mystery.headers.get("content-type"), "application/octet-stream");
@@ -2236,7 +2236,7 @@ test("part content proxy streams bytes with corpus fence, ETag 304, variant chec
 
   // Cross-corpus records, unknown records, and missing parts stay hidden (404, no-store), never streaming content.
   const beforeCross = seen.length;
-  const crossRes = await fetch(`${base}/demo/explore/records/rec_other/versions/v_1/parts/image/content`);
+  const crossRes = await fetch(`${base}/app/explore/records/rec_other/versions/v_1/parts/image/content`);
   assert.equal(crossRes.status, 404);
   assert.equal(crossRes.headers.get("cache-control"), "no-store");
   assert.ok(
@@ -2244,14 +2244,14 @@ test("part content proxy streams bytes with corpus fence, ETag 304, variant chec
     "cross-corpus record must be fenced before fetching part content",
   );
   const beforeUnknown = seen.length;
-  const unknownRes = await fetch(`${base}/demo/explore/records/rec_unknown/versions/v_1/parts/image/content`);
+  const unknownRes = await fetch(`${base}/app/explore/records/rec_unknown/versions/v_1/parts/image/content`);
   assert.equal(unknownRes.status, 404);
   assert.equal(unknownRes.headers.get("cache-control"), "no-store");
   assert.ok(
     seen.slice(beforeUnknown).every((r) => !r.url.includes("/parts/")),
     "unknown record must be fenced before fetching part content",
   );
-  const missingPartRes = await fetch(`${base}/demo/explore/records/rec_img/versions/v_1/parts/missing/content`);
+  const missingPartRes = await fetch(`${base}/app/explore/records/rec_img/versions/v_1/parts/missing/content`);
   assert.equal(missingPartRes.status, 404);
   assert.equal(missingPartRes.headers.get("cache-control"), "no-store");
 
@@ -2259,20 +2259,20 @@ test("part content proxy streams bytes with corpus fence, ETag 304, variant chec
   const beforeBad = seen.length;
   for (const query of ["?variant=full", "?variant="]) {
     const res = await fetch(
-      `${base}/demo/explore/records/rec_img/versions/v_1/parts/image/content${query}`,
+      `${base}/app/explore/records/rec_img/versions/v_1/parts/image/content${query}`,
     );
     assert.equal(res.status, 422, query);
     assert.equal(res.headers.get("cache-control"), "no-store", query);
   }
   for (const badPart of ["bad%2Fkey", "bad%5Ckey", "bad%00key", "%ZZ"]) {
     const res = await fetch(
-      `${base}/demo/explore/records/rec_img/versions/v_1/parts/${badPart}/content`,
+      `${base}/app/explore/records/rec_img/versions/v_1/parts/${badPart}/content`,
     );
     assert.equal(res.status, 400, badPart);
     assert.equal(res.headers.get("cache-control"), "no-store", badPart);
   }
   assert.equal(
-    (await raw(`${base}/demo/explore/records/rec_img/versions/v_1/parts/%2e%2e/content`)).status,
+    (await raw(`${base}/app/explore/records/rec_img/versions/v_1/parts/%2e%2e/content`)).status,
     404,
   );
   assert.equal(seen.length, beforeBad, "invalid variant or segment must not hit upstream");
@@ -2295,7 +2295,7 @@ test("describe handles normalized image versions with child text parts while exc
   const full = describeRecord(
     {
       record_id: "rec_1",
-      source: { corpus_id: "demo", namespace: "photos", record_key: "albums/2026/harbor.jpg" },
+      source: { corpus_id: "home", namespace: "photos", record_key: "albums/2026/harbor.jpg" },
     },
     {
       version_id: "v_1",
@@ -2326,7 +2326,7 @@ test("describe handles normalized image versions with child text parts while exc
   assert.deepEqual(full, {
     record_id: "rec_1",
     version_id: "v_1",
-    corpus_id: "demo",
+    corpus_id: "home",
     namespace: "photos",
     title: "Harbor at dawn",
     excerpt: "Fishing boats leaving the pier",
@@ -2344,7 +2344,7 @@ test("describe handles normalized image versions with child text parts while exc
   const captionFallback = describeRecord(
     {
       record_id: "rec_2",
-      source: { corpus_id: "demo", namespace: "photos", record_key: "albums/dawn.jpg" },
+      source: { corpus_id: "home", namespace: "photos", record_key: "albums/dawn.jpg" },
     },
     {
       version_id: "v_2",
@@ -2364,7 +2364,7 @@ test("describe handles normalized image versions with child text parts while exc
   const filenameFallback = describeRecord(
     {
       record_id: "rec_3",
-      source: { corpus_id: "demo", namespace: "photos", record_key: "uploads/2026/bridge%20view.png" },
+      source: { corpus_id: "home", namespace: "photos", record_key: "uploads/2026/bridge%20view.png" },
     },
     {
       version_id: "v_3",
@@ -2399,7 +2399,7 @@ test("describe handles normalized image versions with child text parts while exc
 
   // Non-image text record with body_html child keeps source_html excluded and has no media descriptor.
   const textOnly = describeRecord(
-    { record_id: "rec_4", source: { corpus_id: "demo", namespace: "wire", record_key: "doc-4" } },
+    { record_id: "rec_4", source: { corpus_id: "home", namespace: "wire", record_key: "doc-4" } },
     {
       version_id: "v_4",
       manifest: {
@@ -2421,7 +2421,7 @@ test("describe handles normalized image versions with child text parts while exc
 
   // Image Blob Part without a blob_id omits blob_id from the media descriptor.
   const noBlobId = describeRecord(
-    { record_id: "rec_5", source: { corpus_id: "demo", namespace: "photos", record_key: "plain.jpg" } },
+    { record_id: "rec_5", source: { corpus_id: "home", namespace: "photos", record_key: "plain.jpg" } },
     {
       version_id: "v_5",
       manifest: {
@@ -2449,7 +2449,7 @@ const SAMPLE_WEBP = Buffer.from(
 
 const sha256Hex = (buf) => createHash("sha256").update(buf).digest("hex");
 
-test("POST /demo/uploads/image drives upload handshake for ingest and query modes, enforces corpus fence and rejects PUT redirects", async (t) => {
+test("POST /app/uploads/image drives upload handshake for ingest and query modes, enforces corpus fence and rejects PUT redirects", async (t) => {
   const storagePuts = [];
   let redirectHit = false;
   const storage = http.createServer(async (req, res) => {
@@ -2499,7 +2499,7 @@ test("POST /demo/uploads/image drives upload handshake for ingest and query mode
     if (req.method === "GET" && req.url.startsWith("/v0/corpora?")) {
       return json(200, {
         items: [
-          { corpus_id: "demo", name: "My documents" },
+          { corpus_id: "home", name: "My documents" },
           { corpus_id: "extra", name: "Extra" },
         ],
       });
@@ -2588,8 +2588,8 @@ test("POST /demo/uploads/image drives upload handshake for ingest and query mode
     core.close();
   });
 
-  const base = await startDemo(t, core.address().port, {
-    QUIVR_DEMO_CORPORA: "extra",
+  const base = await startApp(t, core.address().port, {
+    QUIVR_APP_CORPORA: "extra",
   });
 
   // 1. Ingest mode for JPEG, PNG, and WebP with filename sanitization & <= 120 char cap.
@@ -2617,7 +2617,7 @@ test("POST /demo/uploads/image drives upload handshake for ingest and query mode
   for (const sample of samples) {
     const params = new URLSearchParams();
     if (sample.filename) params.set("filename", sample.filename);
-    const res = await fetch(`${base}/demo/uploads/image${params.size ? `?${params}` : ""}`, {
+    const res = await fetch(`${base}/app/uploads/image${params.size ? `?${params}` : ""}`, {
       method: "POST",
       headers: {
         Origin: base,
@@ -2644,8 +2644,8 @@ test("POST /demo/uploads/image drives upload handshake for ingest and query mode
     assert.equal(put.headers.authorization, undefined, "core API key must never be sent to storage PUT");
 
     const rec = records.at(-1);
-    assert.equal(rec.source.corpus_id, "demo");
-    assert.equal(rec.source.namespace, "web-demo");
+    assert.equal(rec.source.corpus_id, "home");
+    assert.equal(rec.source.namespace, "web-app");
     assert.deepEqual(rec.content, {
       kind: "blob",
       blob_id: data.blob_id,
@@ -2668,7 +2668,7 @@ test("POST /demo/uploads/image drives upload handshake for ingest and query mode
   const confirmsBefore = confirmCalls;
   for (let i = 0; i < 2; i++) {
     const res = await fetch(
-      `${base}/demo/uploads/image?filename=harbor.png&idempotency_key=stable-retry-key-01`,
+      `${base}/app/uploads/image?filename=harbor.png&idempotency_key=stable-retry-key-01`,
       {
         method: "POST",
         headers: { Origin: base, "Content-Type": "image/png" },
@@ -2686,7 +2686,7 @@ test("POST /demo/uploads/image drives upload handshake for ingest and query mode
 
   // 2. Query mode returns blob metadata without creating a Record (default and readable corpus).
   for (const corpusParam of ["", "&corpus_id=extra"]) {
-    const res = await fetch(`${base}/demo/uploads/image?mode=query${corpusParam}`, {
+    const res = await fetch(`${base}/app/uploads/image?mode=query${corpusParam}`, {
       method: "POST",
       headers: {
         Origin: base,
@@ -2705,13 +2705,13 @@ test("POST /demo/uploads/image drives upload handshake for ingest and query mode
   }
   assert.equal(records.length, 5, "mode=query must never submit a Record");
 
-  // 3. Cross-corpus fence: ingest only allows the writable demo corpus; query only allows readable().
+  // 3. Cross-corpus fence: ingest only allows the writable home corpus; query only allows readable().
   for (const query of [
     "?mode=ingest&corpus_id=extra",
     "?mode=ingest&corpus_id=private-corpus",
     "?mode=query&corpus_id=private-corpus",
   ]) {
-    const res = await fetch(`${base}/demo/uploads/image${query}`, {
+    const res = await fetch(`${base}/app/uploads/image${query}`, {
       method: "POST",
       headers: { Origin: base, "Content-Type": "image/png" },
       body: SAMPLE_PNG,
@@ -2722,7 +2722,7 @@ test("POST /demo/uploads/image drives upload handshake for ingest and query mode
 
   // 4. Redirects on PUT <upload_url> are rejected and never followed.
   forceRedirectOnce = true;
-  const redirRes = await fetch(`${base}/demo/uploads/image?mode=query`, {
+  const redirRes = await fetch(`${base}/app/uploads/image?mode=query`, {
     method: "POST",
     headers: { Origin: base, "Content-Type": "image/jpeg" },
     body: SAMPLE_JPEG,
@@ -2774,7 +2774,7 @@ function uploadResponse(base, path, headers, body) {
   });
 }
 
-test("POST /demo/uploads/image enforces auth, CSRF, magic bytes, and 10 MiB size cap", async (t) => {
+test("POST /app/uploads/image enforces auth, CSRF, magic bytes, and 10 MiB size cap", async (t) => {
   const corePaths = [];
   const upstream = http.createServer((req, res) => {
     corePaths.push(`${req.method} ${req.url}`);
@@ -2788,29 +2788,29 @@ test("POST /demo/uploads/image enforces auth, CSRF, magic bytes, and 10 MiB size
     upstream.close();
   });
 
-  const base = await startDemo(t, upstream.address().port, {
-    DEMO_PASSWORD: "fixture-demo-password",
+  const base = await startApp(t, upstream.address().port, {
+    APP_PASSWORD: "fixture-app-password",
   });
 
   // Unauthenticated (same-origin, no cookie) -> 401.
-  const unauth = await fetch(`${base}/demo/uploads/image`, {
+  const unauth = await fetch(`${base}/app/uploads/image`, {
     method: "POST",
     headers: { Origin: base, "Content-Type": "image/png" },
     body: SAMPLE_PNG,
   });
   assert.equal(unauth.status, 401);
 
-  // Log in to obtain quivr_demo session cookie.
-  const loginRes = await fetch(`${base}/demo/login`, {
+  // Log in to obtain quivr_app session cookie.
+  const loginRes = await fetch(`${base}/app/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ password: "fixture-demo-password" }),
+    body: JSON.stringify({ password: "fixture-app-password" }),
   });
   assert.equal(loginRes.status, 200);
   const cookie = loginRes.headers.get("set-cookie").split(";")[0];
 
   // Cross-origin CSRF -> 403 (with valid session cookie).
-  const crossOrigin = await fetch(`${base}/demo/uploads/image`, {
+  const crossOrigin = await fetch(`${base}/app/uploads/image`, {
     method: "POST",
     headers: {
       Origin: "https://evil.example",
@@ -2821,7 +2821,7 @@ test("POST /demo/uploads/image enforces auth, CSRF, magic bytes, and 10 MiB size
   });
   assert.equal(crossOrigin.status, 403);
 
-  const crossSite = await fetch(`${base}/demo/uploads/image`, {
+  const crossSite = await fetch(`${base}/app/uploads/image`, {
     method: "POST",
     headers: {
       "Sec-Fetch-Site": "cross-site",
@@ -2833,7 +2833,7 @@ test("POST /demo/uploads/image enforces auth, CSRF, magic bytes, and 10 MiB size
   assert.equal(crossSite.status, 403);
 
   // Magic-byte mismatch: PNG bytes declared as JPEG -> 415.
-  const mismatch = await fetch(`${base}/demo/uploads/image`, {
+  const mismatch = await fetch(`${base}/app/uploads/image`, {
     method: "POST",
     headers: { Origin: base, Cookie: cookie, "Content-Type": "image/jpeg" },
     body: SAMPLE_PNG,
@@ -2841,7 +2841,7 @@ test("POST /demo/uploads/image enforces auth, CSRF, magic bytes, and 10 MiB size
   assert.equal(mismatch.status, 415);
 
   // Non-image payload declared as PNG -> 415.
-  const notImage = await fetch(`${base}/demo/uploads/image`, {
+  const notImage = await fetch(`${base}/app/uploads/image`, {
     method: "POST",
     headers: { Origin: base, Cookie: cookie, "Content-Type": "image/png" },
     body: Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"),
@@ -2849,7 +2849,7 @@ test("POST /demo/uploads/image enforces auth, CSRF, magic bytes, and 10 MiB size
   assert.equal(notImage.status, 415);
 
   // Unsupported Content-Type -> 415.
-  const unsupported = await fetch(`${base}/demo/uploads/image`, {
+  const unsupported = await fetch(`${base}/app/uploads/image`, {
     method: "POST",
     headers: { Origin: base, Cookie: cookie, "Content-Type": "image/gif" },
     body: Buffer.from("GIF89a0123456789"),
@@ -2857,7 +2857,7 @@ test("POST /demo/uploads/image enforces auth, CSRF, magic bytes, and 10 MiB size
   assert.equal(unsupported.status, 415);
 
   // Empty body -> 400.
-  const empty = await fetch(`${base}/demo/uploads/image`, {
+  const empty = await fetch(`${base}/app/uploads/image`, {
     method: "POST",
     headers: { Origin: base, Cookie: cookie, "Content-Type": "image/png" },
     body: Buffer.alloc(0),
@@ -2865,14 +2865,14 @@ test("POST /demo/uploads/image enforces auth, CSRF, magic bytes, and 10 MiB size
   assert.equal(empty.status, 400);
 
   // Invalid mode and invalid idempotency_key -> 400.
-  const badMode = await fetch(`${base}/demo/uploads/image?mode=delete`, {
+  const badMode = await fetch(`${base}/app/uploads/image?mode=delete`, {
     method: "POST",
     headers: { Origin: base, Cookie: cookie, "Content-Type": "image/png" },
     body: SAMPLE_PNG,
   });
   assert.equal(badMode.status, 400);
 
-  const badKey = await fetch(`${base}/demo/uploads/image?idempotency_key=bad/key`, {
+  const badKey = await fetch(`${base}/app/uploads/image?idempotency_key=bad/key`, {
     method: "POST",
     headers: { Origin: base, Cookie: cookie, "Content-Type": "image/png" },
     body: SAMPLE_PNG,
@@ -2883,12 +2883,12 @@ test("POST /demo/uploads/image enforces auth, CSRF, magic bytes, and 10 MiB size
   const oversized = Buffer.alloc(10 * 1024 * 1024 + 1);
   SAMPLE_PNG.copy(oversized, 0);
   const imageHeaders = { Cookie: cookie, "Content-Type": "image/png" };
-  const declared = await uploadResponse(base, "/demo/uploads/image", {
+  const declared = await uploadResponse(base, "/app/uploads/image", {
     ...imageHeaders,
     "Content-Length": String(oversized.length),
   });
   assert.equal(declared.status, 413, "Content-Length > 10 MiB");
-  const streamed = await uploadResponse(base, "/demo/uploads/image", {
+  const streamed = await uploadResponse(base, "/app/uploads/image", {
     ...imageHeaders,
     "Transfer-Encoding": "chunked",
   }, oversized);
@@ -2945,13 +2945,13 @@ test("part content proxy seeds auth from Explorer/Images feeds, keeps 401/503 no
     if (req.method === "GET" && url.pathname === "/v0/corpora") {
       return json(200, {
         items: [
-          { corpus_id: "demo", name: "My documents" },
+          { corpus_id: "home", name: "My documents" },
           ...(extraReadable ? [{ corpus_id: "extra", name: "Extra" }] : []),
         ],
       });
     }
-    if (req.method === "GET" && url.pathname === "/v0/corpora/demo") {
-      return json(200, { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } });
+    if (req.method === "GET" && url.pathname === "/v0/corpora/home") {
+      return json(200, { corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } });
     }
     if (req.method === "GET" && url.pathname === "/v0/corpora/extra") {
       return extraReadable
@@ -2963,14 +2963,14 @@ test("part content proxy seeds auth from Explorer/Images feeds, keeps 401/503 no
     }
     if (req.method === "GET" && url.pathname === "/v0/records") {
       return json(200, {
-        items: [makeRecord("rec_demo", "demo"), makeRecord("rec_extra", "extra")],
+        items: [makeRecord("rec_home", "home"), makeRecord("rec_extra", "extra")],
       });
     }
     if (req.method === "POST" && url.pathname === "/v0/records/lookup") {
       return json(200, {
         items: body.items.map((entry, index) => ({
           index,
-          record: makeRecord(entry.record_id, entry.record_id === "rec_extra" ? "extra" : "demo"),
+          record: makeRecord(entry.record_id, entry.record_id === "rec_extra" ? "extra" : "home"),
           ...(entry.version_id ? { version: makeVersion(entry.record_id) } : {}),
         })),
       });
@@ -3005,14 +3005,14 @@ test("part content proxy seeds auth from Explorer/Images feeds, keeps 401/503 no
     core.close();
   });
 
-  const base = await startDemo(t, core.address().port, {
-    DEMO_PASSWORD: "secret",
-    QUIVR_DEMO_CORPORA: "extra",
+  const base = await startApp(t, core.address().port, {
+    APP_PASSWORD: "secret",
+    QUIVR_APP_CORPORA: "extra",
   });
 
   // 1. Unauthenticated thumbnail request fails closed (401, no-store) without hitting core records/parts.
   const beforeUnauth = seen.length;
-  const unauth = await fetch(`${base}/demo/explore/records/rec_demo/versions/ver_rec_demo/parts/image/content`);
+  const unauth = await fetch(`${base}/app/explore/records/rec_home/versions/ver_rec_home/parts/image/content`);
   assert.equal(unauth.status, 401);
   assert.equal(unauth.headers.get("cache-control"), "no-store");
   assert.equal(unauth.headers.get("clear-site-data"), null);
@@ -3022,7 +3022,7 @@ test("part content proxy seeds auth from Explorer/Images feeds, keeps 401/503 no
   );
 
   // Log in for authenticated requests.
-  const login = await fetch(`${base}/demo/login`, {
+  const login = await fetch(`${base}/app/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ password: "secret" }),
@@ -3030,15 +3030,15 @@ test("part content proxy seeds auth from Explorer/Images feeds, keeps 401/503 no
   assert.equal(login.status, 200);
   const cookie = login.headers.get("set-cookie").split(";")[0];
 
-  // 2. Loading /demo/images/feed seeds verified record->corpus auth so subsequent <img> requests skip GET /v0/records/:id.
-  const feedRes = await fetch(`${base}/demo/images/feed`, { headers: { Cookie: cookie } });
+  // 2. Loading /app/images/feed seeds verified record->corpus auth so subsequent <img> requests skip GET /v0/records/:id.
+  const feedRes = await fetch(`${base}/app/images/feed`, { headers: { Cookie: cookie } });
   assert.equal(feedRes.status, 200);
   const feedData = await feedRes.json();
   assert.equal(feedData.items.length, 2);
 
   const beforeThumbs = seen.length;
-  for (const id of ["rec_demo", "rec_extra"]) {
-    const res = await fetch(`${base}/demo/explore/records/${id}/versions/ver_${id}/parts/image/content`, {
+  for (const id of ["rec_home", "rec_extra"]) {
+    const res = await fetch(`${base}/app/explore/records/${id}/versions/ver_${id}/parts/image/content`, {
       headers: { Cookie: cookie },
     });
     assert.equal(res.status, 200, id);
@@ -3049,14 +3049,14 @@ test("part content proxy seeds auth from Explorer/Images feeds, keeps 401/503 no
   assert.equal(
     thumbCalls.filter((c) => /^\/v0\/records\/[^/]+$/.test(c.path)).length,
     0,
-    "thumbnails seeded from /demo/images/feed must not trigger extra GET /v0/records/:id calls",
+    "thumbnails seeded from /app/images/feed must not trigger extra GET /v0/records/:id calls",
   );
   assert.equal(
     thumbCalls.filter((c) => c.path.includes("/parts/")).length,
     2,
   );
 
-  const extraThumb = `${base}/demo/explore/records/rec_extra/versions/ver_rec_extra/parts/image/content`;
+  const extraThumb = `${base}/app/explore/records/rec_extra/versions/ver_rec_extra/parts/image/content`;
   const beforeWarm = seen.length;
   const warm = await fetch(extraThumb, { headers: { Cookie: cookie } });
   assert.deepEqual(Buffer.from(await warm.arrayBuffer()), thumbBytes);
@@ -3074,7 +3074,7 @@ test("part content proxy seeds auth from Explorer/Images feeds, keeps 401/503 no
   await refilled.arrayBuffer();
 
   // 3. Upstream 503 during record authorization returns 503 with Cache-Control: no-store.
-  const flaky = await fetch(`${base}/demo/explore/records/rec_flaky/versions/ver_1/parts/image/content`, {
+  const flaky = await fetch(`${base}/app/explore/records/rec_flaky/versions/ver_1/parts/image/content`, {
     headers: { Cookie: cookie },
   });
   assert.equal(flaky.status, 503);
@@ -3082,14 +3082,14 @@ test("part content proxy seeds auth from Explorer/Images feeds, keeps 401/503 no
 
   // 4. Dropping "extra" from readable() immediately revokes cached auth and fails closed (404, no-store).
   extraReadable = false;
-  const cached = await fetch(`${base}/demo/corpora`, { headers: { Cookie: cookie } });
+  const cached = await fetch(`${base}/app/corpora`, { headers: { Cookie: cookie } });
   assert.equal(cached.headers.get("cache-control"), "private, no-cache");
   assert.match(cached.headers.get("vary"), /Cookie/i);
-  const refreshed = await fetch(`${base}/demo/corpora?fresh=1`, { headers: { Cookie: cookie } });
+  const refreshed = await fetch(`${base}/app/corpora?fresh=1`, { headers: { Cookie: cookie } });
   assert.equal(refreshed.status, 200);
 
   const beforeRevoked = seen.length;
-  const revoked = await fetch(`${base}/demo/explore/records/rec_extra/versions/ver_rec_extra/parts/image/content`, {
+  const revoked = await fetch(`${base}/app/explore/records/rec_extra/versions/ver_rec_extra/parts/image/content`, {
     headers: { Cookie: cookie },
   });
   assert.equal(revoked.status, 404);
@@ -3100,7 +3100,7 @@ test("part content proxy seeds auth from Explorer/Images feeds, keeps 401/503 no
   );
 
   extraReadable = true;
-  assert.equal((await fetch(`${base}/demo/corpora?fresh=1`, { headers: { Cookie: cookie } })).status, 200);
+  assert.equal((await fetch(`${base}/app/corpora?fresh=1`, { headers: { Cookie: cookie } })).status, 200);
   const beforeRestored = seen.length;
   const restored = await fetch(extraThumb, { headers: { Cookie: cookie } });
   assert.equal(restored.status, 200);
@@ -3126,7 +3126,7 @@ test("part content proxy forwards one byte range of an original as 206 and audio
     };
     const url = new URL(req.url, "http://x");
     if (url.pathname === "/v0/records/rec_talk")
-      return json(200, { record_id: "rec_talk", source: { corpus_id: "demo", namespace: "web-demo", record_key: "audio/talk.mp3" } });
+      return json(200, { record_id: "rec_talk", source: { corpus_id: "home", namespace: "web-app", record_key: "audio/talk.mp3" } });
     if (url.pathname === "/v0/records/rec_talk/versions/v_1/parts/audio/content") {
       ranges.push({ variant: url.searchParams.get("variant"), range: req.headers.range });
       const range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
@@ -3176,8 +3176,8 @@ test("part content proxy forwards one byte range of an original as 206 and audio
     core.closeAllConnections();
     core.close();
   });
-  const base = await startDemo(t, core.address().port);
-  const original = `${base}/demo/explore/records/rec_talk/versions/v_1/parts/audio/content?variant=original`;
+  const base = await startApp(t, core.address().port);
+  const original = `${base}/app/explore/records/rec_talk/versions/v_1/parts/audio/content?variant=original`;
 
   // A seek: one closed range, answered 206 with only those bytes.
   const seek = await fetch(original, { headers: { Range: "bytes=100-199" } });
@@ -3222,7 +3222,7 @@ test("part content proxy forwards one byte range of an original as 206 and audio
   // Upload: a WAV whose bytes match its declared type is ingested as audio.
   const wav = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WAVEfmt "), Buffer.alloc(32)]);
   const upload = (type, bytes, query = "") =>
-    fetch(`${base}/demo/uploads/audio?filename=Conseil%20du%20port.wav&idempotency_key=audio-key-0001${query}`, {
+    fetch(`${base}/app/uploads/audio?filename=Conseil%20du%20port.wav&idempotency_key=audio-key-0001${query}`, {
       method: "POST",
       headers: { Origin: base, "Content-Type": type },
       body: bytes,
@@ -3266,7 +3266,7 @@ test("part content proxy forwards one byte range of an original as 206 and audio
 
   // The facade must close even when the client requests keep-alive.
   for (const connection of ["close", "keep-alive"]) {
-    const refused = await uploadResponse(base, "/demo/uploads/audio?idempotency_key=audio-key-0002", {
+    const refused = await uploadResponse(base, "/app/uploads/audio?idempotency_key=audio-key-0002", {
       Connection: connection,
       "Content-Type": "audio/wav",
       "Content-Length": String(25 * 1024 * 1024 + 1),
@@ -3274,7 +3274,7 @@ test("part content proxy forwards one byte range of an original as 206 and audio
     assert.equal(refused.status, 413, connection);
     assert.equal(refused.headers.connection, "close", connection);
     assert.deepEqual(JSON.parse(refused.data), {
-      code: "demo_request_failed",
+      code: "app_request_failed",
       message: "The audio file is larger than the 25 MB limit.",
       retryable: false,
     });
@@ -3305,8 +3305,8 @@ test("a preview request starts a fresh engine read while an abandoned read unwin
           started.resolve();
           return;
         }
-        const corpus = { corpus_id: "demo", effective_retrieval: { fields: [] } };
-        const data = url.pathname.startsWith("/v0/corpora") ? corpus : { source: { corpus_id: "demo" } };
+        const corpus = { corpus_id: "home", effective_retrieval: { fields: [] } };
+        const data = url.pathname.startsWith("/v0/corpora") ? corpus : { source: { corpus_id: "home" } };
         receive(Object.assign(Readable.from([Buffer.from(preview ? "image bytes" : JSON.stringify(data))]), {
           statusCode: method === "POST" ? 201 : 200,
           headers: preview ? { "content-type": "image/jpeg", etag: '"photo"' } : { "content-type": "application/json" },
@@ -3324,7 +3324,7 @@ test("a preview request starts a fresh engine read while an abandoned read unwin
     if (!server.listening) await once(server, "listening");
     try {
       const url = "http://127.0.0.1:" + server.address().port
-        + "/demo/explore/records/photo/versions/v1/parts/image/content?variant=preview";
+        + "/app/explore/records/photo/versions/v1/parts/image/content?variant=preview";
       const leaving = new AbortController();
       const first = assert.rejects(fetch(url, { signal: leaving.signal }), { name: "AbortError" });
       await started.promise;
@@ -3345,7 +3345,7 @@ test("a preview request starts a fresh engine read while an abandoned read unwin
     env: {
       HOST: "127.0.0.1",
       PORT: "0",
-      QUIVR_DEMO_WARM_FACETS: "false",
+      QUIVR_APP_WARM_FACETS: "false",
       QUIVR_API_URL: "http://127.0.0.1:1",
       QUIVR_API_KEY: "fixture-server-key",
     },
@@ -3372,12 +3372,12 @@ test("previews share one engine read, stay revalidated, bounded and scoped, and 
       res.end(JSON.stringify(data));
     };
     if (url.pathname === "/v0/corpora" && req.method === "GET")
-      return json(200, { items: [{ corpus_id: "demo", name: "My documents" }] });
-    if (url.pathname === "/v0/corpora/demo")
-      return json(200, { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } });
+      return json(200, { items: [{ corpus_id: "home", name: "My documents" }] });
+    if (url.pathname === "/v0/corpora/home")
+      return json(200, { corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } });
     const record = url.pathname.match(/^\/v0\/records\/([^/]+)$/);
     if (record) {
-      const corpus = record[1] === "rec_private" ? "private-corpus" : "demo";
+      const corpus = record[1] === "rec_private" ? "private-corpus" : "home";
       return json(200, { record_id: record[1], source: { corpus_id: corpus, namespace: "photos" } });
     }
     const content = url.pathname.match(/^\/v0\/records\/([^/]+)\/versions\/([^/]+)\/parts\/([^/]+)\/content$/);
@@ -3432,8 +3432,8 @@ test("previews share one engine read, stay revalidated, bounded and scoped, and 
     core.closeAllConnections();
     core.close();
   });
-  const base = await startDemo(t, core.address().port, { DEMO_PASSWORD: "secret", DEMO_PREVIEW_TTL_MS: "400" });
-  const login = await fetch(`${base}/demo/login`, {
+  const base = await startApp(t, core.address().port, { APP_PASSWORD: "secret", APP_PREVIEW_TTL_MS: "400" });
+  const login = await fetch(`${base}/app/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ password: "secret" }),
@@ -3441,7 +3441,7 @@ test("previews share one engine read, stay revalidated, bounded and scoped, and 
   assert.equal(login.status, 200);
   const cookie = login.headers.get("set-cookie").split(";")[0];
   const url = (recordId, partKey = "image", variant = "preview") =>
-    `${base}/demo/explore/records/${recordId}/versions/v_1/parts/${partKey}/content?variant=${variant}`;
+    `${base}/app/explore/records/${recordId}/versions/v_1/parts/${partKey}/content?variant=${variant}`;
   const get = (target, headers = {}, init = {}) => fetch(target, { ...init, headers: { Cookie: cookie, ...headers } });
   const reads = (recordId, partKey = "image") => seen.filter((c) => c.recordId === recordId && c.partKey === partKey);
   const expectedCsp =
@@ -3611,13 +3611,13 @@ test("concurrent thumbnails share one engine read and release a stream when its 
       res.end(JSON.stringify(data));
     };
     if (req.method === "GET" && url.pathname === "/v0/corpora")
-      return json(200, { items: [{ corpus_id: "demo", name: "My documents" }] });
+      return json(200, { items: [{ corpus_id: "home", name: "My documents" }] });
     if (req.method === "POST" && url.pathname === "/v0/corpora")
-      return json(201, { corpus_id: "demo", name: "My documents" });
-    if (req.method === "GET" && url.pathname === "/v0/corpora/demo")
-      return json(200, { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } });
+      return json(201, { corpus_id: "home", name: "My documents" });
+    if (req.method === "GET" && url.pathname === "/v0/corpora/home")
+      return json(200, { corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } });
     if (req.method === "GET" && url.pathname === "/v0/records/rec_thumb")
-      return json(200, { record_id: "rec_thumb", source: { corpus_id: "demo", namespace: "photos" }, current_version_id: "v_1" });
+      return json(200, { record_id: "rec_thumb", source: { corpus_id: "home", namespace: "photos" }, current_version_id: "v_1" });
     const content = url.pathname.match(
       /^\/v0\/records\/([^/]+)\/versions\/([^/]+)\/parts\/([^/]+)\/content$/,
     );
@@ -3652,8 +3652,8 @@ test("concurrent thumbnails share one engine read and release a stream when its 
     core.close();
   });
   // Observe the facade's upstream disconnect directly, without the test relay.
-  const { base } = await spawnDemo(t, core.address().port);
-  const thumbURL = `${base}/demo/explore/records/rec_thumb/versions/v_1/parts/image/content?variant=thumbnail`;
+  const { base } = await spawnApp(t, core.address().port);
+  const thumbURL = `${base}/app/explore/records/rec_thumb/versions/v_1/parts/image/content?variant=thumbnail`;
   const expectedCsp =
     "default-src 'none'; sandbox; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
@@ -3742,9 +3742,9 @@ test("connector kinds are cached stale-while-revalidate and invalidated by mutat
       res.end(JSON.stringify(data));
     };
     if (req.method === "GET" && url.pathname === "/v0/corpora")
-      return json(200, { items: [{ corpus_id: "demo", name: "My documents" }] });
-    if (req.method === "GET" && url.pathname === "/v0/corpora/demo")
-      return json(200, { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } });
+      return json(200, { items: [{ corpus_id: "home", name: "My documents" }] });
+    if (req.method === "GET" && url.pathname === "/v0/corpora/home")
+      return json(200, { corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } });
     if (req.method === "GET" && url.pathname === "/v0/connector-kinds") {
       kindReads += 1;
       return json(200, { items: [{ kind: "rss" }, { kind: "web" }], revision });
@@ -3752,8 +3752,8 @@ test("connector kinds are cached stale-while-revalidate and invalidated by mutat
     if (req.method === "POST" && url.pathname === "/v0/connectors")
       return json(200, {
         connector_id: "connector_x",
-        corpus_id: "demo",
-        source_namespace: "wire-demo",
+        corpus_id: "home",
+        source_namespace: "wire-home",
         kind: "web",
       });
     json(404, { code: "not_found" });
@@ -3764,7 +3764,7 @@ test("connector kinds are cached stale-while-revalidate and invalidated by mutat
     core.closeAllConnections();
     core.close();
   });
-  const base = await startDemo(t, core.address().port, { DEMO_CONNECTOR_KINDS_MS: "200" });
+  const base = await startApp(t, core.address().port, { APP_CONNECTOR_KINDS_MS: "200" });
   const kinds = async () => {
     const response = await fetch(`${base}/v0/connector-kinds`);
     return { status: response.status, data: await response.json() };
@@ -3802,7 +3802,7 @@ test("connector kinds are cached stale-while-revalidate and invalidated by mutat
   const created = await fetch(`${base}/v0/connectors`, {
     method: "POST",
     headers: { Origin: base, "Content-Type": "application/json" },
-    body: JSON.stringify({ corpus_id: "demo", source_namespace: "wire-demo", kind: "web" }),
+    body: JSON.stringify({ corpus_id: "home", source_namespace: "wire-home", kind: "web" }),
   });
   assert.equal(created.status, 200);
   await created.arrayBuffer();
@@ -3817,7 +3817,7 @@ test("the catalog reuses the shared record and version cache", async (t) => {
   const acceptedAt = new Date().toISOString();
   const record = {
     record_id: "rec_shared",
-    source: { corpus_id: "demo", namespace: "wire", record_key: "rec_shared" },
+    source: { corpus_id: "home", namespace: "wire", record_key: "rec_shared" },
     withdrawn: false,
     current_version_id: "v_shared",
   };
@@ -3842,9 +3842,9 @@ test("the catalog reuses the shared record and version cache", async (t) => {
       res.end(JSON.stringify(data));
     };
     if (req.method === "GET" && url.pathname === "/v0/corpora")
-      return json(200, { items: [{ corpus_id: "demo", name: "My documents" }] });
-    if (req.method === "GET" && url.pathname === "/v0/corpora/demo")
-      return json(200, { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } });
+      return json(200, { items: [{ corpus_id: "home", name: "My documents" }] });
+    if (req.method === "GET" && url.pathname === "/v0/corpora/home")
+      return json(200, { corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } });
     if (req.method === "GET" && url.pathname === "/v0/changes")
       return json(200, { items: [], next_cursor: "c0" });
     if (req.method === "GET" && url.pathname === "/v0/changes/stream")
@@ -3886,10 +3886,10 @@ test("the catalog reuses the shared record and version cache", async (t) => {
     core.closeAllConnections();
     core.close();
   });
-  const base = await startDemo(t, core.address().port);
+  const base = await startApp(t, core.address().port);
 
   // The Explorer reads the Record and its Version into the shared cache.
-  const primed = await fetch(`${base}/demo/explore/records/rec_shared`);
+  const primed = await fetch(`${base}/app/explore/records/rec_shared`);
   assert.equal(primed.status, 200);
   assert.equal((await primed.json()).version.version_id, "v_shared");
   assert.equal(versionReads, 1);
@@ -3898,7 +3898,7 @@ test("the catalog reuses the shared record and version cache", async (t) => {
   // The catalog build finds that Version in the shared cache instead of
   // reading it again, by lookup or by a single Version read.
   const built = async () => {
-    const response = await fetch(`${base}/demo/sources/stats`);
+    const response = await fetch(`${base}/app/sources/stats`);
     assert.equal(response.status, 200);
     return response.json();
   };
@@ -3928,24 +3928,24 @@ test("JSON upstream calls decode single-chunk, multi-chunk, gzipped, and capped 
           "Content-Type": "application/json",
           "Server-Timing": "db;dur=1.2",
         });
-        return res.end(JSON.stringify({ items: [{ connector_id: "c1", corpus_id: "demo", source_namespace: "wire" }] }));
+        return res.end(JSON.stringify({ items: [{ connector_id: "c1", corpus_id: "home", source_namespace: "wire" }] }));
       }
       if (mode === "chunked") {
         res.writeHead(200, { "Content-Type": "application/json" });
-        const full = JSON.stringify({ items: [{ connector_id: "c2", corpus_id: "demo", source_namespace: "wire" }] });
+        const full = JSON.stringify({ items: [{ connector_id: "c2", corpus_id: "home", source_namespace: "wire" }] });
         for (let i = 0; i < full.length; i += 17) res.write(full.slice(i, i + 17));
         return res.end();
       }
       if (mode === "gzip") {
         const gz = zlib.gzipSync(
-          JSON.stringify({ items: [{ connector_id: "c3", corpus_id: "demo", source_namespace: "wire" }] }),
+          JSON.stringify({ items: [{ connector_id: "c3", corpus_id: "home", source_namespace: "wire" }] }),
         );
         res.writeHead(200, { "Content-Type": "application/json", "Content-Encoding": "gzip" });
         return res.end(gz);
       }
       if (mode === "oversized") {
         res.writeHead(200, { "Content-Type": "application/json" });
-        return res.end(JSON.stringify({ items: [{ connector_id: "big", corpus_id: "demo", pad: "a".repeat((2 << 20) + 1024) }] }));
+        return res.end(JSON.stringify({ items: [{ connector_id: "big", corpus_id: "home", pad: "a".repeat((2 << 20) + 1024) }] }));
       }
     }
     if (req.method === "GET" && url.pathname === "/v0/records") {
@@ -3953,7 +3953,7 @@ test("JSON upstream calls decode single-chunk, multi-chunk, gzipped, and capped 
       return res.end(JSON.stringify({
         items: [{
           record_id: "rec_big_lookup",
-          source: { corpus_id: "demo", namespace: "wire", record_key: "rec_big_lookup" },
+          source: { corpus_id: "home", namespace: "wire", record_key: "rec_big_lookup" },
           withdrawn: false,
           current_version_id: "v_big",
         }],
@@ -3966,7 +3966,7 @@ test("JSON upstream calls decode single-chunk, multi-chunk, gzipped, and capped 
           index: 0,
           record: {
             record_id: "rec_big_lookup",
-            source: { corpus_id: "demo", namespace: "wire", record_key: "rec_big_lookup" },
+            source: { corpus_id: "home", namespace: "wire", record_key: "rec_big_lookup" },
             withdrawn: false,
             current_version_id: "v_big",
           },
@@ -3988,7 +3988,7 @@ test("JSON upstream calls decode single-chunk, multi-chunk, gzipped, and capped 
     upstream.closeAllConnections();
     upstream.close();
   });
-  const base = await startDemo(t, upstream.address().port);
+  const base = await startApp(t, upstream.address().port);
 
   // Single-chunk response preserves Server-Timing and body.
   const single = await fetch(`${base}/v0/connectors?page_cursor=single`);
@@ -4011,7 +4011,7 @@ test("JSON upstream calls decode single-chunk, multi-chunk, gzipped, and capped 
   assert.equal(oversized.status, 502);
 
   // /v0/records/lookup keeps its 32 MiB cap (a >2 MiB lookup still succeeds).
-  const explored = await fetch(`${base}/demo/explore`);
+  const explored = await fetch(`${base}/app/explore`);
   assert.equal(explored.status, 200);
   const page = await explored.json();
   assert.equal(page.items[0].record_id, "rec_big_lookup");
@@ -4024,7 +4024,7 @@ test("Accept-Encoding fast-path preserves q=0 refusal and GET 200 JSON reuses co
     revision: rev,
     items: Array.from({ length: 40 }, (_, i) => ({
       connector_id: `c_${rev}_${i}`,
-      corpus_id: "demo",
+      corpus_id: "home",
       kind: "rss",
       source_namespace: `Source ${rev}-${i}`,
       enabled: true,
@@ -4034,11 +4034,11 @@ test("Accept-Encoding fast-path preserves q=0 refusal and GET 200 JSON reuses co
     req.resume();
     if (req.method === "POST" && req.url === "/v0/corpora") {
       res.writeHead(201, { "Content-Type": "application/json" });
-      return res.end('{"corpus_id":"demo","name":"My documents","effective_retrieval":{"fields":[]}}');
+      return res.end('{"corpus_id":"home","name":"My documents","effective_retrieval":{"fields":[]}}');
     }
-    if (req.method === "GET" && req.url === "/v0/corpora/demo") {
+    if (req.method === "GET" && req.url === "/v0/corpora/home") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end('{"corpus_id":"demo","name":"My documents","effective_retrieval":{"fields":[]}}');
+      return res.end('{"corpus_id":"home","name":"My documents","effective_retrieval":{"fields":[]}}');
     }
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify(payloadFor(revision)));
@@ -4140,7 +4140,7 @@ test("Accept-Encoding fast-path preserves q=0 refusal and GET 200 JSON reuses co
           "Accept-Encoding": "br",
         },
         "POST",
-        JSON.stringify({ query: "q", corpus_ids: ["demo"] }),
+        JSON.stringify({ query: "q", corpus_ids: ["home"] }),
       );
       assert.equal(post.status, 200);
       assert.equal(post.headers["content-encoding"], "br");
@@ -4155,8 +4155,8 @@ test("Accept-Encoding fast-path preserves q=0 refusal and GET 200 JSON reuses co
     env: {
       HOST: "127.0.0.1",
       PORT: "0",
-      QUIVR_DEMO_WARM_FACETS: "false",
-      DEMO_PASSWORD: "",
+      QUIVR_APP_WARM_FACETS: "false",
+      APP_PASSWORD: "",
       QUIVR_API_URL: `http://127.0.0.1:${upstream.address().port}`,
       QUIVR_API_KEY: "fixture-server-key",
     },
@@ -4171,7 +4171,7 @@ test("Accept-Encoding fast-path preserves q=0 refusal and GET 200 JSON reuses co
   assert.equal(stdout.includes("listening"), true);
 
   // Also verify LRU eviction past 64 distinct GET 200 payloads returns exact data for every revision.
-  const base = await startDemo(t, upstream.address().port);
+  const base = await startApp(t, upstream.address().port);
   for (let rev = 1; rev <= 70; rev++) {
     revision = rev;
     const res = await raw(`${base}/v0/connectors`, { "Accept-Encoding": "br" });
@@ -4218,7 +4218,7 @@ test("logoFor enforces the 16 MiB byte cap with O(1) byte accounting", async (t)
       res.writeHead(200, { "Content-Type": "application/json" });
       return res.end(JSON.stringify({
         connector_id: `rss_${match[1]}`,
-        corpus_id: "demo",
+        corpus_id: "home",
         kind: "rss",
         source_namespace: `Feed ${match[1]}`,
         config: { url: `${origin}/feed/${match[1]}` },
@@ -4235,13 +4235,13 @@ test("logoFor enforces the 16 MiB byte cap with O(1) byte accounting", async (t)
     site.closeAllConnections();
     site.close();
   });
-  const base = await startDemo(t, upstream.address().port, {
-    DEMO_FEED_PRIVATE_ORIGINS: origin,
+  const base = await startApp(t, upstream.address().port, {
+    APP_FEED_PRIVATE_ORIGINS: origin,
   });
 
   // 34 * 500 KiB = 17,000 KiB > 16 MiB (16,384 KiB), so the oldest logos are evicted.
   for (let i = 0; i < 34; i++) {
-    const r = await fetch(`${base}/demo/sources/logo/rss_${i}`);
+    const r = await fetch(`${base}/app/sources/logo/rss_${i}`);
     assert.equal(r.status, 200, `rss_${i}`);
     assert.equal((await r.arrayBuffer()).byteLength, bigPng.length);
   }
@@ -4249,13 +4249,13 @@ test("logoFor enforces the 16 MiB byte cap with O(1) byte accounting", async (t)
   assert.equal(iconHits.get("33"), 1);
 
   // The newest logo is still cached; the oldest logo was evicted and is refetched.
-  assert.equal((await fetch(`${base}/demo/sources/logo/rss_33`)).status, 200);
+  assert.equal((await fetch(`${base}/app/sources/logo/rss_33`)).status, 200);
   assert.equal(iconHits.get("33"), 1, "newest logo remains cached");
-  assert.equal((await fetch(`${base}/demo/sources/logo/rss_0`)).status, 200);
+  assert.equal((await fetch(`${base}/app/sources/logo/rss_0`)).status, 200);
   assert.equal(iconHits.get("0"), 2, "oldest logo was evicted when byte cap was exceeded");
 });
 
-test("GET /demo/explore/stream streams fast before deep with X-Accel-Buffering: no, propagates close aborts, and keeps /demo/explore intact", async (t) => {
+test("GET /app/explore/stream streams fast before deep with X-Accel-Buffering: no, propagates close aborts, and keeps /app/explore intact", async (t) => {
   const PROFILES = [
     { name: "deep", aliases: ["deep", "default"], provider: { kind: "plugin", plugin_id: "rerank" } },
     { name: "default", aliases: ["fast"], provider: { kind: "engine" } },
@@ -4273,7 +4273,7 @@ test("GET /demo/explore/stream streams fast before deep with X-Accel-Buffering: 
     score,
     title,
     text: `Body for ${title}`,
-    source: { corpus_id: "demo", namespace: "wire", record_key: recordId },
+    source: { corpus_id: "home", namespace: "wire", record_key: recordId },
     common_metadata: { published_at: "2026-06-01T10:00:00Z", source_type: "news_item" },
   });
 
@@ -4284,11 +4284,11 @@ test("GET /demo/explore/stream streams fast before deep with X-Accel-Buffering: 
 
     if (req.method === "POST" && req.url === "/v0/corpora") {
       res.writeHead(201, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }));
+      return res.end(JSON.stringify({ corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } }));
     }
-    if (req.method === "GET" && req.url === "/v0/corpora/demo") {
+    if (req.method === "GET" && req.url === "/v0/corpora/home") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify({ corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } }));
+      return res.end(JSON.stringify({ corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } }));
     }
     if (req.method === "GET" && req.url === "/v0/search/profiles") {
       res.writeHead(200, { "Content-Type": "application/json" });
@@ -4340,16 +4340,16 @@ test("GET /demo/explore/stream streams fast before deep with X-Accel-Buffering: 
     upstream.close();
   });
 
-  const { base } = await spawnDemo(t, upstream.address().port);
+  const { base } = await spawnApp(t, upstream.address().port);
 
   // 1. Invalid parameters fail with HTTP 422 JSON BEFORE opening an SSE stream.
-  const bad = await fetch(`${base}/demo/explore/stream?q=port&limit=999`);
+  const bad = await fetch(`${base}/app/explore/stream?q=port&limit=999`);
   assert.equal(bad.status, 422);
   assert.match(bad.headers.get("content-type") || "", /application\/json/);
 
-  // 2. GET /demo/explore/stream emits event: fast immediately while deep is still held,
+  // 2. GET /app/explore/stream emits event: fast immediately while deep is still held,
   //    then emits event: deep + event: done once released, with X-Accel-Buffering: no.
-  const streamRes = await fetch(`${base}/demo/explore/stream?q=port&modality=text`);
+  const streamRes = await fetch(`${base}/app/explore/stream?q=port&modality=text`);
   assert.equal(streamRes.status, 200);
   assert.equal(streamRes.headers.get("content-type"), "text/event-stream; charset=utf-8");
   assert.equal(streamRes.headers.get("cache-control"), "no-store");
@@ -4394,17 +4394,17 @@ test("GET /demo/explore/stream streams fast before deep with X-Accel-Buffering: 
   assert.equal(await readNextFrame(), null);
 
   // Repeating the same streamed query hits the warm deep cache and does not re-record Server-Timing.
-  const phasesBeforeCachedStream = await (await fetch(`${base}/demo/admin/search-phases`)).json();
-  const cachedStreamRes = await fetch(`${base}/demo/explore/stream?q=port&modality=text`);
+  const phasesBeforeCachedStream = await (await fetch(`${base}/app/admin/search-phases`)).json();
+  const cachedStreamRes = await fetch(`${base}/app/explore/stream?q=port&modality=text`);
   assert.equal(cachedStreamRes.status, 200);
   const cachedStreamBody = await cachedStreamRes.text();
   assert.match(cachedStreamBody, /event: deep/);
   assert.doesNotMatch(cachedStreamBody, /event: fast/);
-  const phasesAfterCachedStream = await (await fetch(`${base}/demo/admin/search-phases`)).json();
+  const phasesAfterCachedStream = await (await fetch(`${base}/app/admin/search-phases`)).json();
   assert.equal(phasesAfterCachedStream.searches, phasesBeforeCachedStream.searches);
 
-  // 3. Non-streaming GET /demo/explore remains 100% intact with JSON + Server-Timing.
-  const jsonRes = await fetch(`${base}/demo/explore?q=json-check&modality=text`);
+  // 3. Non-streaming GET /app/explore remains 100% intact with JSON + Server-Timing.
+  const jsonRes = await fetch(`${base}/app/explore?q=json-check&modality=text`);
   assert.equal(jsonRes.status, 200);
   assert.match(jsonRes.headers.get("content-type") || "", /application\/json/);
   assert.match(jsonRes.headers.get("server-timing") || "", /rerank;dur=350/);
@@ -4422,7 +4422,7 @@ test("GET /demo/explore/stream streams fast before deep with X-Accel-Buffering: 
   upstreamClosed.deep = Promise.withResolvers();
 
   const abortController = new AbortController();
-  const pendingRes = await fetch(`${base}/demo/explore/stream?q=abort-both&modality=text`, {
+  const pendingRes = await fetch(`${base}/app/explore/stream?q=abort-both&modality=text`, {
     signal: abortController.signal,
   });
   assert.equal(pendingRes.status, 200);

@@ -1,15 +1,15 @@
-// Measures the demo against perf/budgets.json (THE-1041): each page's load
+// Measures the app against perf/budgets.json (THE-1041): each page's load
 // (LCP, CLS, JavaScript) under a 4G-class link, the slowest interactions
 // (INP), the facade's endpoints (p50, p95 and what they waited on in the
 // core) and, on request, how long an alert takes to catch a new text.
 //
-//   QUIVR_DEMO_URL=https://… QUIVR_DEMO_PASSWORD=… npm run perf --prefix quivr-search
+//   QUIVR_APP_URL=https://… QUIVR_APP_PASSWORD=… npm run perf --prefix quivr-search
 //
-// QUIVR_DEMO_URL     the demo to measure (default http://127.0.0.1:5183)
-// QUIVR_DEMO_PASSWORD  its shared password, if it has one
+// QUIVR_APP_URL     the app to measure (default http://127.0.0.1:5183)
+// QUIVR_APP_PASSWORD  its shared password, if it has one
 // PERF_RUNS          loads per page and interaction sessions (default 3)
 // PERF_ALERT_LAG     1 adds a text and an alert to measure the catch delay:
-//                    only on a demo you may write to (make demo-perf sets it)
+//                    only on an app you may write to (make demo-perf sets it)
 // PERF_REPORT        a file for the JSON report
 // Exits 1 when a budget is exceeded. Endpoint budgets hold for the seeded
 // local stack only: a remote deployment's endpoints are reported, not checked.
@@ -17,8 +17,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import { breaches as check, worstStatus } from "./check.mjs";
 
-const base = (process.env.QUIVR_DEMO_URL || "http://127.0.0.1:5183").replace(/\/$/, "");
-const password = process.env.QUIVR_DEMO_PASSWORD || "";
+const base = (process.env.QUIVR_APP_URL || "http://127.0.0.1:5183").replace(/\/$/, "");
+const password = process.env.QUIVR_APP_PASSWORD || "";
 const runs = Number(process.env.PERF_RUNS || 3);
 const budgets = JSON.parse(readFileSync(new URL("budgets.json", import.meta.url)));
 const local = ["127.0.0.1", "localhost", "[::1]"].includes(new URL(base).hostname);
@@ -59,7 +59,7 @@ function observe() {
 async function context(browser) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   if (password) {
-    const login = await ctx.request.post(base + "/demo/login", {
+    const login = await ctx.request.post(base + "/app/login", {
       data: { password },
       headers: { Origin: base },
     });
@@ -169,13 +169,13 @@ async function api(path, init = {}) {
 
 async function endpoints() {
   if (password) {
-    const login = await api("/demo/login", { method: "POST", body: JSON.stringify({ password }) });
+    const login = await api("/app/login", { method: "POST", body: JSON.stringify({ password }) });
     api.cookie = (login.headers.get("set-cookie") || "").split(";")[0];
   }
   const json = async (path) => (await api(path)).json();
-  const { corpus_id: corpus } = await json("/demo/session");
-  const alerts = (await json("/demo/alerts")).items || [];
-  const feed = (await json("/demo/feed")).items || [];
+  const { corpus_id: corpus } = await json("/app/session");
+  const alerts = (await json("/app/alerts")).items || [];
+  const feed = (await json("/app/feed")).items || [];
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const day = (offset) => new Date(today.getTime() + offset * 864e5).toISOString();
@@ -183,13 +183,13 @@ async function endpoints() {
   const post = (body) => ({ method: "POST", body: JSON.stringify(body) });
   const search = (mode) => post({ query: "port grève", mode, profile: "default", limit: 50, corpus_ids: [corpus] });
   const calls = {
-    "GET /demo/feed": ["/demo/feed"],
-    "GET /demo/feed/days": ["/demo/feed/days?bounds=" + encodeURIComponent(bounds)],
-    "GET /demo/feed/page": [`/demo/feed/page?after=${encodeURIComponent(day(-1))}&before=${encodeURIComponent(day(1))}`],
-    "GET /demo/alerts": ["/demo/alerts"],
-    ...(alerts[0] && { "GET /demo/alerts/:id": ["/demo/alerts/" + alerts[0].alert_id] }),
-    "POST /demo/alerts/preview": ["/demo/alerts/preview", post({ expression: { kind: "keywords", match: { term: "port" } } })],
-    "GET /demo/admin": ["/demo/admin"],
+    "GET /app/feed": ["/app/feed"],
+    "GET /app/feed/days": ["/app/feed/days?bounds=" + encodeURIComponent(bounds)],
+    "GET /app/feed/page": [`/app/feed/page?after=${encodeURIComponent(day(-1))}&before=${encodeURIComponent(day(1))}`],
+    "GET /app/alerts": ["/app/alerts"],
+    ...(alerts[0] && { "GET /app/alerts/:id": ["/app/alerts/" + alerts[0].alert_id] }),
+    "POST /app/alerts/preview": ["/app/alerts/preview", post({ expression: { kind: "keywords", match: { term: "port" } } })],
+    "GET /app/admin": ["/app/admin"],
     "GET /v0/connectors": ["/v0/connectors"],
     "POST /v0/search lexical": ["/v0/search", search("lexical")],
     "POST /v0/search hybrid": ["/v0/search", search("hybrid")],
@@ -230,11 +230,11 @@ async function endpoints() {
 // How long an alert takes to catch a text added now, with an alert kept for it.
 async function alertLag() {
   const term = "sondedelai";
-  let alert = ((await (await api("/demo/alerts")).json()).items || []).find(
+  let alert = ((await (await api("/app/alerts")).json()).items || []).find(
     (a) => a.name === "Sonde de délai" && a.expression?.match?.term === term,
   );
   if (!alert)
-    alert = await (await api("/demo/alerts", {
+    alert = await (await api("/app/alerts", {
       method: "POST",
       body: JSON.stringify({
         // One key for every run: a retry after a half-made alert completes it.
@@ -243,7 +243,7 @@ async function alertLag() {
         expression: { kind: "keywords", match: { term } },
       }),
     })).json();
-  const { corpus_id: corpus } = await (await api("/demo/session")).json();
+  const { corpus_id: corpus } = await (await api("/app/session")).json();
   const lags = [];
   for (let i = 0; i < 5; i++) {
     const key = `perf-lag-${Date.now()}-${i}`;
@@ -252,14 +252,14 @@ async function alertLag() {
       method: "POST",
       body: JSON.stringify({
         idempotency_key: key,
-        source: { corpus_id: corpus, namespace: "web-demo", record_key: key },
+        source: { corpus_id: corpus, namespace: "web-app", record_key: key },
         content: { kind: "text", text: `Mesure du délai d’alerte ${term} ${key}.` },
       }),
     });
     if (!added.ok) throw new Error(`The probe text was refused (HTTP ${added.status})`);
     for (;;) {
       if (Date.now() - started > 300000) throw new Error("No catch within 5 minutes");
-      const detail = await (await api("/demo/alerts/" + alert.alert_id)).json();
+      const detail = await (await api("/app/alerts/" + alert.alert_id)).json();
       if ((detail.matches || []).some((m) => `${m.title} ${m.excerpt}`.includes(key))) break;
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
@@ -298,7 +298,7 @@ console.log(`\n${base} — ${profile.about}\n`);
 console.table(report.pages);
 console.table(report.interactions);
 console.log(`INP (slowest interaction, median of ${runs} sessions): ${report.inp_ms} ms`);
-if (report.skipped.length) console.log(`Not measured, nothing to click on this demo: ${report.skipped.join(", ")}`);
+if (report.skipped.length) console.log(`Not measured, nothing to click on this app: ${report.skipped.join(", ")}`);
 console.table(report.endpoints);
 if (report.alert_lag) console.log("Alert catch delay:", report.alert_lag);
 if (process.env.PERF_REPORT) writeFileSync(process.env.PERF_REPORT, JSON.stringify(report, null, 2));

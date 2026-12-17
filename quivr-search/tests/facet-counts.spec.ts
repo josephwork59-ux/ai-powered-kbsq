@@ -1,21 +1,21 @@
 import { expect, test } from "@playwright/test";
 import { once } from "node:events";
-import { createMixedFakeCore, startDemoServer } from "./demo-tester-army-fixture.mjs";
+import { createMixedFakeCore, startAppServer } from "./demo-tester-army-fixture.mjs";
 
 test("text categories survive tab switches and clear after corpus removal or sign-out", async ({ page }) => {
   const core = createMixedFakeCore();
-  let demo: Awaited<ReturnType<typeof startDemoServer>> | undefined;
+  let app: Awaited<ReturnType<typeof startAppServer>> | undefined;
   try {
     core.server.listen(0, "127.0.0.1");
     await once(core.server, "listening");
     const address = core.server.address();
     if (!address || typeof address === "string") throw new Error("Expected TCP port");
-    demo = await startDemoServer(address.port, "");
+    app = await startAppServer(address.port, "");
     const requests: { corpora: string | null; modality: string | null; accuracy: string | null; fields: string[] }[] = [];
     let signedOut = false;
     let signedBackIn = false;
     await page.clock.install();
-    await page.route("**/demo/explore/facets?*", async (route) => {
+    await page.route("**/app/explore/facets?*", async (route) => {
       const params = new URL(route.request().url()).searchParams;
       const fields = (params.get("fields") || params.get("field") || "").split(",");
       requests.push({ corpora: params.get("corpora"), modality: params.get("modality"), accuracy: params.get("accuracy"), fields });
@@ -37,7 +37,7 @@ test("text categories survive tab switches and clear after corpus removal or sig
         fields: fields.map((field) => ({ field, type: "string", values: [{ value, count: 579423 }] })),
       } });
     });
-    await page.goto(demo.baseUrl + "/?view=explorer&modality=text");
+    await page.goto(app.baseUrl + "/?view=explorer&modality=text");
     const column = page.getByRole("complementary", { name: "Filters" });
     const values = column.locator(".facet .facet-label");
     const localized = page.getByText("Connection interrupted. Try again in a moment.", { exact: false });
@@ -99,7 +99,7 @@ test("text categories survive tab switches and clear after corpus removal or sig
     }]);
   } finally {
     try {
-      await demo?.close();
+      await app?.close();
     } finally {
       core.server.closeAllConnections();
       core.server.close();

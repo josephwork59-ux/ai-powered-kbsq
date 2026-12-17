@@ -245,7 +245,7 @@ export default function App() {
     try {
       sessionRead.current ??= session().finally(() => { sessionRead.current = null; });
       const config = await sessionRead.current;
-      // The facade returns 200 for signed-in sessions and passwordless demos.
+      // The facade returns 200 for signed-in sessions and passwordless apps.
       setCorpus(config.corpus_id);
       const served = config as typeof config & AgentSession;
       setAgent(
@@ -402,7 +402,7 @@ function Dashboard({
     null,
   );
   const [openSource, setOpenSource] = useState<string | null>(null);
-  // Every corpus the demo reads; the feed and the Explorer each span some.
+  // Every corpus the app reads; the feed and the Explorer each span some.
   const [allCorpora, setAllCorpora] = useState<Corpus[]>([]);
   // Whether the corpora were read, or could not be: the Explorer types its
   // restored filters with them, and goes on without them on a failure.
@@ -443,7 +443,7 @@ function Dashboard({
   const focused = view === "explorer" || view === "agent";
   const scope = scopeOf(feedCorpora, corpus);
   // The corpora the Explorer reads: "Tous" waits for the list of corpora,
-  // and is the demo corpus alone when that list cannot be read.
+  // and is the home corpus alone when that list cannot be read.
   const explorerPicked = useMemo(
     () =>
       explored.length
@@ -513,7 +513,7 @@ function Dashboard({
         });
       }
       setAllCorpora(items);
-      // A corpus the address names that the demo no longer reads is dropped.
+      // A corpus the address names that the app no longer reads is dropped.
       setFeedCorpora((ids) => {
         const kept = ids.filter((id) => known.has(id));
         return kept.length === ids.length ? ids : kept.length ? kept : [corpus];
@@ -729,7 +729,7 @@ function Dashboard({
           );
           if (target !== "admin") return tab;
           // Admin sits at the bottom, under the two tools: adding a text
-          // (mostly for demos) and pausing arrivals.
+          // (mostly for apps) and pausing arrivals.
           return (
             <div key={target} className="rail-foot">
               <button

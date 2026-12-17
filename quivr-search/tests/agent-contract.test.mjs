@@ -1,4 +1,4 @@
-// Owner of the wire contract of POST /demo/agent/stream: what a browser built
+// Owner of the wire contract of POST /app/agent/stream: what a browser built
 // on @ai-sdk/react reads. The sample turn goes through the SDK's own client
 // path (DefaultChatTransport, then readUIMessageStream), so a chunk it would
 // reject, or a part it would not fold into the message, fails here.
@@ -10,7 +10,7 @@ import { SAMPLE_ABSTENTION_TURN_CHUNKS, SAMPLE_AUDIO_CITATION_CHUNK, SAMPLE_PART
 
 async function fold(sse) {
   const transport = new DefaultChatTransport({
-    api: "/demo/agent/stream",
+    api: "/app/agent/stream",
     fetch: async () => new Response(sse, { headers: { "content-type": "text/event-stream" } }),
   });
   const stream = await transport.sendMessages({

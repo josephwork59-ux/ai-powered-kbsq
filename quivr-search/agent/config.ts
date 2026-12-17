@@ -1,6 +1,6 @@
 // Agent configuration, read once from the environment. A missing or invalid
 // setting disables the agent (`agent_enabled: false`, 503 on the stream); it never
-// stops the demo from starting. No real endpoint is hardcoded anywhere.
+// stops the app from starting. No real endpoint is hardcoded anywhere.
 import type { AgentSessionFields } from "./contract.ts";
 
 export const MODEL_APIS = ["chat", "responses"] as const;
@@ -58,9 +58,9 @@ export function readAgentConfig(env: Env): AgentConfig {
     apis: {},
     mcpUrl: clean(env.QUIVR_MCP_URL) || (core ? `${core}/mcp` : ""),
     mcpKey: clean(env.QUIVR_MCP_READ_API_KEY) || clean(env.QUIVR_API_KEY),
-    maxConcurrent: Math.max(1, Number.parseInt(clean(env.DEMO_AGENT_MAX_CONCURRENCY), 10) || 16),
-    initialSearch: clean(env.DEMO_AGENT_INITIAL_SEARCH).toLowerCase() !== "false",
-    views: clean(env.DEMO_AGENT_VIEWS).toLowerCase() !== "false",
+    maxConcurrent: Math.max(1, Number.parseInt(clean(env.APP_AGENT_MAX_CONCURRENCY), 10) || 16),
+    initialSearch: clean(env.APP_AGENT_INITIAL_SEARCH).toLowerCase() !== "false",
+    views: clean(env.APP_AGENT_VIEWS).toLowerCase() !== "false",
   };
   // `id=api` pairs, e.g. `model-a=responses,model-b=chat`. Only selectable models are read.
   const apis: Record<string, ModelApi> = {};
@@ -74,7 +74,7 @@ export function readAgentConfig(env: Env): AgentConfig {
     else unknown.push(entry);
   }
   config.apis = apis;
-  if (clean(env.DEMO_AGENT_ENABLED) !== "true") return { ...config, reason: "DEMO_AGENT_ENABLED is not true" };
+  if (clean(env.APP_AGENT_ENABLED) !== "true") return { ...config, reason: "APP_AGENT_ENABLED is not true" };
   if (unknown.length)
     return { ...config, reason: `AZURE_FOUNDRY_MODEL_APIS has an entry that is not "<listed model>=chat|responses" (${unknown.length})` };
   const missing = [
@@ -101,7 +101,7 @@ export function readAgentConfig(env: Env): AgentConfig {
 /** The API a deployment is called through. */
 export const apiOf = (config: AgentConfig, model: string): ModelApi => config.apis[model] ?? "chat";
 
-/** The fields `GET /demo/session` adds; always present. */
+/** The fields `GET /app/session` adds; always present. */
 export function sessionFields(config: AgentConfig): AgentSessionFields {
   return config.enabled
     ? { agent_enabled: true, agent_models: [...config.models], agent_default_model: config.defaultModel }

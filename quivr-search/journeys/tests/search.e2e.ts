@@ -5,7 +5,7 @@ import { headlineWord, resultsFor } from '../support/headline.ts';
 // Journey 3 of Spec 26: a word from a visible headline finds articles, with
 // "Idées proches" on and off. Search modes themselves are owned by
 // quivr-search/tests/dashboard.spec.ts.
-test('a word from a headline finds articles, with and without close ideas', { session: 'demo', tags: ['live'] }, async ({ app, screen }) => {
+test('a word from a headline finds articles, with and without close ideas', { session: 'home', tags: ['live'] }, async ({ app, screen }) => {
   await app.open('/');
   const word = await headlineWord(screen);
   const box = screen.getByRole('searchbox', 'Search the feed');

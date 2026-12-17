@@ -11,7 +11,7 @@
 //   PHRASE  := '"' characters '"'              \" and \\ escape a quote and a backslash
 //   FIELD   := name ":" ( WORD | PHRASE )      name is [a-z][a-z0-9_]*
 //
-// Messages are in French for the demo; the grammar is the plugin's.
+// Messages are in French for the app; the grammar is the plugin's.
 
 export type KeywordNode =
   | { term: string }

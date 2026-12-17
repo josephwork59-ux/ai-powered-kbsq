@@ -182,7 +182,7 @@ function HourStats({
   return null;
 }
 
-/** The demo corpus's sources a connector plugin collects, by kind. */
+/** The home corpus's sources a connector plugin collects, by kind. */
 function sourcesOf(row: PluginRow, connectors: Connector[]) {
   const kinds = row.roles
     .filter((r) => r.startsWith("connector:"))

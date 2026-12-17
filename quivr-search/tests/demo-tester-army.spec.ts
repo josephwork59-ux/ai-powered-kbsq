@@ -8,7 +8,7 @@ import {
   ROOT,
   createMixedFakeCore,
   runCli,
-  startDemoServer,
+  startAppServer,
 } from "./demo-tester-army-fixture.mjs";
 
 interface ArmyFailure {
@@ -43,14 +43,14 @@ test.describe("demo-tester-army Playwright end-to-end self-test", () => {
     await once(core.server, "listening");
     const addr = core.server.address();
     if (!addr || typeof addr === "string") throw new Error("Expected TCP port");
-    const demo = await startDemoServer(addr.port, secretPassword);
+    const app = await startAppServer(addr.port, secretPassword);
     const workDir = await mkdtemp(join(tmpdir(), "demo-tester-army-e2e-pass-"));
 
     try {
       const reportDir = join(workDir, "pass");
       const res = await runCli(["--report-dir", reportDir, "--timeout-ms", "8000"], {
-        DEMO_URL: demo.baseUrl,
-        DEMO_PASSWORD: secretPassword,
+        APP_URL: app.baseUrl,
+        APP_PASSWORD: secretPassword,
       });
       expect(res.code, `stdout:\n${res.stdout}\nstderr:\n${res.stderr}`).toBe(0);
 
@@ -60,7 +60,7 @@ test.describe("demo-tester-army Playwright end-to-end self-test", () => {
 
       expect(report.summary.passed_all).toBe(true);
       expect(report.summary.failed).toBe(0);
-      expect(report.corpora_tested).toEqual(["demo", "archive", "photos"]);
+      expect(report.corpora_tested).toEqual(["home", "archive", "photos"]);
       expect(report.ui.map((v) => `${v.viewport}:${v.width}x${v.height}`)).toEqual([
         "desktop:1440x900",
         "mobile:390x844",
@@ -75,12 +75,12 @@ test.describe("demo-tester-army Playwright end-to-end self-test", () => {
 
       for (const blob of [res.stdout, res.stderr, jsonRaw, mdRaw]) {
         expect(blob).not.toContain(secretPassword);
-        expect(blob).not.toContain("quivr_demo=");
+        expect(blob).not.toContain("quivr_app=");
       }
       expect(mdRaw).toContain("# Quivr Demo Tester Army Report");
       expect(mdRaw).toContain("Status:** PASS");
     } finally {
-      await demo.close();
+      await app.close();
       core.server.closeAllConnections();
       core.server.close();
       await rm(workDir, { recursive: true, force: true });
@@ -99,14 +99,14 @@ test.describe("demo-tester-army Playwright end-to-end self-test", () => {
     await once(core.server, "listening");
     const addr = core.server.address();
     if (!addr || typeof addr === "string") throw new Error("Expected TCP port");
-    const demo = await startDemoServer(addr.port, secretPassword);
+    const app = await startAppServer(addr.port, secretPassword);
     const workDir = await mkdtemp(join(tmpdir(), "demo-tester-army-e2e-fail-"));
 
     try {
       const reportDir = join(workDir, "fail");
       const res = await runCli(["--report-dir", reportDir, "--timeout-ms", "5000", "--json"], {
-        DEMO_URL: demo.baseUrl,
-        DEMO_PASSWORD: secretPassword,
+        APP_URL: app.baseUrl,
+        APP_PASSWORD: secretPassword,
       });
       expect(res.code).not.toBe(0);
 
@@ -121,7 +121,7 @@ test.describe("demo-tester-army Playwright end-to-end self-test", () => {
 
       for (const blob of [res.stdout, res.stderr, jsonRaw, mdRaw]) {
         expect(blob).not.toContain(secretPassword);
-        expect(blob).not.toContain("quivr_demo=");
+        expect(blob).not.toContain("quivr_app=");
       }
 
       const failedNames = report.failures.map((f) => `${f.phase}:${f.name}`);
@@ -141,7 +141,7 @@ test.describe("demo-tester-army Playwright end-to-end self-test", () => {
       expect(existsSync(desktopImgFail!.screenshot!)).toBe(true);
       expect(existsSync(mobileImgFail!.screenshot!)).toBe(true);
     } finally {
-      await demo.close();
+      await app.close();
       core.server.closeAllConnections();
       core.server.close();
       await rm(workDir, { recursive: true, force: true });

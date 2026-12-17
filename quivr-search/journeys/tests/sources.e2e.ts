@@ -4,16 +4,16 @@ import { WRITES_ONLY_LOCALLY, runWord, writable } from '../support/target.ts';
 
 // Journeys 5 and 6 of Spec 26. Discovery, intervals, errors and health rules
 // are owned by quivr-search/tests/sources.spec.ts and connectors.spec.ts.
-test('the Sources tab lists the demo’s sources', { session: 'demo', tags: ['live'] }, async ({ app, screen }) => {
+test('the Sources tab lists the app’s sources', { session: 'home', tags: ['live'] }, async ({ app, screen }) => {
   await app.open('/?view=sources');
   await expect(screen.getByRole('heading', { name: 'Sources', level: 1 })).toBeVisible({ timeout: 15_000 });
   await expect(screen.getByRole('list', 'Sources').getByRole('listitem').first()).toBeVisible({ timeout: 15_000 });
   await app.screenshot('sources');
 });
 
-test('a source from the local test site is added, then removed', { session: 'demo', tags: ['local'] }, async ({ app, screen }) => {
-  const feeds = process.env.QUIVR_DEMO_FEEDS_URL;
-  test.skip(!writable(app.baseUrl) || !feeds, `${WRITES_ONLY_LOCALLY}, with QUIVR_DEMO_FEEDS_URL`);
+test('a source from the local test site is added, then removed', { session: 'home', tags: ['local'] }, async ({ app, screen }) => {
+  const feeds = process.env.QUIVR_APP_FEEDS_URL;
+  test.skip(!writable(app.baseUrl) || !feeds, `${WRITES_ONLY_LOCALLY}, with QUIVR_APP_FEEDS_URL`);
   const name = `Journal ${runWord()}`;
   // The test site numbers its synthetic sources; one of its own keeps this source apart.
   const site = 100 + Math.floor(Math.random() * 900);

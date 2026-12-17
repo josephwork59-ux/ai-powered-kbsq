@@ -7,7 +7,7 @@ test("search gives the engine's 25-second cap transport headroom", async (t) => 
   const deadline = t.mock.method(AbortSignal, "timeout", () => new AbortController().signal);
   t.mock.method(globalThis, "fetch", async () => Response.json({ items: [] }));
 
-  await search("harbor", "lexical", "demo");
+  await search("harbor", "lexical", "home");
   await searchImages({ query_blob_id: "blob_seed" });
 
   assert.deepEqual(deadline.mock.calls.map((call) => call.arguments[0]), [35_000, 40_000]);
@@ -26,7 +26,7 @@ test("JSON reads localize proxy errors and preserve structured API errors", asyn
 
   for (const [status, contentType, body, expected] of cases) {
     response = new Response(body, { status, headers: contentType ? { "Content-Type": contentType } : {} });
-    await assert.rejects(request("/demo/explore/facets"), (error) => {
+    await assert.rejects(request("/app/explore/facets"), (error) => {
       assert.ok(error instanceof APIError);
       assert.equal(error.status, expected);
       assert.equal(error.retryable, true);
@@ -61,10 +61,10 @@ test("WebKit body-read failure is localized unless its caller has cancelled", as
     return response;
   });
 
-  await assert.rejects(request("/demo/explore/facets"), (error) =>
+  await assert.rejects(request("/app/explore/facets"), (error) =>
     error instanceof APIError && error.status === 503 && error.retryable && error.message !== pattern.message);
   cancel = true;
-  await assert.rejects(request("/demo/explore/facets", undefined, caller.signal), (error) => error === pattern);
+  await assert.rejects(request("/app/explore/facets", undefined, caller.signal), (error) => error === pattern);
 });
 
 test("without AbortSignal.any a JSON read handles both caller abort and deadline", async (t) => {
@@ -84,14 +84,14 @@ test("without AbortSignal.any a JSON read handles both caller abort and deadline
       started.resolve();
     }),
   );
-  const cancelled = request("/demo/explore/facets", undefined, caller.signal);
+  const cancelled = request("/app/explore/facets", undefined, caller.signal);
   await started.promise;
   const reason = new DOMException("Annulé", "AbortError");
   caller.abort(reason);
   await assert.rejects(cancelled, (error) => error === reason);
 
   started = Promise.withResolvers();
-  const expired = request("/demo/explore/facets", undefined, new AbortController().signal);
+  const expired = request("/app/explore/facets", undefined, new AbortController().signal);
   await started.promise;
   deadline.abort(new DOMException("Expiré", "TimeoutError"));
   await assert.rejects(expired, (error) => error instanceof APIError && error.status === 503 && error.retryable);

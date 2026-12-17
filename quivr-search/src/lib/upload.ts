@@ -99,7 +99,7 @@ export async function uploadImage(
     ? AbortSignal.any([options.signal, AbortSignal.timeout(timeout)])
     : AbortSignal.timeout(timeout);
 
-  const response = await fetch(`/demo/uploads/image?${params}`, {
+  const response = await fetch(`/app/uploads/image?${params}`, {
     method: "POST",
     headers: { "Content-Type": mediaType },
     body: file,
@@ -120,7 +120,7 @@ export async function uploadImage(
     } catch {
       data = {};
     }
-    if (data.code === "demo_corpus_changed") location.reload();
+    if (data.code === "home_corpus_changed") location.reload();
     throw new APIError(
       response.status,
       typeof data.message === "string" && data.message

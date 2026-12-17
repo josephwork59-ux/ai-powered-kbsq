@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { fakeEngine } from "./fake-engine";
 
-const CORPUS = { corpus_id: "demo", name: "My documents", demo: true, common: [], own: [] };
+const CORPUS = { corpus_id: "home", name: "My documents", home: true, common: [], own: [] };
 const VERSIONS = ["ver_3", "ver_2", "ver_1"];
 
 const version = (versionId: string) => ({
@@ -22,7 +22,7 @@ const version = (versionId: string) => ({
 const detail = {
   record: {
     record_id: "rec_versions",
-    source: { corpus_id: "demo", namespace: "web-demo", record_key: "key-rec_versions" },
+    source: { corpus_id: "home", namespace: "web-app", record_key: "key-rec_versions" },
     withdrawn: false,
     current_version_id: "ver_3",
   },
@@ -36,7 +36,7 @@ const versionIdOf = (url: string) => new URL(url).pathname.split("/").at(-1)!;
 
 async function openRecord(page: Page, hold: Promise<void> = Promise.resolve()) {
   const requested: string[] = [];
-  await page.route(/\/demo\/explore\/records\/rec_versions$/, (route) =>
+  await page.route(/\/app\/explore\/records\/rec_versions$/, (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(detail) }),
   );
   await page.route(/\/v0\/records\/rec_versions\/versions\/[\w-]+$/, async (route) => {

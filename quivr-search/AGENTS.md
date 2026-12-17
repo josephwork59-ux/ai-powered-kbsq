@@ -1,4 +1,4 @@
-# Demo test ownership
+# App test ownership
 
 Follow the [testing standard](../docs/agents/testing.md) before changing tests.
 

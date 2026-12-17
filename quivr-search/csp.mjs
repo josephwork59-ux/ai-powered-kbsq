@@ -67,7 +67,7 @@ export function parseThumbnailImgOrigins(raw, warn) {
 }
 
 /**
- * Build the demo page Content-Security-Policy header.
+ * Build the app page Content-Security-Policy header.
  * With no configured thumbnail origins, `img-src 'self' data:` is unchanged.
  */
 export function buildPageCsp(thumbnailOrigins = []) {

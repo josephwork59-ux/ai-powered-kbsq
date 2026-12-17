@@ -1,12 +1,12 @@
 // A synthetic Quivr core behind the routes the facade calls: RSS-like
 // Records spread over several days, a few connectors and keyword alerts.
 // The facade tests import it (tests/server.test.mjs); run alone, it serves a
-// generated corpus to measure the demo locally. Synthetic, neutral content.
+// generated corpus to measure the app locally. Synthetic, neutral content.
 //
 //   node scripts/fake-core.mjs            # 12,000 Records over 10 days on :7700
 //   FAKE_RECORDS=300 FAKE_DAYS=1 FAKE_LATENCY_MS=20 node scripts/fake-core.mjs
 //
-// Then run the demo against it:
+// Then run the app against it:
 //   QUIVR_API_URL=http://127.0.0.1:7700 QUIVR_API_KEY=local node server.mjs
 //
 // GET /fake/calls answers how many calls each route received, to check that
@@ -15,7 +15,7 @@ import http from "node:http";
 import { pathToFileURL } from "node:url";
 
 const DAY = 86400000;
-const OWNER = "quivr-web-demo";
+const OWNER = "quivr-web-app";
 export const SOURCES = [
   ["con_wire", "Dépêches exemple", "https://news.example.org/feed.xml"],
   ["con_tech", "Revue technique", "https://tech.example.com/rss"],
@@ -125,7 +125,7 @@ export function fakeCore({ records: given, alerts = [], latency = 0 } = {}) {
   };
   const record = (r) => ({
     record_id: r.record_id,
-    source: { corpus_id: "demo", namespace: r.namespace, source_record_id: r.record_id },
+    source: { corpus_id: "home", namespace: r.namespace, source_record_id: r.record_id },
     withdrawn: r.withdrawn,
     current_version_id: r.version_id,
   });
@@ -139,7 +139,7 @@ export function fakeCore({ records: given, alerts = [], latency = 0 } = {}) {
   });
   const connector = ([id, namespace, url]) => ({
     connector_id: id,
-    corpus_id: "demo",
+    corpus_id: "home",
     source_namespace: namespace,
     kind: "rss",
     config: { url },
@@ -180,8 +180,8 @@ export function fakeCore({ records: given, alerts = [], latency = 0 } = {}) {
       });
       return;
     }
-    if (path === "/v0/corpora" && req.method === "POST") return json(res, 201, { corpus_id: "demo", name: "My documents" });
-    if (path === "/v0/corpora/demo") return json(res, 200, { corpus_id: "demo", name: "My documents", effective_retrieval: { fields: [] } });
+    if (path === "/v0/corpora" && req.method === "POST") return json(res, 201, { corpus_id: "home", name: "My documents" });
+    if (path === "/v0/corpora/home") return json(res, 200, { corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } });
     if (path === "/v0/changes") return json(res, 200, { items: [], next_cursor: "c0", has_more: false });
     if (path === "/v0/records/count") return json(res, 200, { count: inBounds(url).length });
     if (path === "/v0/records") {
@@ -230,7 +230,7 @@ export function fakeCore({ records: given, alerts = [], latency = 0 } = {}) {
       const a = alerts.find(([id]) => id === m[1]);
       if (!a) return json(res, 404, { code: "not_found" });
       return json(res, 200, {
-        definition: { corpus_ids: ["demo"], expression: { kind: "keywords", match: { any: a[2].map((term) => ({ term })) } } },
+        definition: { corpus_ids: ["home"], expression: { kind: "keywords", match: { any: a[2].map((term) => ({ term })) } } },
       });
     }
     if (path === "/v0/matches") {

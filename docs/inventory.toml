@@ -125,9 +125,9 @@ excluded = [
 "plugins/multimodal-embed/README.md" = { audience = "plugin-author", kind = "concept", summary = "configure and run the EmbeddingGemma 2 multimodal plugin" }
 "plugins/x-list/README.md" = { audience = "plugin-author", kind = "concept", summary = "the first-party X list connector plugin and its parity tests" }
 "internal/adapters/postgres/AGENTS.md" = { audience = "contributor", kind = "guide", summary = "keep PostgreSQL test contracts at their durable owners" }
-"quivr-search/AGENTS.md" = { audience = "contributor", kind = "guide", summary = "keep demo test contracts at their observable owners" }
-"quivr-search/README.md" = { audience = "functional", kind = "guide", summary = "the demo web app: search, sources, live feed and the admin view" }
-"quivr-search/agent/README.md" = { audience = "functional", kind = "guide", summary = "configure and develop the demo's research agent: its stream, guarantees and local stubs" }
+"quivr-search/AGENTS.md" = { audience = "contributor", kind = "guide", summary = "keep web app test contracts at their observable owners" }
+"quivr-search/README.md" = { audience = "functional", kind = "guide", summary = "the web app: search, sources, live feed and the admin view" }
+"quivr-search/agent/README.md" = { audience = "functional", kind = "guide", summary = "configure and develop the web app's research agent: its stream, guarantees and local stubs" }
 "scripts/eval-fixtures/research-agent/README.md" = { audience = "contributor", kind = "guide", summary = "run the documentary research evaluation and interpret its gate reports" }
 "sdks/AGENTS.md" = { audience = "contributor", kind = "guide", summary = "keep each SDK test contract at its owning boundary" }
 "sdks/go/README.md" = { audience = "plugin-author", kind = "guide", summary = "write, test and certify every kind of plugin in Go" }

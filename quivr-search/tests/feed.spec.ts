@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 // Synthetic content only. The RSS item comes from the local test site that
 // scripts/demo.py starts (scripts/fake_feeds.py), which the facade allows as
 // a private feed origin; the tests never reach the internet.
-const FEEDS = process.env.QUIVR_DEMO_FEEDS_URL || "";
+const FEEDS = process.env.QUIVR_APP_FEEDS_URL || "";
 const run = Date.now().toString(36);
 const handTitle = `Note de veille ${run}`;
 const rssTitle = "Les cartographes redessinent la lagune";
@@ -11,8 +11,8 @@ const rssBody = "Un relevé au sonar corrige les cartes anciennes de la lagune."
 const namespace = `veille-${run}`;
 
 test.beforeEach(async ({ page }) => {
-  await page.request.post("/demo/login", {
-    data: { password: process.env.QUIVR_DEMO_PASSWORD || "local-browser-demo" },
+  await page.request.post("/app/login", {
+    data: { password: process.env.QUIVR_APP_PASSWORD || "local-browser-app" },
   });
 });
 
@@ -55,7 +55,7 @@ test("un texte ajouté à la main puis un article RSS arrivent en direct, filtra
   const dialog = page.getByRole("dialog", { name: "Add text" });
   await dialog
     .getByLabel("Your text")
-    .fill(`${handTitle}\nUn texte collé depuis la démo.`);
+    .fill(`${handTitle}\nUn texte collé depuis l’application.`);
   await dialog.getByRole("button", { name: "Add to My documents" }).click();
   await expect(dialog.getByText("Text saved")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -63,7 +63,7 @@ test("un texte ajouté à la main puis un article RSS arrivent en direct, filtra
   await expect(items.first()).toContainText("Added manually");
 
   // 2. An RSS Connector Instance collects an item, which lands above it.
-  const { corpus_id } = await (await page.request.get("/demo/session")).json();
+  const { corpus_id } = await (await page.request.get("/app/session")).json();
   const created = await page.request.post("/v0/connectors", {
     headers: { Origin: baseURL! },
     data: {
@@ -140,7 +140,7 @@ test("le filtre Date compte et liste aujourd’hui depuis Quivr", async ({ page 
   await page.setViewportSize({ width: 1280, height: 900 });
   // The page counts the days as it loads; opening the menu within 15 s reuses
   // those counts and adds what arrived since.
-  const counted = page.waitForResponse((r) => new URL(r.url()).pathname === "/demo/feed/days");
+  const counted = page.waitForResponse((r) => new URL(r.url()).pathname === "/app/feed/days");
   await openFeed(page);
   expect((await counted).status()).toBe(200);
   const filters = page.getByRole("group", { name: "Filter the feed" });
@@ -164,7 +164,7 @@ test("le filtre Date compte et liste aujourd’hui depuis Quivr", async ({ page 
   await filters.getByRole("button", { name: /^Date/ }).click();
   // Quivr counted before the text arrived: today adds it to Quivr's count.
   await expect.poll(todayCount).toBeGreaterThanOrEqual(before + 1);
-  const listed = page.waitForResponse((r) => new URL(r.url()).pathname === "/demo/feed/page");
+  const listed = page.waitForResponse((r) => new URL(r.url()).pathname === "/app/feed/page");
   await today.click();
   const day = await listed;
   expect(day.status()).toBe(200);
@@ -178,10 +178,10 @@ test("le filtre Date compte et liste aujourd’hui depuis Quivr", async ({ page 
 test("un fil vide explique comment ajouter une source ou un texte", async ({
   page,
 }, info) => {
-  await page.route("**/demo/feed", (route) =>
+  await page.route("**/app/feed", (route) =>
     route.fulfill({ json: { items: [], live: true } }),
   );
-  await page.route("**/demo/feed/stream", (route) =>
+  await page.route("**/app/feed/stream", (route) =>
     route.fulfill({
       status: 200,
       contentType: "text/event-stream",

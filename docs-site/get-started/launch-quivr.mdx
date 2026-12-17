@@ -53,7 +53,7 @@ export QUIVR_API_URL=http://127.0.0.1:8080
 export QUIVR_API_KEY="$(sed -n 's/^QUIVR_API_KEY=//p' .env)"
 ```
 
-For the optional web app, run `docker compose --profile demo up -d` and open [the demo](http://127.0.0.1:3000). Sign in with the `DEMO_PASSWORD` from your private `.env` file. Run `docker compose --profile demo stop` to stop the services and keep their data.
+For the optional web app, run `docker compose --profile demo up -d` and open [the demo](http://127.0.0.1:3000). Sign in with the `APP_PASSWORD` from your private `.env` file. Run `docker compose --profile demo stop` to stop the services and keep their data.
 
 </Tab>
 <Tab title="Cloud">

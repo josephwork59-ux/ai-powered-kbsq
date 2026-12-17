@@ -63,7 +63,7 @@ For example, inspect the services:
 docker compose ps -a
 ```
 
-The `migrate` service should exit with code zero. The API and worker should stay up. To start the optional demo, run `docker compose --profile demo up -d`. The API is at `http://127.0.0.1:8080`, the private admin API at `http://127.0.0.1:8082`, and the optional demo at `http://127.0.0.1:3000`. Use the generated `QUIVR_ADMIN_KEY` from `.env` for `/v0/admin/*`. Read `DEMO_PASSWORD` privately from `.env` to sign in to the demo.
+The `migrate` service should exit with code zero. The API and worker should stay up. To start the optional demo, run `docker compose --profile demo up -d`. The API is at `http://127.0.0.1:8080`, the private admin API at `http://127.0.0.1:8082`, and the optional demo at `http://127.0.0.1:3000`. Use the generated `QUIVR_ADMIN_KEY` from `.env` for `/v0/admin/*`. Read `APP_PASSWORD` privately from `.env` to sign in to the demo.
 
 [Add a document](../guides/add-content.mdx) and [search for it](../guides/search.mdx). Wait for the document to become searchable. For semantic or hybrid search, wait for vector enrichment to finish too. Keep the ports on loopback and use an SSH tunnel if you need remote access.
 

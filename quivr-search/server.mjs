@@ -1,4 +1,4 @@
-// Same-origin demo entrypoint. Core credentials and corpus scope stay server-side.
+// Same-origin app entrypoint. Core credentials and corpus scope stay server-side.
 import http from "node:http";
 import https from "node:https";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -18,7 +18,7 @@ import { createAdmin } from "./admin.mjs";
 import { createPhaseWindow } from "./phases.mjs";
 import { activePlugins } from "./admin-plugins.mjs";
 import { corporaPicker, createViews } from "./views.mjs";
-import { HOME_NAME, demoCorpora } from "./corpora.mjs";
+import { HOME_NAME, homeCorpora } from "./corpora.mjs";
 import { createExplorer, createHistory, FROM_SEARCH_CACHE, predicatesOf } from "./explore.mjs";
 import { serializeError } from "./search-request.mjs";
 import { createImages } from "./images.mjs";
@@ -38,22 +38,22 @@ if (Boolean(rawAdminURL) !== Boolean(rawAdminKey))
   );
 const adminCore = rawAdminURL ? rawAdminURL.replace(/\/$/, "") : core;
 const adminKey = rawAdminKey || key;
-const password = process.env.DEMO_PASSWORD;
+const password = process.env.APP_PASSWORD;
 const host = process.env.HOST || "127.0.0.1";
 const port = Number(process.env.PORT || 5183);
-const secure = process.env.DEMO_SECURE_COOKIE === "true";
+const secure = process.env.APP_SECURE_COOKIE === "true";
 // Tests only: how long the Admin tab reuses a read of the engine's rollups.
-const statsMs = Number(process.env.DEMO_STATS_MS);
+const statsMs = Number(process.env.APP_STATS_MS);
 if (!core || !key || (!password && host !== "127.0.0.1"))
   throw new Error(
-    "Configure QUIVR_API_URL, QUIVR_API_KEY and DEMO_PASSWORD for public serving",
+    "Configure QUIVR_API_URL, QUIVR_API_KEY and APP_PASSWORD for public serving",
   );
-// The demo corpus, and the other corpora the demo reads (THE-1171): searched,
+// The home corpus, and the other corpora the app reads (THE-1171): searched,
 // followed in the feed and browsed in the Explorer, never written to. A corpus
 // that stops being read takes its feed, index and Admin view with it.
-const corpora = demoCorpora({
+const corpora = homeCorpora({
   upstream: (...args) => upstream(...args),
-  configured: process.env.QUIVR_DEMO_CORPORA,
+  configured: process.env.QUIVR_APP_CORPORA,
   onDropped: (ids) => {
     const dropped = new Set(ids);
     recordReads.dropCorpora(dropped);
@@ -79,10 +79,10 @@ const corpora = demoCorpora({
 // Sources (THE-732): feed discovery under the private-address refusal,
 // deployment-provided suggestions, and removed sources hidden from lists.
 const feeds = feedGuard({
-  privateOrigins: (process.env.DEMO_FEED_PRIVATE_ORIGINS || "").split(","),
+  privateOrigins: (process.env.APP_FEED_PRIVATE_ORIGINS || "").split(","),
 });
 const suggestions = parseSuggestions(
-  process.env.DEMO_FEED_SUGGESTIONS,
+  process.env.APP_FEED_SUGGESTIONS,
   console.warn,
 );
 // Source logos: the icon of the site behind each RSS source, fetched under
@@ -122,9 +122,9 @@ function logoFor(feedURL) {
   logos.set(feedURL, { pending });
   return pending;
 }
-const stateFile = process.env.DEMO_STATE_FILE;
+const stateFile = process.env.APP_STATE_FILE;
 let removed = new Set();
-// Alerts (THE-734) created by the demo, oldest first, and when each was
+// Alerts (THE-734) created by the app, oldest first, and when each was
 // created here: the core does not date Subscriptions.
 let alertIDs = [];
 // Keyed by ids and namespaces people choose: maps without a prototype, so
@@ -144,7 +144,7 @@ if (stateFile)
       sourceNames = Object.assign(Object.create(null), saved.names);
   } catch (error) {
     if (error.code !== "ENOENT")
-      console.warn("DEMO_STATE_FILE is unreadable; starting empty.");
+      console.warn("APP_STATE_FILE is unreadable; starting empty.");
   }
 async function saveState() {
   if (!stateFile) return;
@@ -159,7 +159,7 @@ async function saveState() {
     await rename(stateFile + ".tmp", stateFile);
   } catch {
     // The removal still holds in memory until the next restart.
-    console.warn("DEMO_STATE_FILE could not be written.");
+    console.warn("APP_STATE_FILE could not be written.");
   }
 }
 let admin;
@@ -168,11 +168,11 @@ const searchPhases = createPhaseWindow();
 // One feed and one index per corpus read, made on first use.
 const liveFeeds = new Map();
 const catalogs = new Map();
-// The Versions the demo read of each Record, for the Explorer's history.
+// The Versions the app read of each Record, for the Explorer's history.
 const history = createHistory();
 const recordReads = createRecordReads();
-// Every article of a corpus, indexed for the demo's numbers (THE-1038).
-// Alerts watch the demo corpus only.
+// Every article of a corpus, indexed for the app's numbers (THE-1038).
+// Alerts watch the home corpus only.
 const catalogFor = (corpus) => {
   if (!catalogs.has(corpus))
     catalogs.set(
@@ -180,7 +180,7 @@ const catalogFor = (corpus) => {
       createCatalog({
         upstream,
         corpus,
-        caught: () => (corpus === corpora.demo() ? alerts.matched(corpus) : {}),
+        caught: () => (corpus === corpora.home() ? alerts.matched(corpus) : {}),
         ready: () => feedFor(corpus).ready(),
         // Reuse the records and versions the feed, Explorer and Images readers
         // already cached instead of reading each Version again for the index.
@@ -214,24 +214,24 @@ const readable = (options) => corpora.readable(options);
 const uploadMedia = createMediaUpload({
   upstream,
   written,
-  async authorizeCorpus(mode, requested, demo) {
-    const corpus = requested || demo;
-    const allowed = mode === "query" ? (await readable()).includes(corpus) : corpus === demo;
+  async authorizeCorpus(mode, requested, home) {
+    const corpus = requested || home;
+    const allowed = mode === "query" ? (await readable()).includes(corpus) : corpus === home;
     if (!allowed) throw fail(403, "Corpus not allowed.");
     return corpus;
   },
 });
-const picked = corporaPicker({ readable, demo: corpora.demo });
+const picked = corporaPicker({ readable, home: corpora.home });
 const views = createViews({ feedFor, indexFor, upstream });
 const explorer = createExplorer({
   upstream: (...args) => upstream(...args),
   readable,
   picked,
-  demo: corpora.demo,
+  home: corpora.home,
   history,
   records: recordReads,
   profiles: () => profiles("/v0/search/profiles"),
-  facetAccuracy: process.env.QUIVR_DEMO_FACET_ACCURACY,
+  facetAccuracy: process.env.QUIVR_APP_FACET_ACCURACY,
 });
 const thumbnailImgOrigins = parseThumbnailImgOrigins(
   process.env.QUIVR_THUMBNAIL_IMG_ORIGINS,
@@ -250,7 +250,7 @@ const images = createImages({
 });
 // The plugins the engine runs, for the Admin tab's Plugins section (THE-797).
 const plugins = activePlugins({ upstream: (...args) => upstream(...args) });
-// The Admin tab (THE-796) follows the Fil's change stream of the demo corpus.
+// The Admin tab (THE-796) follows the Fil's change stream of the home corpus.
 const adminFor = (corpus) =>
   (admin ||= {
     corpus,
@@ -266,12 +266,12 @@ const alerts = alertRoutes({
   upstream: (...args) => upstream(...args),
   jsonBody: (req) => jsonBody(req),
   fail: (status, message) => fail(status, message),
-  evaluator: process.env.QUIVR_DEMO_ALERTS_EVALUATOR,
-  owner: "quivr-web-demo",
+  evaluator: process.env.QUIVR_APP_ALERTS_EVALUATOR,
+  owner: "quivr-web-app",
   // Described alerts (THE-763) need a classifier behind the alerts plugin; the
   // deployment says so here rather than the facade probing the core with a
   // throwaway Subscription.
-  described: ["1", "true"].includes(process.env.DEMO_DESCRIBED_ALERTS || ""),
+  described: ["1", "true"].includes(process.env.APP_DESCRIBED_ALERTS || ""),
   registry: {
     ids: () => [...alertIDs],
     created: (id) => alertDates[id],
@@ -294,16 +294,16 @@ const equal = (a, b) =>
   );
 const sign = (value) =>
   createHmac("sha256", key + (password || ""))
-    .update("quivr-demo-session:" + value)
+    .update("quivr-app-session:" + value)
     .digest("hex");
 const fail = (status, message) => Object.assign(new Error(message), { status });
-// A write for a demo corpus that is no longer the demo's (its databases were
+// A write for a home corpus that is no longer the app's (its databases were
 // reset): the page reloads its session on this code.
 const changed = () =>
   Object.assign(fail(409, "My documents was reset. The page is reloading."), {
-    code: "demo_corpus_changed",
+    code: "home_corpus_changed",
   });
-// The engine's answer to a write on the demo corpus; a 404 because the
+// The engine's answer to a write on the home corpus; a 404 because the
 // corpus is gone forgets it.
 async function written(response) {
   if ([404, 409].includes(response.status) && !(await corpora.confirm({ fresh: true }))) throw changed();
@@ -614,13 +614,14 @@ async function upstreamStream(path, { ifNoneMatch, range, signal, streaming = fa
     clearTimeout(timer);
   }
 }
+const SESSION_COOKIE = "quivr_app=";
 function authenticated(req) {
   if (!password) return true;
   const cookie =
     req.headers.cookie
       ?.split("; ")
-      .find((value) => value.startsWith("quivr_demo="))
-      ?.slice(11) || "";
+      .find((value) => value.startsWith(SESSION_COOKIE))
+      ?.slice(SESSION_COOKIE.length) || "";
   const [expires, signature = ""] = cookie.split(".");
   return (
     Number(expires) > Date.now() &&
@@ -829,8 +830,8 @@ const MAX_RECORD_AUTH = 20_000;
 const recordCorpora = new Map();
 const recordAuthInFlight = new Map();
 const partContent = createPartContent({
-  principal: createHash("sha256").update(`quivr-demo-preview:${key}`).digest("base64url").slice(0, 16),
-  previewTtlMs: process.env.DEMO_PREVIEW_TTL_MS,
+  principal: createHash("sha256").update(`quivr-app-preview:${key}`).digest("base64url").slice(0, 16),
+  previewTtlMs: process.env.APP_PREVIEW_TTL_MS,
   upstreamStream,
   joinFlight,
   fresh,
@@ -933,7 +934,7 @@ async function authorizeRecord(id, signal) {
 // the last list while one revalidation runs in the background; a mutation
 // drops it so the next load reads the engine.
 const CONNECTOR_KINDS_FRESH_MS =
-  Number(process.env.DEMO_CONNECTOR_KINDS_MS) || 60_000;
+  Number(process.env.APP_CONNECTOR_KINDS_MS) || 60_000;
 const CONNECTOR_KINDS_STALE_MS = CONNECTOR_KINDS_FRESH_MS * 5;
 let connectorKinds;
 function invalidateConnectorKinds() {
@@ -959,7 +960,7 @@ function connectorKindsSWR(path) {
   }
   return entry.pending;
 }
-// Connector routes are fenced to the demo corpus: an instance of any other
+// Connector routes are fenced to the home corpus: an instance of any other
 // corpus is reported missing before a read or a mutation is relayed. Secrets
 // in request bodies are relayed once and never logged or kept.
 async function connectorRoute(req, path, url, corpus) {
@@ -975,7 +976,7 @@ async function connectorRoute(req, path, url, corpus) {
     const page = await upstream(`${path}?${query}`);
     if (page.status === 200 && Array.isArray(page.data.items)) {
       page.data.items = page.data.items.filter((item) => !removed.has(item.connector_id)).map(named);
-      if (revision === logoOwnershipRevision && corpora.demo() === corpus) {
+      if (revision === logoOwnershipRevision && corpora.home() === corpus) {
         for (const item of page.data.items) rememberLogoOwner(item, corpus);
       }
     }
@@ -984,7 +985,7 @@ async function connectorRoute(req, path, url, corpus) {
   if (path === "/v0/connectors" && req.method === "POST") {
     const body = await jsonBody(req);
     if (body.corpus_id !== corpus) throw changed();
-    if (body.source_namespace === "web-demo")
+    if (body.source_namespace === "web-app")
       throw fail(422, "This namespace is reserved for added texts.");
     if (body.kind === "rss") await feeds.check(body.config?.url);
     return withName(await written(await mutateConnector(path, "POST", body)));
@@ -1042,7 +1043,7 @@ async function renameSource(req, corpus) {
     data: { source_namespace: namespace, display_name: sourceNames[namespace] || null },
   };
 }
-// A connector of the demo corpus that was not removed, or a 404.
+// A connector of the home corpus that was not removed, or a 404.
 async function ownConnector(id, corpus) {
   const current = await upstream(`/v0/connectors/${encodeURIComponent(id)}`);
   if (current.status >= 500) return current;
@@ -1069,7 +1070,7 @@ async function connectorFeedURL(id, corpus) {
   const revision = logoOwnershipRevision;
   const current = await ownConnector(id, corpus);
   if (current.status >= 500) return;
-  if (revision === logoOwnershipRevision && corpora.demo() === corpus)
+  if (revision === logoOwnershipRevision && corpora.home() === corpus)
     rememberLogoOwner(current.data, corpus);
   return current.data.kind === "rss" ? current.data.config?.url : undefined;
 }
@@ -1099,7 +1100,7 @@ async function removeSource(req, corpus) {
     const done = await mutateConnector(
       `/v0/connectors/${encodeURIComponent(c.connector_id)}/disable`,
       "POST",
-      { idempotency_key: `demo-remove:${c.connector_id}` },
+      { idempotency_key: `app-remove:${c.connector_id}` },
       c.connector_id,
     );
     if (done.status !== 200) return done;
@@ -1115,14 +1116,14 @@ async function removeSource(req, corpus) {
 }
 // The research agent (agent/): bundled by `npm run build` into dist-server/agent.mjs,
 // so the runtime image needs no node_modules. Loaded only when enabled; a missing
-// bundle or a missing setting leaves the demo running with `agent_enabled: false`.
+// bundle or a missing setting leaves the app running with `agent_enabled: false`.
 async function lookupRecords(items, signal) {
   const response = await upstream("/v0/records/lookup", "POST", { items }, 8000, signal);
   if (response.status !== 200 || !Array.isArray(response.data?.items)) throw new Error("lookup failed");
   return response.data.items;
 }
 async function loadAgent() {
-  if (process.env.DEMO_AGENT_ENABLED !== "true") return null;
+  if (process.env.APP_AGENT_ENABLED !== "true") return null;
   try {
     const { createResearchAgent } = await import("./dist-server/agent.mjs");
     const route = createResearchAgent({
@@ -1230,7 +1231,7 @@ async function handle(req, res) {
       const sameOrigin = origin
         ? origin === expected
         : req.headers["sec-fetch-site"] === "same-origin" ||
-          (path === "/demo/login" && !req.headers["sec-fetch-site"]);
+          (path === "/app/login" && !req.headers["sec-fetch-site"]);
       if (!sameOrigin) throw fail(403, "Origin not allowed.");
     }
     if (path === "/healthz" && req.method === "GET") {
@@ -1238,7 +1239,7 @@ async function handle(req, res) {
       res.end();
       return;
     }
-    if (path === "/demo/login" && req.method === "POST") {
+    if (path === "/app/login" && req.method === "POST") {
       const body = await jsonBody(req);
       if (
         password &&
@@ -1248,88 +1249,88 @@ async function handle(req, res) {
       const expires = String(Date.now() + 86400000);
       res.setHeader(
         "Set-Cookie",
-        `quivr_demo=${expires}.${sign(expires)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400${secure ? "; Secure" : ""}`,
+        `${SESSION_COOKIE}${expires}.${sign(expires)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400${secure ? "; Secure" : ""}`,
       );
       await send(res, 200, { authenticated: true });
       return;
     }
     if (
-      path === "/demo/session" ||
-      path === "/demo/agent/stream" ||
+      path === "/app/session" ||
+      path === "/app/agent/stream" ||
       path.startsWith("/v0/") ||
-      path.startsWith("/demo/feeds/") ||
-      path === "/demo/sources/remove" ||
-      path === "/demo/sources/rename" ||
-      path.startsWith("/demo/sources/logo/") ||
-      path === "/demo/uploads/image" ||
-      path === "/demo/uploads/audio" ||
-      path === "/demo/feed" ||
-      path === "/demo/feed/stream" ||
-      path === "/demo/feed/page" ||
-      path === "/demo/feed/days" ||
-      path === "/demo/feed/stats" ||
-      path === "/demo/feed/topics" ||
-      path === "/demo/corpora" ||
-      path === "/demo/explore" ||
-      path.startsWith("/demo/explore/") ||
-      path === "/demo/images/feed" ||
-      path === "/demo/images/search" ||
-      path === "/demo/sources/stats" ||
-      path === "/demo/alerts" ||
-      path.startsWith("/demo/alerts/") ||
-      path === "/demo/admin" ||
-      path.startsWith("/demo/admin/")
+      path.startsWith("/app/feeds/") ||
+      path === "/app/sources/remove" ||
+      path === "/app/sources/rename" ||
+      path.startsWith("/app/sources/logo/") ||
+      path === "/app/uploads/image" ||
+      path === "/app/uploads/audio" ||
+      path === "/app/feed" ||
+      path === "/app/feed/stream" ||
+      path === "/app/feed/page" ||
+      path === "/app/feed/days" ||
+      path === "/app/feed/stats" ||
+      path === "/app/feed/topics" ||
+      path === "/app/corpora" ||
+      path === "/app/explore" ||
+      path.startsWith("/app/explore/") ||
+      path === "/app/images/feed" ||
+      path === "/app/images/search" ||
+      path === "/app/sources/stats" ||
+      path === "/app/alerts" ||
+      path.startsWith("/app/alerts/") ||
+      path === "/app/admin" ||
+      path.startsWith("/app/admin/")
     ) {
       if (!authenticated(req))
         throw fail(401, "Open My documents to continue.");
       // Ordinary requests serve the known corpus while a stale check refreshes
       // in the background. Session always waits for the latest check.
-      await corpora.confirm({ fresh: path === "/demo/session" });
+      await corpora.confirm({ fresh: path === "/app/session" });
       const id = await corpora.ready();
-      if (path === "/demo/session" && req.method === "GET") {
+      if (path === "/app/session" && req.method === "GET") {
         await send(res, 200, { corpus_id: id, name: HOME_NAME, ...agentSession() });
         return;
       }
       // The research agent: a UIMessageStream over server-sent events. It answers
       // its own errors before the stream starts and inside it.
-      if (path === "/demo/agent/stream" && req.method === "POST") {
+      if (path === "/app/agent/stream" && req.method === "POST") {
         const body = await jsonBody(req);
         if (!agent) throw fail(503, "The agent is not enabled.");
         await agent.stream(req, res, body, { readable: await readable(), predicatesOf: (raw) => predicatesOf(raw) });
         return;
       }
       // The Veille page: a snapshot and a live stream of the corpora picked
-      // (?corpora=a,b; the demo corpus by default).
-      if (path === "/demo/feed" && req.method === "GET") {
+      // (?corpora=a,b; the home corpus by default).
+      if (path === "/app/feed" && req.method === "GET") {
         await send(res, 200, await views.snapshot(await picked(url.searchParams)));
         return;
       }
-      if (path === "/demo/feed/stream" && req.method === "GET") {
+      if (path === "/app/feed/stream" && req.method === "GET") {
         await views.subscribe(req, res, await picked(url.searchParams));
         return;
       }
       // Older days of the feed: one period, newest first, and day counts.
-      if (path === "/demo/feed/page" && req.method === "GET") {
+      if (path === "/app/feed/page" && req.method === "GET") {
         await send(res, 200, await views.page(await picked(url.searchParams), url.searchParams));
         return;
       }
-      if (path === "/demo/feed/days" && req.method === "GET") {
+      if (path === "/app/feed/days" && req.method === "GET") {
         await send(res, 200, await views.days(await picked(url.searchParams), url.searchParams));
         return;
       }
-      // The demo's numbers, over every article of the corpora (catalog.mjs).
-      if (path === "/demo/feed/stats" && req.method === "POST") {
+      // The app's numbers, over every article of the corpora (catalog.mjs).
+      if (path === "/app/feed/stats" && req.method === "POST") {
         const corpora = await picked(url.searchParams);
         await send(res, 200, await views.stats(corpora, statsQuery(await jsonBody(req))));
         return;
       }
-      if (path === "/demo/feed/topics" && req.method === "GET") {
+      if (path === "/app/feed/topics" && req.method === "GET") {
         const corpora = await picked(url.searchParams);
         await send(res, 200, await views.topics(corpora, topicsQuery(url.searchParams)));
         return;
       }
       // The Explorer: the corpora read, a page of documents, facet values, one document.
-      if (path === "/demo/corpora" && req.method === "GET") {
+      if (path === "/app/corpora" && req.method === "GET") {
         const fresh = url.searchParams.get("fresh") === "1";
         const waitForCounts = url.searchParams.get("counts") === "wait";
         await send(res, 200, await explorer.corpora({ fresh, waitForCounts }), {
@@ -1337,11 +1338,11 @@ async function handle(req, res) {
         });
         return;
       }
-      if (path === "/demo/explore/stream" && req.method === "GET") {
+      if (path === "/app/explore/stream" && req.method === "GET") {
         await streamExplorer(req, res, url.searchParams);
         return;
       }
-      if (path === "/demo/explore" && req.method === "GET") {
+      if (path === "/app/explore" && req.method === "GET") {
         const signal = abortOnDisconnect(req, res).signal;
         const page = await explorer.page(url.searchParams, signal);
         const timing = noteExplorePage(page, signal);
@@ -1355,11 +1356,11 @@ async function handle(req, res) {
         );
         return;
       }
-      if (path === "/demo/explore/facets" && req.method === "GET") {
+      if (path === "/app/explore/facets" && req.method === "GET") {
         // A browser that leaves stops the engine's counts: it admits few at once.
         const client = abortOnDisconnect(req, res).signal;
         const facets = await explorer.facets(url.searchParams, client);
-        const accuracy = url.searchParams.get("accuracy") || process.env.QUIVR_DEMO_FACET_ACCURACY;
+        const accuracy = url.searchParams.get("accuracy") || process.env.QUIVR_APP_FACET_ACCURACY;
         const cacheable = accuracy === "fast" &&
           !predicatesOf(url.searchParams.get("metadata")).length &&
           !url.searchParams.get("window") && !url.searchParams.get("modality");
@@ -1369,7 +1370,7 @@ async function handle(req, res) {
         }, { etag: cacheable });
         return;
       }
-      const explored = path.match(/^\/demo\/explore\/records\/([\w-]+)$/);
+      const explored = path.match(/^\/app\/explore\/records\/([\w-]+)$/);
       if (explored && req.method === "GET") {
         const client = abortOnDisconnect(req, res).signal;
         const doc = await explorer.record(explored[1], client);
@@ -1385,7 +1386,7 @@ async function handle(req, res) {
         return;
       }
       const part = path.match(
-        /^\/demo\/explore\/records\/([^/]+)\/versions\/([^/]+)\/parts\/([^/]+)\/content$/,
+        /^\/app\/explore\/records\/([^/]+)\/versions\/([^/]+)\/parts\/([^/]+)\/content$/,
       );
       if (part && req.method === "GET") {
         const recordId = decodeSegment(part[1]);
@@ -1407,14 +1408,14 @@ async function handle(req, res) {
         });
         return;
       }
-      if (path === "/demo/images/feed" && req.method === "GET") {
+      if (path === "/app/images/feed" && req.method === "GET") {
         const client = abortOnDisconnect(req, res).signal;
         const feed = await images.feed(url.searchParams, client);
         seedRecordCorpora(feed.items, client);
         await send(res, 200, feed);
         return;
       }
-      if (path === "/demo/images/search" && req.method === "POST") {
+      if (path === "/app/images/search" && req.method === "POST") {
         const client = abortOnDisconnect(req, res).signal;
         const result = await images.search(await jsonBody(req), client);
         seedRecordCorpora(result.data?.items, client);
@@ -1427,11 +1428,11 @@ async function handle(req, res) {
         );
         return;
       }
-      if (path === "/demo/sources/stats" && req.method === "GET") {
+      if (path === "/app/sources/stats" && req.method === "GET") {
         await send(res, 200, await indexFor(id).sources(boundsOf(url.searchParams.get("bounds"))));
         return;
       }
-      const logo = path.match(/^\/demo\/sources\/logo\/([\w-]+)$/);
+      const logo = path.match(/^\/app\/sources\/logo\/([\w-]+)$/);
       if (logo && req.method === "GET") {
         const scope = recordReads.signal([id]);
         const feedURL = await connectorFeedURL(logo[1], id);
@@ -1445,7 +1446,7 @@ async function handle(req, res) {
           await send(
             res,
             404,
-            { code: "demo_request_failed", message: "Logo not found.", retryable: false },
+            { code: "app_request_failed", message: "Logo not found.", retryable: false },
             { "Cache-Control": `private, max-age=${LOGO_MISS_TTL / 1000}` },
           );
           return;
@@ -1464,52 +1465,52 @@ async function handle(req, res) {
       }
       // The Admin tab, read-only: a snapshot, a live stream, one timeline, the
       // engine's rollups and the documents stored per day.
-      if (path === "/demo/admin" && req.method === "GET") {
+      if (path === "/app/admin" && req.method === "GET") {
         await send(res, 200, await adminFor(id).snapshot());
         return;
       }
-      if (path === "/demo/admin/stream" && req.method === "GET") {
+      if (path === "/app/admin/stream" && req.method === "GET") {
         await adminFor(id).subscribe(req, res);
         return;
       }
       let response;
       const timeline = path.match(
-        /^\/demo\/admin\/documents\/([\w-]+)\/timeline$/,
+        /^\/app\/admin\/documents\/([\w-]+)\/timeline$/,
       );
-      const stats = path.match(/^\/demo\/admin\/stats\/([\w-]+)$/);
+      const stats = path.match(/^\/app\/admin\/stats\/([\w-]+)$/);
       if (timeline && req.method === "GET")
         response = await adminFor(id).timeline(timeline[1]);
       else if (stats && req.method === "GET")
         response = await adminFor(id).stats(stats[1], url);
-      else if (path === "/demo/admin/search-phases" && req.method === "GET") {
+      else if (path === "/app/admin/search-phases" && req.method === "GET") {
         await adminFor(id).authorize();
         response = { status: 200, data: searchPhases.summary() };
       }
-      else if (path === "/demo/admin/history" && req.method === "GET")
+      else if (path === "/app/admin/history" && req.method === "GET")
         response = { status: 200, data: await adminFor(id).history(url) };
-      else if (path === "/demo/admin/plugins" && req.method === "GET")
+      else if (path === "/app/admin/plugins" && req.method === "GET")
         response = await plugins();
-      else if (path.startsWith("/demo/alerts")) {
+      else if (path.startsWith("/app/alerts")) {
         response = await alerts(req, path, id);
         // The list dates what each alert caught from the index.
-        if (path === "/demo/alerts" && req.method === "GET" && response?.data?.available) {
+        if (path === "/app/alerts" && req.method === "GET" && response?.data?.available) {
           response = { ...response, data: indexFor(id).alerts(response.data) };
         }
       }
-      else if (path === "/demo/feeds/suggestions" && req.method === "GET")
+      else if (path === "/app/feeds/suggestions" && req.method === "GET")
         response = { status: 200, data: { items: suggestions } };
-      else if (path === "/demo/feeds/discover" && req.method === "POST") {
+      else if (path === "/app/feeds/discover" && req.method === "POST") {
         const body = await jsonBody(req);
         response = { status: 200, data: await feeds.discover(body.url) };
-      } else if (path === "/demo/sources/remove" && req.method === "POST")
+      } else if (path === "/app/sources/remove" && req.method === "POST")
         response = await removeSource(req, id);
-      else if (path === "/demo/sources/rename" && req.method === "POST")
+      else if (path === "/app/sources/rename" && req.method === "POST")
         response = await renameSource(req, id);
-      else if ((path === "/demo/uploads/image" || path === "/demo/uploads/audio") && req.method === "POST") {
+      else if ((path === "/app/uploads/image" || path === "/app/uploads/audio") && req.method === "POST") {
         response = await uploadMedia(req, {
-          kind: path === "/demo/uploads/audio" ? "audio" : "image",
+          kind: path === "/app/uploads/audio" ? "audio" : "image",
           params: url.searchParams,
-          demoCorpus: id,
+          homeCorpus: id,
           signal: abortOnDisconnect(req, res).signal,
         });
       } else if (path === "/v0/search" && req.method === "POST") {
@@ -1539,7 +1540,7 @@ async function handle(req, res) {
         scope.throwIfAborted();
       } else if (path === "/v0/records" && req.method === "POST") {
         const body = await jsonBody(req);
-        if (body.source?.namespace !== "web-demo")
+        if (body.source?.namespace !== "web-app")
           throw fail(403, "Corpus not allowed.");
         if (body.source.corpus_id !== id) throw changed();
         response = await written(await upstream(path, "POST", body));
@@ -1632,9 +1633,9 @@ async function handle(req, res) {
   }
 }
 // SIGTERM (a deploy or a scale-down): stop taking new connections and new turns,
-// let the turns in flight finish within DEMO_DRAIN_MS, then close what is left (the
+// let the turns in flight finish within APP_DRAIN_MS, then close what is left (the
 // long-lived Fil and Explorer streams reconnect to another instance) and exit.
-const DRAIN_MS = Number(process.env.DEMO_DRAIN_MS) > 0 ? Number(process.env.DEMO_DRAIN_MS) : 25_000;
+const DRAIN_MS = Number(process.env.APP_DRAIN_MS) > 0 ? Number(process.env.APP_DRAIN_MS) : 25_000;
 process.once("SIGTERM", async () => {
   draining = true;
   console.log("SIGTERM: draining");
@@ -1651,10 +1652,10 @@ server.requestTimeout = 70_000;
 server.keepAliveTimeout = 65_000;
 server.headersTimeout = 66_000;
 server.listen(port, host, () => {
-  console.log(`Quivr demo listening on ${host}:${server.address().port}`);
+  console.log(`Quivr app listening on ${host}:${server.address().port}`);
   corpora.check().then((problem) => problem && console.error(problem));
   // The production entry point warms the same request as the opening sidebar.
-  if (process.env.QUIVR_DEMO_WARM_FACETS !== "false") {
+  if (process.env.QUIVR_APP_WARM_FACETS !== "false") {
     const warming = new AbortController();
     let warned = false;
     const warm = async () => {

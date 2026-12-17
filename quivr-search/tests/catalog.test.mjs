@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createCatalog, statsQuery, topicsQuery } from "../catalog.mjs";
 
 const NOW = "2026-03-10T12:00:00Z";
-const source = { corpus_id: "demo", namespace: "archive" };
+const source = { corpus_id: "home", namespace: "archive" };
 const recordOf = (id) => ({ record_id: id, current_version_id: `v-${id}`, withdrawn: false, source });
 const versionOf = (id, accepted_at) => ({
   version_id: `v-${id}`,
@@ -78,7 +78,7 @@ test("a day of at most a page is listed once and dated exactly by one lookup, a 
   ];
   for (const { name, options, lookups, lists, expected } of cases) {
     const { calls, upstream } = engine(articles, options);
-    const catalog = createCatalog({ upstream, corpus: "demo", caught: async () => ({}) });
+    const catalog = createCatalog({ upstream, corpus: "home", caught: async () => ({}) });
     await built(catalog);
     const day = calls.filter((c) => c.path === "/v0/records");
     assert.equal(day.length, lists, name);
@@ -108,7 +108,7 @@ test("titles are read a hundred Versions per lookup, once each, and alone on an 
     let release;
     const hold = new Promise((resolve) => (release = resolve));
     const { calls, upstream } = engine(articles, { lookup, counted, missing: new Set(["a007"]), hold });
-    const catalog = createCatalog({ upstream, corpus: "demo", caught: async () => ({}) });
+    const catalog = createCatalog({ upstream, corpus: "home", caught: async () => ({}) });
     await built(catalog);
     assert.equal(calls.filter((c) => c.path === "/v0/records/lookup").length, 0, lookup);
     // Asked twice while the first reads are on their way.
@@ -143,7 +143,7 @@ test("each alert counts the articles at or after its start, unsorted and undated
     { id: "c", at: "2026-03-09T22:30:00.000Z" },
   ];
   const { upstream } = engine(articles);
-  const catalog = createCatalog({ upstream, corpus: "demo", caught: async () => ({}) });
+  const catalog = createCatalog({ upstream, corpus: "home", caught: async () => ({}) });
   await built(catalog);
   // Out of order, duplicated, before, between, at and after the articles;
   // a missing, empty or unusable date counts from the oldest article.
@@ -179,7 +179,7 @@ test("each alert counts the articles at or after its start, unsorted and undated
 test("arrival counts on an empty index are zero, undated alerts included", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse(NOW) });
   const { upstream } = engine([]);
-  const catalog = createCatalog({ upstream, corpus: "demo", caught: async () => ({}) });
+  const catalog = createCatalog({ upstream, corpus: "home", caught: async () => ({}) });
   await built(catalog);
   const { items, dated } = catalog.alerts({
     items: [{ alert_id: "dated", created_at: "2026-03-09T00:00:00.000Z" }, { alert_id: "undated" }],
@@ -199,7 +199,7 @@ test("concurrent topic misses share one run and return the same value", async (t
   let catches = 0;
   const catalog = createCatalog({
     upstream,
-    corpus: "demo",
+    corpus: "home",
     caught: async () => {
       catches += 1;
       return {};

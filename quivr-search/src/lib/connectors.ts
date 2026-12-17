@@ -1,5 +1,5 @@
-// Connector Instances through the demo facade. The facade holds the core API
-// key and fences every call to the demo corpus; secrets typed in the browser
+// Connector Instances through the app facade. The facade holds the core API
+// key and fences every call to the home corpus; secrets typed in the browser
 // travel once, in the submit request body, and are never read back.
 import { APIError, request } from "./search";
 
@@ -89,7 +89,7 @@ export const fetchKinds = (signal?: AbortSignal) =>
 export async function fetchConnectors(signal?: AbortSignal) {
   const items: Connector[] = [];
   let cursor: string | undefined;
-  // The facade forces the demo corpus; a handful of pages is plenty here.
+  // The facade forces the home corpus; a handful of pages is plenty here.
   for (let page = 0; page < 20; page++) {
     const query = cursor ? `?page_cursor=${encodeURIComponent(cursor)}` : "";
     const data = await request<{
@@ -150,24 +150,24 @@ export interface FeedChoice {
 }
 
 export const discoverFeeds = (url: string, signal?: AbortSignal) =>
-  request<{ feeds: FeedChoice[] }>("/demo/feeds/discover", { url }, signal);
+  request<{ feeds: FeedChoice[] }>("/app/feeds/discover", { url }, signal);
 
 export const fetchSuggestions = (signal?: AbortSignal) =>
   request<{ items: FeedChoice[] }>(
-    "/demo/feeds/suggestions",
+    "/app/feeds/suggestions",
     undefined,
     signal,
   );
 
 /** Names a source for people; an empty name gives it its namespace back. */
 export const renameSource = (id: string, name: string) =>
-  request<{ source_namespace: string; display_name: string | null }>("/demo/sources/rename", {
+  request<{ source_namespace: string; display_name: string | null }>("/app/sources/rename", {
     connector_id: id,
     name,
   });
 
 export const removeSource = (id: string) =>
-  request<{ removed: string[] }>("/demo/sources/remove", {
+  request<{ removed: string[] }>("/app/sources/remove", {
     connector_id: id,
   });
 

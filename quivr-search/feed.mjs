@@ -1,4 +1,4 @@
-// Live feed of one Corpus the demo reads, kept by the facade. It follows the
+// Live feed of one Corpus the app reads, kept by the facade. It follows the
 // public resynchronization procedure once, server-side: capture a start-now
 // change cursor, scan the Record catalog newest first, then consume the
 // change stream with the server key and reread each Record an event names.
@@ -264,7 +264,7 @@ export function createFeed({ core, key, corpus, upstream, index, onVersion, reco
   // The streams of browsers following this corpus (views.mjs), told of each
   // item, removal, reset and liveness.
   const listeners = new Set();
-  // Other views of the demo corpus (the Admin tab) told of each change as it
+  // Other views of the home corpus (the Admin tab) told of each change as it
   // is read, before its Record is reread, and of the stream's liveness.
   const watchers = new Set();
   const notify = (...args) => {

@@ -50,7 +50,7 @@ interface RecordPageProps {
 
 /**
  * One document of the Explorer: its text, every metadata field, the
- * Versions the demo read with what changed from one to the next, and what
+ * Versions the app read with what changed from one to the next, and what
  * Quivr keeps of its source in a panel that opens on demand.
  */
 export function RecordPage(props: RecordPageProps) {

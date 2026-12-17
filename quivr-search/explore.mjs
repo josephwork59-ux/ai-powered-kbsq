@@ -1,4 +1,4 @@
-// The Explorer (THE-1171): browse the documents of the corpora the demo
+// The Explorer (THE-1171): browse the documents of the corpora the app
 // reads, newest first, narrowed by metadata, and open one with all it holds.
 //
 // Fields come from two places. The nine common fields of the reserved
@@ -17,7 +17,7 @@
 // A text query searches the same corpora under the same predicates
 // (`POST /v0/search`), its documents shown as the list's rows.
 //
-// The engine lists no Record's Versions: the history shows those the demo
+// The engine lists no Record's Versions: the history shows those the app
 // read since it started (the feeds reread each new Version), bounded.
 import { HOME_NAME } from "./corpora.mjs";
 import { createSearchRouter } from "./explore-search.mjs";
@@ -581,7 +581,7 @@ async function countFacets({ count, ids, fields, predicates, timeline, accuracy 
   };
 }
 
-/** The Versions the demo read of each Record, newest last, bounded. */
+/** The Versions the app read of each Record, newest last, bounded. */
 export function createHistory() {
   const records = new Map();
   let rev = 0;
@@ -604,11 +604,11 @@ export function createHistory() {
   };
 }
 
-/** ?corpora=* asks for "Tous": every corpus the demo reads. */
+/** ?corpora=* asks for "Tous": every corpus the app reads. */
 export const ALL_CORPORA = "*";
 
-export function createExplorer({ upstream, readable, picked: pickedOf, demo, history, facetAccuracy, records: recordReads = createRecordReads(), profiles: readProfiles }) {
-  // "Tous" is resolved here, from the corpora the demo reads, so a cold
+export function createExplorer({ upstream, readable, picked: pickedOf, home, history, facetAccuracy, records: recordReads = createRecordReads(), profiles: readProfiles }) {
+  // "Tous" is resolved here, from the corpora the app reads, so a cold
   // Explorer lists and counts at once instead of reading the corpora first.
   // The ids it resolves to pass the same checks as ids a browser names.
   async function picked(params) {
@@ -618,7 +618,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
     return pickedOf(every);
   }
   // What a facet request without ?accuracy= asks for. Exact unless the
-  // deployment opts into fast counts (QUIVR_DEMO_FACET_ACCURACY).
+  // deployment opts into fast counts (QUIVR_APP_FACET_ACCURACY).
   const defaultAccuracy = facetAccuracy === "fast" ? "fast" : "exact";
   const facetCache = new Map();
   const facetsInFlight = new Map();
@@ -698,8 +698,8 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
         const data = response.data;
         const value = {
           corpus_id: id,
-          name: data.name || (id === demo() ? HOME_NAME : id),
-          demo: id === demo(),
+          name: data.name || (id === home() ? HOME_NAME : id),
+          home: id === home(),
           ...fieldsOf(data),
         };
         corpora.set(id, { at: Date.now(), value });
@@ -1272,7 +1272,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
       const values = fieldValues(data, field);
       if (values.length) metadata[field.name] = values;
     }
-    // Its place among the Versions the demo read of it: 1 for the first.
+    // Its place among the Versions the app read of it: 1 for the first.
     const known = history.of(record.record_id);
     const at = known.findIndex((v) => v.version_id === data.version_id);
     return {
@@ -1373,7 +1373,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
   }
 
   /**
-   * GET /demo/explore/facets: fields and their bucket counts. Fast reads
+   * GET /app/explore/facets: fields and their bucket counts. Fast reads
    * may use engine snapshots or samples, and share a bounded SWR cache.
    */
   async function facets(params, signal, { waitForRefresh = false } = {}) {
@@ -1459,14 +1459,14 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
   }
 
   return {
-    /** GET /demo/corpora: the corpora the demo reads and their fields. */
+    /** GET /app/corpora: the corpora the app reads and their fields. */
     async corpora({ fresh = false, waitForCounts = false } = {}) {
       // A corpus the engine temporarily cannot describe is listed by id. An
       // explicit refresh resolves configured names immediately.
       const fallback = (id) => ({
         corpus_id: id,
-        name: id === demo() ? HOME_NAME : id,
-        demo: id === demo(),
+        name: id === home() ? HOME_NAME : id,
+        home: id === home(),
         common: COMMON_FIELDS,
         own: [],
       });
@@ -1491,7 +1491,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
       if (generation !== corpusGeneration) return this.corpora({ fresh, waitForCounts });
       return { items: items.filter(Boolean), ...(countsRefreshing ? { counts_refreshing: true } : {}) };
     },
-    /** GET /demo/explore: a page of documents, newest first, or a search's best (?q=). */
+    /** GET /app/explore: a page of documents, newest first, or a search's best (?q=). */
     async page(params, signal) {
       const revision = recordReads.revision;
       const { ids, predicates, modality, query, profile, limit, cursor } = await parsePageParams(params);
@@ -1530,7 +1530,7 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
       return visiblePage(page, revision);
     },
     /**
-     * GET /demo/explore/stream: progressive two-stage SSE search.
+     * GET /app/explore/stream: progressive two-stage SSE search.
      * Validates parameters before invoking `onStart`, then streams:
      * - `fast` immediately when a distinct fast profile exists for a deep search
      * - `deep` once reranking completes (reusing cached versions/sources from fast)
@@ -1766,8 +1766,8 @@ export function createExplorer({ upstream, readable, picked: pickedOf, demo, his
       abortCorpusReads(searchInFlight, ids);
     },
     /**
-     * GET /demo/explore/records/{id}: the Record, its current Version, the
-     * Versions the demo read, its corpus's fields and its source files'
+     * GET /app/explore/records/{id}: the Record, its current Version, the
+     * Versions the app read, its corpus's fields and its source files'
      * descriptions (the engine serves no file's bytes).
      */
     async record(id, clientSignal) {

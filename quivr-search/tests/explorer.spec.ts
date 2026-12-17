@@ -5,7 +5,7 @@ import type { Facet } from "../src/lib/explore";
 import { daysAgo, fakeEngine, type Engine } from "./fake-engine";
 
 // The Explorer (THE-1171, THE-1204) and the corpora the feed spans, against
-// the fake engine's two synthetic corpora: the demo corpus and « Dépêches
+// the fake engine's two synthetic corpora: the home corpus and « Dépêches
 // d’agence », which maps a field of its own, desk, and whose first dispatch
 // was corrected once. Each step says what the facade answers next; how the
 // facade filters, pages and counts is tested in server.test.mjs and
@@ -58,7 +58,7 @@ const preview = (page: Page) => page.getByRole("complementary", { name: "Preview
 const listed = (page: Page) =>
   page
     .waitForRequest(
-      (r) => new URL(r.url()).pathname === "/demo/explore" && !new URL(r.url()).searchParams.has("cursor"),
+      (r) => new URL(r.url()).pathname === "/app/explore" && !new URL(r.url()).searchParams.has("cursor"),
       { timeout: 10_000 },
     )
     .then((r) => new URL(r.url()).searchParams);
@@ -69,7 +69,7 @@ const counted = (page: Page) =>
   page
     .waitForRequest((r) => {
       const url = new URL(r.url());
-      return url.pathname === "/demo/explore/facets" && url.searchParams.get("field") === "metadata.published_at";
+      return url.pathname === "/app/explore/facets" && url.searchParams.get("field") === "metadata.published_at";
     }, { timeout: 10_000 })
     .then((r) => new URL(r.url()).searchParams);
 
@@ -200,13 +200,13 @@ test("l’Explorer a son onglet après le Fil, s’ouvre sur Tous, passe d’un 
   await expect(pills(page).getByRole("status")).toHaveText("2 documents datés");
 
   // The corpus's own field, then every corpus: the field stays picked, the
-  // demo corpus is left out and the filters column says so.
+  // home corpus is left out and the filters column says so.
   answer(["rec_wcup"], { ...WIRE_FACETS, total: 1 });
   next = listed(page);
   await facets(page, "Desk").getByRole("button", { name: /^sport/ }).click();
   expect(JSON.parse((await next).get("metadata")!)).toContainEqual({ field: "desk", any_of: ["sport"] });
   await expect(headlines(page)).toHaveText(["Cup final moved to Sunday"]);
-  answer(["rec_wcup"], { ...WIRE_FACETS, total: 1 }, [{ corpus_id: "demo", fields: ["desk"] }]);
+  answer(["rec_wcup"], { ...WIRE_FACETS, total: 1 }, [{ corpus_id: "home", fields: ["desk"] }]);
   next = listed(page);
   await corpus(page, "All").click();
   expect((await next).get("corpora")).toBe("*");
@@ -356,7 +356,7 @@ const askedFacets = (page: Page) => {
   const asked: string[] = [];
   page.on("request", (r) => {
     const url = new URL(r.url());
-    if (url.pathname === "/demo/explore/facets")
+    if (url.pathname === "/app/explore/facets")
       asked.push(...facetFields(url.searchParams).map((name) => `${name}:${url.searchParams.get("accuracy")}`));
   });
   return asked;
@@ -513,16 +513,16 @@ test("la recherche cherche dans le corpus choisi, et une liste vide propose d’
 
 for (const view of ["explorer", "feed"] as const) {
   test(`${view} annonce le repli par mots-clés et efface l’avis après reprise`, async ({ page }, info) => {
-    const path = view === "explorer" ? "/demo/explore" : "/v0/search";
+    const path = view === "explorer" ? "/app/explore" : "/v0/search";
     const seed = page.waitForResponse((r) => new URL(r.url()).pathname === path);
-    await page.goto(view === "explorer" ? "/?view=explorer&corpora=wires" : "/?corpora=demo,wires&q=port");
+    await page.goto(view === "explorer" ? "/?view=explorer&corpora=wires" : "/?corpora=home,wires&q=port");
     const data = await (await seed).json();
     let degraded = true;
     let empty = false;
     let refused = false;
     let release!: () => void;
     const pending = new Promise<void>((resolve) => { release = resolve; });
-    await page.route(view === "explorer" ? "**/demo/explore?**" : "**/v0/search", async (route) => {
+    await page.route(view === "explorer" ? "**/app/explore?**" : "**/v0/search", async (route) => {
       await pending;
       await route.fulfill({
         status: refused ? 422 : 200,
@@ -643,7 +643,7 @@ test("le fil et la recherche couvrent les corpus choisis, et une dépêche arriv
   await filters.getByRole("button", { name: /^Corpus/ }).click();
   await page.getByRole("dialog", { name: "Corpus" }).getByRole("button", { name: "Dépêches d’agence" }).click();
   await page.keyboard.press("Escape");
-  await expect(page).toHaveURL(/corpora=demo%2Cwires|corpora=demo,wires/);
+  await expect(page).toHaveURL(/corpora=home%2Cwires|corpora=home,wires/);
   await expect(rows).toHaveCount(12);
   // A row of the other corpus names it.
   await expect(rows.filter({ hasText: "Port reopens" }).locator(".row-corpus")).toHaveText("Dépêches d’agence");
@@ -656,7 +656,7 @@ test("le fil et la recherche couvrent les corpus choisis, et une dépêche arriv
   // Search spans both corpora.
   const searched = page.waitForRequest((r) => new URL(r.url()).pathname === "/v0/search");
   await page.getByRole("searchbox", { name: "Search the feed" }).fill("port");
-  expect((await searched).postDataJSON().corpus_ids).toEqual(["demo", "wires"]);
+  expect((await searched).postDataJSON().corpus_ids).toEqual(["home", "wires"]);
   await expect(rows.filter({ hasText: "Port reopens after three-day closure" })).toHaveCount(1);
 });
 
@@ -682,7 +682,7 @@ test("l’Explorer affiche les miniatures, les faits EXIF/IPTC, le filtre de mod
   await expect(photoRow.locator(".wire-badge")).toHaveText(["Image"]);
   await expect(thumb).toHaveAttribute(
     "src",
-    "/demo/explore/records/rec_photo/versions/ver_photo/parts/image/content?variant=thumbnail",
+    "/app/explore/records/rec_photo/versions/ver_photo/parts/image/content?variant=thumbnail",
   );
   await expect
     .poll(() => thumb.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
@@ -694,7 +694,7 @@ test("l’Explorer affiche les miniatures, les faits EXIF/IPTC, le filtre de mod
   const previewImg = card.locator(".explorer-image-trigger img");
   await expect(previewImg).toHaveAttribute(
     "src",
-    "/demo/explore/records/rec_photo/versions/ver_photo/parts/image/content?variant=preview",
+    "/app/explore/records/rec_photo/versions/ver_photo/parts/image/content?variant=preview",
   );
   await expect
     .poll(() => previewImg.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
@@ -716,7 +716,7 @@ test("l’Explorer affiche les miniatures, les faits EXIF/IPTC, le filtre de mod
   await expect(card.getByRole("heading", { level: 2 })).toHaveText("Harbor at dawn");
   await expect(previewImg).toHaveAttribute(
     "src",
-    "/demo/explore/records/rec_photo/versions/ver_photo/parts/image/content?variant=thumbnail",
+    "/app/explore/records/rec_photo/versions/ver_photo/parts/image/content?variant=thumbnail",
   );
   await expect
     .poll(() => previewImg.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
@@ -728,11 +728,11 @@ test("l’Explorer affiche les miniatures, les faits EXIF/IPTC, le filtre de mod
   const dialog = page.getByRole("dialog", { name: "Harbor at dawn" });
   await expect(dialog.locator(".explorer-lightbox-stage img")).toHaveAttribute(
     "src",
-    "/demo/explore/records/rec_photo/versions/ver_photo/parts/image/content?variant=original",
+    "/app/explore/records/rec_photo/versions/ver_photo/parts/image/content?variant=original",
   );
   await expect(dialog.getByRole("link", { name: /Ouvrir dans un nouvel onglet/ })).toHaveAttribute(
     "href",
-    "/demo/explore/records/rec_photo/versions/ver_photo/parts/image/content?variant=original",
+    "/app/explore/records/rec_photo/versions/ver_photo/parts/image/content?variant=original",
   );
   await dialog.getByRole("button", { name: "Close the image" }).click();
   await expect(dialog).toHaveCount(0);
@@ -743,7 +743,7 @@ test("l’Explorer affiche les miniatures, les faits EXIF/IPTC, le filtre de mod
   const article = page.getByRole("article");
   await expect(article.locator(".explorer-image-trigger img")).toHaveAttribute(
     "src",
-    "/demo/explore/records/rec_photo/versions/ver_photo/parts/image/content?variant=preview",
+    "/app/explore/records/rec_photo/versions/ver_photo/parts/image/content?variant=preview",
   );
   await expect(article.locator(".record-caption")).toHaveText("Fishing boats moored beside the northern pier.");
   await expect(article.locator(".record-text")).not.toContainText("RAW_TECH_META");
@@ -828,7 +828,7 @@ test("Tout lance les recherches en parallèle et présente les images dans un ra
   let releaseImages!: () => void;
   const text = new Promise<void>((resolve) => { releaseText = resolve; });
   const images = new Promise<void>((resolve) => { releaseImages = resolve; });
-  await page.route((url) => url.pathname === "/demo/explore" && url.searchParams.has("q"), async (route) => {
+  await page.route((url) => url.pathname === "/app/explore" && url.searchParams.has("q"), async (route) => {
     const params = new URL(route.request().url()).searchParams;
     if (params.get("modality") === "text") await text;
     if (params.get("modality") === "image" && params.has("limit")) await images;
@@ -838,9 +838,9 @@ test("Tout lance les recherches en parallèle et présente les images dans un ra
   const facetRequests: string[] = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
-    if (["/demo/explore", "/demo/explore/search"].includes(url.pathname) && url.searchParams.has("q"))
+    if (["/app/explore", "/app/explore/search"].includes(url.pathname) && url.searchParams.has("q"))
       requests.push(url.searchParams);
-    if (url.pathname === "/demo/explore/facets")
+    if (url.pathname === "/app/explore/facets")
       facetRequests.push(url.search);
   });
   const strip = page.locator("section.explorer-image-strip");
@@ -926,7 +926,7 @@ test("Tout lance les recherches en parallèle et présente les images dans un ra
 });
 
 test("Tout gère les recherches sans images ou sans textes", async ({ page }) => {
-  await page.route((url) => url.pathname === "/demo/explore" && url.searchParams.get("modality") === "image" &&
+  await page.route((url) => url.pathname === "/app/explore" && url.searchParams.get("modality") === "image" &&
     url.searchParams.get("q") === "indisponible", (route) =>
     route.fulfill({ status: 422, json: { code: "modality_filter_unavailable" } }));
   const strip = page.getByRole("region", { name: "Images found" });
@@ -957,15 +957,15 @@ test("Tout gère les recherches sans images ou sans textes", async ({ page }) =>
 
 test("Tout skips the image strip when all selected corpora are text-only", async ({ page }) => {
   answer(["rec_wport", "rec_photo"]);
-  await page.route("**/demo/corpora", async (route) => {
+  await page.route("**/app/corpora", async (route) => {
     await route.fulfill({ json: { items: [
-      { corpus_id: "wires", name: "Archive", demo: false, common: [], own: [], documents: 2, has_images: false },
+      { corpus_id: "wires", name: "Archive", home: false, common: [], own: [], documents: 2, has_images: false },
     ] } });
   });
   const modalities: string[] = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
-    if (url.pathname === "/demo/explore" && url.searchParams.get("q") === "port")
+    if (url.pathname === "/app/explore" && url.searchParams.get("q") === "port")
       modalities.push(url.searchParams.get("modality") || "");
   });
 
@@ -980,7 +980,7 @@ test("une recherche et ses modes réutilisent le cache client sans nouvelle lect
   const reads: string[] = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
-    if (url.pathname === "/demo/explore" && url.searchParams.has("q"))
+    if (url.pathname === "/app/explore" && url.searchParams.has("q"))
       reads.push(url.searchParams.get("modality") || "all");
   });
 
@@ -1007,7 +1007,7 @@ test("une recherche et ses modes réutilisent le cache client sans nouvelle lect
 
   // Retrying after a failed search refreshes cleanly without permanently disabling recentExplore.
   let failOnce = true;
-  await page.route((url) => url.pathname === "/demo/explore" && url.searchParams.get("q") === "retry-cache", (route) => {
+  await page.route((url) => url.pathname === "/app/explore" && url.searchParams.get("q") === "retry-cache", (route) => {
     if (failOnce && route.request().url().includes("modality=text")) {
       failOnce = false;
       return route.fulfill({ status: 503, json: { message: "Erreur temporaire." } });
@@ -1038,7 +1038,7 @@ test("Tout garde le rail d’images sur le profil rapide quand Approfondie est c
   const searches: URLSearchParams[] = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
-    if (url.pathname === "/demo/explore" && url.searchParams.has("q")) searches.push(url.searchParams);
+    if (url.pathname === "/app/explore" && url.searchParams.has("q")) searches.push(url.searchParams);
   });
   const modes = page.getByRole("group", { name: "Search mode" });
   await modes.getByRole("button", { name: "Deep" }).click();
@@ -1111,7 +1111,7 @@ test("la recherche approfondie affiche les résultats rapides immédiatement pui
   await once(streamServer, "listening");
   const { port } = streamServer.address() as { port: number };
   try {
-    await page.route("**/demo/explore/stream**", (route) => {
+    await page.route("**/app/explore/stream**", (route) => {
       const target = new URL(route.request().url());
       return route.continue({ url: `http://127.0.0.1:${port}${target.pathname}${target.search}` });
     });
@@ -1180,7 +1180,7 @@ test("la recherche approfondie affiche les résultats rapides immédiatement pui
     await rows(page).first().press("Enter");
     await article.getByRole("button", { name: /Version 1/ }).click();
     await expect(article.getByRole("heading", { level: 2 })).toHaveText("Port remains closed for a third day");
-    const refreshed = page.waitForResponse("**/demo/explore/records/rec_wport");
+    const refreshed = page.waitForResponse("**/app/explore/records/rec_wport");
     releaseDeep();
     await refreshed;
     await expect(article.getByRole("heading", { level: 2 })).toHaveText("Port remains closed for a third day");
@@ -1327,7 +1327,7 @@ test("la transition SSE fast -> deep préserve les nœuds DOM/images, l’aperç
       ...deepSameOrder.map((i) => [i.record_id, i] as const),
       ...deepScrolled.map((i) => [i.record_id, i] as const),
     ]);
-    await page.route("**/demo/explore/records/*", async (route) => {
+    await page.route("**/app/explore/records/*", async (route) => {
       const id = decodeURIComponent(new URL(route.request().url()).pathname.split("/").pop() || "");
       const item = syntheticTitles.get(id);
       if (!item) return route.fallback();
@@ -1358,7 +1358,7 @@ test("la transition SSE fast -> deep préserve les nœuds DOM/images, l’aperç
         },
       });
     });
-    await page.route("**/demo/explore/stream**", (route) => {
+    await page.route("**/app/explore/stream**", (route) => {
       const target = new URL(route.request().url());
       return route.continue({ url: `http://127.0.0.1:${port}${target.pathname}${target.search}` });
     });

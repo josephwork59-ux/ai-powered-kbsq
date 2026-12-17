@@ -12,7 +12,7 @@ const QUOTE = "Every ferry carries one lifebuoy per ten passengers.";
 const TITLED = 'In the document « Ferry Safety Charter », what was said about lifebuoys?';
 const synthesis = (body) => !body.tools?.length;
 const searches = (mcpCalls) => mcpCalls.filter((c) => c.name === "search").map((c) => c.args);
-const env = { DEMO_AGENT_INITIAL_SEARCH: "true" };
+const env = { APP_AGENT_INITIAL_SEARCH: "true" };
 const searchSteps = (message) => parts(message, "data-step").filter((p) => p.data.kind === "search").map((p) => [p.data.query, p.data.status]);
 const caveats = (message) => parts(message, "data-caveat").map((p) => p.data.kind);
 

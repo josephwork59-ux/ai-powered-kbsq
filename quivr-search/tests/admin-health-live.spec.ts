@@ -14,15 +14,15 @@ import type {
 const run = Date.now().toString(36);
 
 test.beforeEach(async ({ page }) => {
-  await page.request.post("/demo/login", {
-    data: { password: process.env.QUIVR_DEMO_PASSWORD || "local-browser-demo" },
+  await page.request.post("/app/login", {
+    data: { password: process.env.QUIVR_APP_PASSWORD || "local-browser-app" },
   });
 });
 
 test("un texte ajouté devient trouvable, les durées publiées et le plugin d’ingestion s’affichent", async ({
   page,
 }, info) => {
-  const { corpus_id } = await (await page.request.get("/demo/session")).json();
+  const { corpus_id } = await (await page.request.get("/app/session")).json();
   const key = `admin-health-${run}`;
   // The facade takes writes from its own origin only, as the app sends them.
   await page.goto("/");
@@ -37,7 +37,7 @@ test("un texte ajouté devient trouvable, les durées publiées et le plugin d�
     },
     {
       idempotency_key: key,
-      source: { corpus_id, namespace: "web-demo", record_key: key },
+      source: { corpus_id, namespace: "web-app", record_key: key },
       content: {
         kind: "text",
         text: `Relevé chronométré ${run}\nUn texte pour mesurer chaque étape.`,
@@ -50,7 +50,7 @@ test("un texte ajouté devient trouvable, les durées publiées et le plugin d�
   // Force the first stats read ahead of publication. Subsequent reads use
   // the real facade and worker rollups, including their cache.
   let firstStepsRead = true;
-  await page.route("**/demo/admin/stats/steps?window=1h", async (route) => {
+  await page.route("**/app/admin/stats/steps?window=1h", async (route) => {
     if (firstStepsRead) {
       firstStepsRead = false;
       await route.fulfill({ json: { items: [] } });
@@ -65,7 +65,7 @@ test("un texte ajouté devient trouvable, les durées publiées et le plugin d�
           page.evaluate(async () => {
             const read = async <T>(kind: string): Promise<StatsList<T>> => {
               const response = await fetch(
-                `/demo/admin/stats/${kind}?window=1h`,
+                `/app/admin/stats/${kind}?window=1h`,
               );
               if (!response.ok)
                 throw new Error(`${kind}: HTTP ${response.status}`);
