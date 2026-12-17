@@ -1,4 +1,6 @@
 """Only a failed download may be attempted once more; tests never enter this wrapper."""
+import http.client
+import http.server
 import os
 import io
 from pathlib import Path
@@ -6,6 +8,7 @@ import ssl
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 from urllib.error import URLError
@@ -33,6 +36,36 @@ class Fetch(unittest.TestCase):
                 self.assertIs(raised.exception, error)
                 request.assert_called_once()
                 delay.assert_not_called()
+
+    def test_body_cut_short_is_retried_and_never_returned(self):
+        # A real server: http.client returns the partial body of a dropped connection without an error.
+        body = b'tokenizer' * 1000
+        for sent, expected in (([100, len(body)], body), ([100, 0], http.client.IncompleteRead)):
+            remaining = list(sent)
+
+            class Handler(http.server.BaseHTTPRequestHandler):
+                def do_GET(self):
+                    self.send_response(200)
+                    self.send_header('Content-Length', str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body[:remaining.pop(0)])
+
+                def log_message(self, *_args):
+                    pass
+
+            with self.subTest(sent=sent), http.server.HTTPServer(('127.0.0.1', 0), Handler) as server, \
+                    mock.patch.object(ci_fetch.time, 'sleep'):
+                threading.Thread(target=server.serve_forever, kwargs={'poll_interval': .01}, daemon=True).start()
+                try:
+                    url = f'http://127.0.0.1:{server.server_port}/tokenizer.json'
+                    if expected is body:
+                        self.assertEqual(ci_fetch.fetch_url(url, len(body)), body)
+                    else:
+                        with self.assertRaises(expected):
+                            ci_fetch.fetch_url(url, len(body))
+                finally:
+                    server.shutdown()
+                self.assertEqual(remaining, [])
 
     def test_cli_retries_network_failures_once_and_refuses_tests(self):
         script = Path(__file__).with_name('ci_fetch.py')

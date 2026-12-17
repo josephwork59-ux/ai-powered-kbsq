@@ -64,7 +64,12 @@ def fetch_url(url, limit):
     for attempt in range(2):
         try:
             with urllib.request.urlopen(url, timeout=60) as response:
-                return response.read(limit + 1)
+                data = response.read(limit + 1)
+                # A bounded read returns a dropped connection's partial body without an error.
+                missing = getattr(response, 'length', None)  # only HTTP responses count what is left
+                if len(data) <= limit and missing:
+                    raise http.client.IncompleteRead(data, missing)
+                return data
         except (HTTPError, URLError, OSError, http.client.HTTPException) as error:
             if isinstance(error, HTTPError):
                 status = f'HTTP {error.code}'
