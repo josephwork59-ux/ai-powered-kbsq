@@ -1,4 +1,4 @@
-/* Alertes: the table, sheet and form of the Alertes page, loaded after
+/* Alerts: the table, sheet and form of the Alerts page, loaded after
    feed.css with AlertsView and FeedPage (see App.tsx). */
 .alert-form textarea {
   height: auto;
@@ -202,7 +202,7 @@
   color: inherit;
 }
 
-/* Alertes: every alert in a table, and under it the selected one, its
+/* Alerts: every alert in a table, and under it the selected one, its
    analytics on the left and what it caught on the right. Writing or editing
    an alert happens in the panel (.peek) over the right of the page. */
 .alerts-page {
@@ -1063,7 +1063,7 @@ button.caught-title:hover {
     border-left: 3px solid Highlight;
   }
 }
-/* Alertes (THE-734). Builds on the Sources page's field, list head and badges. */
+/* Alerts (THE-734). Builds on the Sources page's field, list head and badges. */
 .alert-composer {
   margin: 4px 0 8px;
 }
@@ -1407,7 +1407,7 @@ button.caught-title:hover {
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
-/* Veille: articles a keyword alert caught. */
+/* Alerts: articles a keyword alert caught. */
 .feed-item[data-alerted] {
   box-shadow: inset 3px 0 0 var(--accent);
 }

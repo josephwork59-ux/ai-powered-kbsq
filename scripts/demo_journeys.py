@@ -19,7 +19,7 @@ def seed(demo, feeds_url):
     corpus = demo.call('/app/session')['corpus_id']
     demo.call('/v0/connectors', {
         'idempotency_key': 'demo-journeys-source', 'corpus_id': corpus, 'kind': 'rss',
-        'source_namespace': 'Source exemple', 'schedule': {'interval_seconds': 3600},
+        'source_namespace': 'Example source', 'schedule': {'interval_seconds': 3600},
         'config': {'url': f'{feeds_url}/feeds/bulk.xml?source=1&items={ARTICLES}'}})
     tomorrow = (datetime.now(timezone.utc) + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
     bound = urllib.parse.quote(tomorrow.isoformat())

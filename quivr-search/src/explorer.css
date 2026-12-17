@@ -1,4 +1,4 @@
-/* The Explorer (THE-1171, THE-1204, THE-1211), the tab after the Fil: one
+/* The Explorer (THE-1171, THE-1204, THE-1211), the tab after the Feed: one
    roomy search on top, by words or by image, then the mode, the corpora and the
    folded timeline; below, three columns that scroll on their own (facets,
    the wire list, the preview), or the gallery. Dense and quiet: 12–13 px
@@ -583,7 +583,7 @@
   right: 6px;
 }
 
-/* Active filters, after the modality toggle and live count; "Tout effacer" at
+/* Active filters, after the modality toggle and live count; "All effacer" at
    the right. The row keeps its height with or without filters. */
 .explorer-toolbar {
   display: flex;

@@ -15,7 +15,7 @@ async function fold(sse) {
   });
   const stream = await transport.sendMessages({
     chatId: "c1",
-    messages: [{ id: "u1", role: "user", parts: [{ type: "text", text: "Quand le pont a-t-il ouvert ?" }] }],
+    messages: [{ id: "u1", role: "user", parts: [{ type: "text", text: "When did the viaduct service begin?" }] }],
     trigger: "submit-message",
     abortSignal: undefined,
   });
@@ -38,7 +38,7 @@ test("a sample turn folds into the message a browser renders", async () => {
     message.parts.filter((p) => p.type === "data-phase").map((p) => [p.data.phase, p.data.status]),
     [["search", "done"], ["verify", "done"], ["synthesize", "done"]],
   );
-  assert.equal(message.parts.find((p) => p.type === "text").text, "Le pont a ouvert le 3 mars 2025 [1].");
+  assert.equal(message.parts.find((p) => p.type === "text").text, "The viaduct opened on 3 March 2025 [1].");
   assert.deepEqual(message.metadata.usage, {
     steps: 2,
     total_tokens: 1873,

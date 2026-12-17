@@ -329,7 +329,7 @@ export interface PluginRow {
   others: string[];
   roles: string[];
   state: PluginState;
-  /** Why the state, in a few words: "3 appels sur 4 échouent". */
+  /** Why the state, in a few words: "3 calls of 4 fail". */
   reason: string;
   per_minute: number;
   p95?: number;

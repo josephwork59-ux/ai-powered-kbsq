@@ -2729,7 +2729,7 @@ test("Explorer modality=audio searches audio passages and describes the recordin
     manifest: {
       parts: [
         { key: "audio", role: "source", content: { kind: "blob", blob_id: "blob_talk", media_type: "audio/mpeg" } },
-        { key: "body-1", role: "body", parent_key: "audio", content: { kind: "text", text: "Bonjour à tous. Le budget du port est voté. Merci." } },
+        { key: "body-1", role: "body", parent_key: "audio", content: { kind: "text", text: "Hello everyone. The port budget is voted. Thanks." } },
       ],
     },
     extensions: {
@@ -2742,9 +2742,9 @@ test("Explorer modality=audio searches audio passages and describes the recordin
           duration_ms: 296000,
           transcript_mode: "clean",
           segments: [
-            { part_key: "body-1", start_rune: 0, end_rune: 15, start_ms: 0, end_ms: 4000, text: "Bonjour à tous." },
-            { part_key: "body-1", start_rune: 16, end_rune: 42, start_ms: 252000, end_ms: 256500, text: "Le budget du port est voté." },
-            { part_key: "body-1", start_rune: 43, end_rune: 49, start_ms: 256500, end_ms: 258000, text: "Merci." },
+            { part_key: "body-1", start_rune: 0, end_rune: 15, start_ms: 0, end_ms: 4000, text: "Hello everyone." },
+            { part_key: "body-1", start_rune: 16, end_rune: 42, start_ms: 252000, end_ms: 256500, text: "The port budget is voted." },
+            { part_key: "body-1", start_rune: 43, end_rune: 49, start_ms: 256500, end_ms: 258000, text: "Thanks." },
           ],
         },
       },
@@ -2763,7 +2763,7 @@ test("Explorer modality=audio searches audio passages and describes the recordin
                 version_id: "ver_rec_talk",
                 rank: 1,
                 modality: "audio",
-                excerpt: { text: "Le budget du port est voté.", start: 16, end: 42, coordinate_system: "unicode_codepoint" },
+                excerpt: { text: "The port budget is voted.", start: 16, end: 42, coordinate_system: "unicode_codepoint" },
                 media: {
                   part_key: "audio",
                   media_type: "audio/mpeg",
@@ -2809,7 +2809,7 @@ test("Explorer modality=audio searches audio passages and describes the recordin
     duration_ms: 296000,
     language: "fr",
     segments: 3,
-    match: { start_ms: 252000, end_ms: 256500, text: "Le budget du port est voté." },
+    match: { start_ms: 252000, end_ms: 256500, text: "The port budget is voted." },
   });
   assert.equal(item.modality, "audio");
 });
@@ -2826,12 +2826,12 @@ test("Explorer describes a diarized recording with its speaker count, and an und
     rec_duo: transcriptVersion("rec_duo", {
       speakers: ["speaker_0", "speaker_1", "speaker_9"],
       segments: [
-        { start_ms: 0, end_ms: 1000, text: "Bonjour.", speaker: "speaker_0" },
-        { start_ms: 1000, end_ms: 2000, text: "Bonjour à vous.", speaker: "speaker_1" },
-        { start_ms: 2000, end_ms: 3000, text: "Commençons.", speaker: " speaker_0 " },
-        { start_ms: 3000, end_ms: 4000, text: "Une question.", speaker: "Marie Dupont" },
+        { start_ms: 0, end_ms: 1000, text: "Hello.", speaker: "speaker_0" },
+        { start_ms: 1000, end_ms: 2000, text: "Hello to you.", speaker: "speaker_1" },
+        { start_ms: 2000, end_ms: 3000, text: "Let us begin.", speaker: " speaker_0 " },
+        { start_ms: 3000, end_ms: 4000, text: "One question.", speaker: "Marie Dupont" },
         // Segments the player leaves out name no speaker it could show.
-        { start_ms: 5000, end_ms: 4000, text: "À rebours.", speaker: "speaker_7" },
+        { start_ms: 5000, end_ms: 4000, text: "Backwards.", speaker: "speaker_7" },
         { start_ms: 6000, end_ms: 7000, text: "   ", speaker: "speaker_8" },
       ],
     }),
@@ -2872,13 +2872,13 @@ test("Explorer describes a diarized recording with its speaker count, and an und
     history: { note() {}, of: () => [] },
   });
 
-  const page = await explorer.page(new URLSearchParams({ q: "bonjour", modality: "audio" }));
+  const page = await explorer.page(new URLSearchParams({ q: "hello", modality: "audio" }));
   const byId = Object.fromEntries(page.items.map((item) => [item.record_id, item.audio]));
   assert.deepEqual(byId.rec_duo, { part_key: "audio", media_type: "audio/wav", segments: 6, speakers: 3 });
   assert.deepEqual(byId.rec_solo, { part_key: "audio", media_type: "audio/wav", segments: 1 });
 });
 
-// "Tous" (?corpora=*) lets a cold Explorer list and count before the browser
+// "All" (?corpora=*) lets a cold Explorer list and count before the browser
 // has read the corpora: the facade names every corpus it reads, and those
 // ids pass the picker's own checks.
 test("Explorer resolves ?corpora=* to every readable corpus through the picker", async () => {

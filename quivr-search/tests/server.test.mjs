@@ -663,10 +663,10 @@ test("sources: suggestions, guarded discovery and creation, renaming, removal hi
     (await post("/app/sources/rename", { connector_id: "connector_outside", name: "X" })).status,
     404,
   );
-  const renamed = await post("/app/sources/rename", { connector_id: "connector_b", name: "  Le   fil " });
-  assert.deepEqual(await renamed.json(), { source_namespace: "Other", display_name: "Le fil" });
-  assert.equal((await (await fetch(base + "/v0/connectors")).json()).items[0].display_name, "Le fil");
-  assert.equal((await (await fetch(base + "/v0/connectors/connector_b")).json()).display_name, "Le fil");
+  const renamed = await post("/app/sources/rename", { connector_id: "connector_b", name: "  The   feed " });
+  assert.deepEqual(await renamed.json(), { source_namespace: "Other", display_name: "The feed" });
+  assert.equal((await (await fetch(base + "/v0/connectors")).json()).items[0].display_name, "The feed");
+  assert.equal((await (await fetch(base + "/v0/connectors/connector_b")).json()).display_name, "The feed");
   await post("/app/sources/rename", { connector_id: "connector_b", name: "" });
   assert.equal((await (await fetch(base + "/v0/connectors")).json()).items[0].display_name, undefined);
   assert.equal(
@@ -763,7 +763,7 @@ test("source logos: an RSS source of the home corpus only, raster images served 
   assert.equal(bare.headers.get("cache-control"), "private, max-age=3600");
 });
 
-test("the Veille feed scans the catalog, relays live Records newest first and never exposes the key", async (t) => {
+test("the feed scans the catalog, relays live Records newest first and never exposes the key", async (t) => {
   const records = {
     rec_rss: { namespace: "wire", version: "v_rss" },
     rec_hand: { namespace: "web-app", version: "v_hand" },
@@ -1121,7 +1121,7 @@ test("an older day of the feed is listed by date and day counts are cached", asy
   assert.equal(reversed.status, 422);
 });
 
-test("the Veille feed and Admin routes need the app session", async (t) => {
+test("the feed and Admin routes need the app session", async (t) => {
   const seen = [];
   const upstream = http.createServer((req, res) => {
     seen.push(req.url);
@@ -1159,7 +1159,7 @@ test("the Veille feed and Admin routes need the app session", async (t) => {
   assert.deepEqual(seen, [], "nothing reaches the core without a session");
 });
 
-test("the Veille feed and the Admin tab explain a key without access", async (t) => {
+test("the feed and the Admin tab explain a key without access", async (t) => {
   const upstream = http.createServer((req, res) => {
     res.writeHead(403, { "Content-Type": "application/json" });
     res.end(
@@ -1427,15 +1427,15 @@ test("the app's numbers count every article of the corpus, beyond the feed's lat
     records: [
       ...Array.from({ length: 1000 }, (_, i) => ({
         id: `new${i}`,
-        namespace: "Dépêches exemple",
+        namespace: "Example dispatches",
         at: now - (i + 1) * 60000,
-        title: `Marché de Noël : étape ${i}`,
+        title: `Winter market: step ${i}`,
       })),
       ...Array.from({ length: 120 }, (_, i) => ({
         id: `old${i}`,
-        namespace: "Revue technique",
+        namespace: "Technical review",
         at: now - 3 * DAY - (i + 1) * 60000,
-        title: `Archives municipales : lot ${i}`,
+        title: `Archives: batch ${i}`,
       })),
     ],
     alerts: [
@@ -1487,13 +1487,13 @@ test("the app's numbers count every article of the corpus, beyond the feed's lat
     {
       total: 1120,
       buckets: [1000, 120],
-      sources: { "Dépêches exemple": 1000, "Revue technique": 120 },
+      sources: { "Example dispatches": 1000, "Technical review": 120 },
       alerts: { sub_arch: 120 },
       any: 120,
     },
   );
   // A picked source narrows the total and the bars, not its own menu.
-  const picked = (await stats({ buckets: bounds, sources: ["Revue technique"] })).data;
+  const picked = (await stats({ buckets: bounds, sources: ["Technical review"] })).data;
   assert.deepEqual([picked.total, picked.buckets, picked.sources], [120, [0, 120], all.sources]);
   // Cached counts do not reload data; corpus-existence checks may still reach the core.
   const dataCalls = () => Object.fromEntries(
@@ -1509,20 +1509,20 @@ test("the app's numbers count every article of the corpus, beyond the feed's lat
   const period = new URLSearchParams({ after: bounds[2], before: bounds[0] });
   const topics = await until(() => get(`/app/feed/topics?${period}`), (d) => !d.building, "titles read");
   assert.deepEqual(topics.items.find((x) => x.label === "Archives"), { label: "Archives", count: 120 });
-  period.append("source", "Dépêches exemple");
+  period.append("source", "Example dispatches");
   const narrowed = await get(`/app/feed/topics?${period}`);
   assert.equal(narrowed.items.some((x) => x.label === "Archives"), false);
 
   // The Sources page's numbers, and the alerts' catches dated by the index.
   const sources = await get(`/app/sources/stats?bounds=${bounds.join(",")}`);
-  assert.deepEqual(sources.sources["Revue technique"].days, [0, 120]);
+  assert.deepEqual(sources.sources["Technical review"].days, [0, 120]);
   assert.deepEqual(
-    [sources.sources["Revue technique"].all, sources.sources["Revue technique"].caught],
+    [sources.sources["Technical review"].all, sources.sources["Technical review"].caught],
     [120, 120],
   );
   const alerts = await get("/app/alerts");
   assert.equal(Object.keys(alerts.dated.records).length, 120);
-  assert.deepEqual(alerts.dated.namespaces, ["Revue technique"]);
+  assert.deepEqual(alerts.dated.namespaces, ["Technical review"]);
   // Arrivals count from the oldest article indexed, or from when the app
   // created the alert.
   assert.equal(alerts.dated.oldest, iso(now - 3 * DAY - 120 * 60000));
@@ -1530,13 +1530,13 @@ test("the app's numbers count every article of the corpus, beyond the feed's lat
   assert.deepEqual(arrived, { sub_arch: 1120, sub_new: 1000 });
 
   // A correction moves an older article to today; a withdrawal removes one.
-  core.correct("old0", "Archives municipales : lot corrigé");
+  core.correct("old0", "Archives: corrected batch");
   await until(() => stats({ buckets: bounds }).then((r) => r.data.buckets), (b) => b[0] === 1001, "corrected");
   core.withdraw("new0");
   const after = await until(() => stats({ buckets: bounds }).then((r) => r.data), (d) => d.total === 1119, "withdrawn");
   assert.deepEqual(after.buckets, [1000, 119]);
 
-  for (const bad of [{ buckets: [...bounds].reverse() }, { read: "some" }, { sources: "Revue technique" }])
+  for (const bad of [{ buckets: [...bounds].reverse() }, { read: "some" }, { sources: "Technical review" }])
     assert.equal((await stats(bad)).status, 422, JSON.stringify(bad));
   assert.equal((await fetch(`${base}/app/feed/topics`)).status, 422);
   // Topics cover a week or a day: a longer period would read too many titles.
@@ -1551,7 +1551,7 @@ test("the corpora the app reads: search, feed and Explorer span them, any other 
     home: { corpus_id: "home", name: "My documents", effective_retrieval: { fields: [] } },
     wires: {
       corpus_id: "wires",
-      name: "Dépêches",
+      name: "Dispatches",
       effective_retrieval: {
         fields: [
           { name: "desk", type: "string", source_pointer: "/extensions/wire.item/data/desk", roles: ["filter"] },
@@ -1561,7 +1561,7 @@ test("the corpora the app reads: search, feed and Explorer span them, any other 
     },
   };
   const records = {
-    rec_note: { corpus: "home", version: "v_note", at: "2026-10-05T08:00:00Z", text: "Port : note du matin", language: "fr" },
+    rec_note: { corpus: "home", version: "v_note", at: "2026-10-05T08:00:00Z", text: "Port: morning note", language: "fr" },
     rec_wire: { corpus: "wires", version: "v_wire2", at: "2026-10-05T09:00:00Z", text: "Port reopens", language: "en", desk: "economy", blobs: ["blob_1"] },
     rec_secret: { corpus: "private", version: "v_secret", at: "2026-10-05T10:00:00Z", text: "Hidden" },
   };
@@ -1669,7 +1669,7 @@ test("the corpora the app reads: search, feed and Explorer span them, any other 
     upstream.closeAllConnections();
     upstream.close();
   });
-  const base = await startApp(t, upstream.address().port, { QUIVR_APP_CORPORA: "Dépêches" });
+  const base = await startApp(t, upstream.address().port, { QUIVR_APP_CORPORA: "Dispatches" });
   const get = async (path) => {
     const response = await fetch(base + path);
     return { status: response.status, data: await response.json() };
@@ -1677,7 +1677,7 @@ test("the corpora the app reads: search, feed and Explorer span them, any other 
 
   // The corpora read, with the common fields and each one's filterable own fields.
   const listed = (await get("/app/corpora?counts=wait")).data.items;
-  assert.deepEqual(listed.map((c) => [c.corpus_id, c.name, c.home]), [["home", "My documents", true], ["wires", "Dépêches", false]]);
+  assert.deepEqual(listed.map((c) => [c.corpus_id, c.name, c.home]), [["home", "My documents", true], ["wires", "Dispatches", false]]);
   assert.ok(listed[1].common.some((f) => f.name === "metadata.language"));
   assert.deepEqual(listed[1].own.map((f) => f.name), ["desk"]);
   // Each with how many documents it holds, for the Explorer's corpus switcher.
@@ -3222,7 +3222,7 @@ test("part content proxy forwards one byte range of an original as 206 and audio
   // Upload: a WAV whose bytes match its declared type is ingested as audio.
   const wav = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WAVEfmt "), Buffer.alloc(32)]);
   const upload = (type, bytes, query = "") =>
-    fetch(`${base}/app/uploads/audio?filename=Conseil%20du%20port.wav&idempotency_key=audio-key-0001${query}`, {
+    fetch(`${base}/app/uploads/audio?filename=Port%20council.wav&idempotency_key=audio-key-0001${query}`, {
       method: "POST",
       headers: { Origin: base, "Content-Type": type },
       body: bytes,
@@ -3237,7 +3237,7 @@ test("part content proxy forwards one byte range of an original as 206 and audio
   assert.equal((await ok.json()).record_id, "rec_new");
   assert.equal(records.length, 1);
   assert.deepEqual(records[0].content, { kind: "blob", blob_id: "blob_audio_wav", media_type: "audio/wav" });
-  assert.equal(records[0].source.record_key, "audio/audio-key-0001/Conseil-du-port.wav");
+  assert.equal(records[0].source.record_key, "audio/audio-key-0001/Port-council.wav");
   assert.equal(records[0].idempotency_key, "upload-audio:audio-key-0001");
 
   // MP3 bytes declared as WAV, an image type, and a query upload are refused before any engine call.

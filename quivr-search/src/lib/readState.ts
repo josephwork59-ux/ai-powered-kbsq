@@ -158,7 +158,7 @@ export function useReadState() {
     },
     [commit, known],
   );
-  // "Tout marquer comme lu": every article given, at once.
+  // "All marquer comme lu": every article given, at once.
   const markAllRead = useCallback(
     (items: Keyed[]) => {
       if (!items.length) return;
@@ -167,7 +167,7 @@ export function useReadState() {
     },
     [commit, known],
   );
-  // "Tout marquer comme lu" with nothing picked: every article so far, the
+  // "All marquer comme lu" with nothing picked: every article so far, the
   // ones the page never loaded included, so the counts Quivr gives agree.
   const markEverythingRead = useCallback(() => {
     known.clear();

@@ -233,7 +233,7 @@ export const Timeline = memo(function Timeline({
     const at = periodIndex.get(drag.at);
     onRange(event.shiftKey && drag.anchor === drag.at && at !== undefined ? extend(at) : dragged);
   };
-  // One stop in the tab order: ← → Début Fin move along the bars.
+  // One stop in the tab order: ← → Home End move along the bars.
   const current =
     focused && periodIndex.has(focused)
       ? focused

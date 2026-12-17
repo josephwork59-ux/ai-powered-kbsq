@@ -18,8 +18,8 @@ const caveats = (message) => parts(message, "data-caveat").map((p) => p.data.kin
 
 /** The model of the live failure: one follow-up search that adds a language nobody asked for, then it writes. */
 const filtering = ({ body }) => {
-  if (synthesis(body)) return JSON.stringify(body.messages).includes(QUOTE) ? say(`Chaque ferry porte une bouée par dix passagers [${handleOf(body, QUOTE)}].`) : say("ABSTENTION");
-  return JSON.stringify(body.messages).includes("ferry lifebuoy rule") ? say("Fin.") : callTool("search", { query: "ferry lifebuoy rule", language: "en" });
+  if (synthesis(body)) return JSON.stringify(body.messages).includes(QUOTE) ? say(`Each ferry carries one lifebuoy per ten passengers [${handleOf(body, QUOTE)}].`) : say("ABSTENTION");
+  return JSON.stringify(body.messages).includes("ferry lifebuoy rule") ? say("Done.") : callTool("search", { query: "ferry lifebuoy rule", language: "en" });
 };
 
 test("a document named by its quoted title is found and cited when the question's own words and a model's filter both miss it", async (t) => {
@@ -60,7 +60,7 @@ test("two quoted spans cost two searches only where the model keeps room: one in
 });
 
 test("the title is looked up in exactly the question's scope: same corpora, modalities and predicates, nothing wider", async (t) => {
-  const { url, mcpCalls } = await startAgent(t, { script: () => say("Fin."), env });
+  const { url, mcpCalls } = await startAgent(t, { script: () => say("Done."), env });
   const restricted = [{ field: "metadata.published_at", gte: "2025-01-01T00:00:00Z" }];
   await ask(url, TITLED, { corpora: ["crp_a"], modalities: ["text"], predicates: restricted });
   const [title, question] = searches(mcpCalls);
@@ -87,7 +87,7 @@ test("a quoted span that is not a document's title adds nothing: speech, a searc
 });
 
 test("a quoted phrase that is also a document's title is reported as what the engine found, never as the user's choice", async (t) => {
-  const { url, modelRequests } = await startAgent(t, { script: () => say("Fin."), env });
+  const { url, modelRequests } = await startAgent(t, { script: () => say("Done."), env });
   await ask(url, "Who said « Lifebuoy Inspection Log » first?");
   const shown = JSON.stringify(modelRequests[0].body.messages);
   assert.match(shown, /titre exact : « Lifebuoy Inspection Log »/u);
@@ -95,7 +95,7 @@ test("a quoted phrase that is also a document's title is reported as what the en
 });
 
 test("a question with no quoted span is searched once, as before", async (t) => {
-  const { url, mcpCalls } = await startAgent(t, { script: () => say("Fin."), env });
+  const { url, mcpCalls } = await startAgent(t, { script: () => say("Done."), env });
   await ask(url, "What was said about lifebuoys in the document?");
   assert.equal(searches(mcpCalls).length, 1);
 });

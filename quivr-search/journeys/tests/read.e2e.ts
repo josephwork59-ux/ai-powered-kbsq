@@ -15,7 +15,7 @@ test('an article opens in the reader, and Escape closes it', { session: 'home', 
   const reader = screen.getByRole('complementary', title);
   await expect(reader).toBeVisible();
   if (!(await first.getByText('Added manually').isVisible()))
-    await expect(reader.getByRole('link', { name: /^Ouvrir l’original/ })).toBeVisible();
+    await expect(reader.getByRole('link', { name: /^Open the original/ })).toBeVisible();
   await app.screenshot('reader');
   await reader.getByRole('heading').first().press('Escape');
   await expect(reader).toBeHidden();

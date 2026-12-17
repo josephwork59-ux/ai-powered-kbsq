@@ -58,7 +58,7 @@ const ImageLightbox = lazy(() =>
   import("../images/ImageLightbox").then((m) => ({ default: m.ImageLightbox })),
 );
 const UploadImage = lazy(() => import("../UploadImage").then((m) => ({ default: m.UploadImage })));
-// "Tous", as the facade reads it: every corpus the app reads (explore.mjs).
+// "All", as the facade reads it: every corpus the app reads (explore.mjs).
 const EVERY_CORPUS = ["*"];
 // Audio, loaded once its mode is picked: the recordings, the player, the import.
 const AudioResults = lazy(() => import("../audio/AudioResults").then((m) => ({ default: m.AudioResults })));
@@ -101,9 +101,9 @@ const asImage = (item: ExploreItem): ImageItem | null =>
     : null;
 
 /**
- * The Explorer (THE-1171, THE-1204), the tab after the Fil: every corpus
+ * The Explorer (THE-1171, THE-1204), the tab after the Feed: every corpus
  * the app reads, texts and images alike. On top, one search, by words or
- * by an image, then the mode (Tout, Images, Textes), the corpora and the timeline,
+ * by an image, then the mode (All, Images, Texts), the corpora and the timeline,
  * folded until asked for. Texts read in three columns: the facets with their
  * counts, the wire list, the preview of the document selected. Images, and
  * any search by image, show as a gallery with its viewer. The address keeps
@@ -133,11 +133,11 @@ export function ExplorerView({
   /** Whether the corpora were read, or could not be. */
   corporaRead: boolean;
   profiles: SearchProfile[] | undefined;
-  /** The corpora read; none until "Tous" knows them. */
+  /** The corpora read; none until "All" knows them. */
   picked: string[];
-  /** Whether "Tous" is picked: every corpus. */
+  /** Whether "All" is picked: every corpus. */
   all: boolean;
-  /** The corpora picked; none for "Tous". */
+  /** The corpora picked; none for "All". */
   onPicked: (ids: string[]) => void;
   record: string | null;
   onRecord: (id: string | null) => void;
@@ -176,7 +176,7 @@ export function ExplorerView({
       s.q ? { ...s, q: "", selected: null, sort: "relevance" } : s,
     );
   }, []);
-  // What each read names: "Tous" asks the facade for every corpus it reads
+  // What each read names: "All" asks the facade for every corpus it reads
   // (?corpora=*), so a cold Explorer lists and counts at once instead of
   // waiting for the corpora, and their arrival asks for nothing again.
   const reading = useMemo(() => (allPicked ? EVERY_CORPUS : picked), [allPicked, picked]);
@@ -254,7 +254,7 @@ export function ExplorerView({
     () => predicatesOf(state.selection, types, state.range),
     [state.selection, state.range, types],
   );
-  // "Tout" keeps the document list below its image strip. An image query
+  // "All" keeps the document list below its image strip. An image query
   // temporarily replaces any list with the gallery of similar images.
   const pageMode = visual ? "similar" : modality === "all" ? "text" : modality;
   const gallery = pageMode === "image" || pageMode === "similar";
@@ -330,7 +330,7 @@ export function ExplorerView({
   });
 
   // The next page loads as the end of the list comes near, the button
-  // staying as a fallback; a failed page waits for its "Réessayer". Only
+  // staying as a fallback; a failed page waits for its "Try again". Only
   // coming near loads: rows a page puts back above the reader (by date)
   // leave the end in sight, and must not chain page after page unasked.
   const sentinel = useRef<HTMLDivElement>(null);

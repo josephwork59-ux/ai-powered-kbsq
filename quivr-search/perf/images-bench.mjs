@@ -1,6 +1,6 @@
 // Paired latency and upstream-call benchmark for the Images facade
 // (OpenBoard #33726). It drives createImages() directly against a fake
-// engine whose per-route latencies model the live app's shape: a "Tous"
+// engine whose per-route latencies model the live app's shape: a "All"
 // gallery over one photo corpus, one text corpus and one archive too large
 // for a metadata-filtered listing, then a 48-hit photo search whose hits
 // carry captions only sometimes.

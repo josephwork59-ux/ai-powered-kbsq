@@ -19,27 +19,27 @@ const rows = (page: Page) =>
 const deepSwitch = (page: Page) =>
   page.getByRole("switch", { name: "Deep search" });
 
-test("sans profil deep servi par un plugin, la recherche reste normale", async ({
+test("without a deep profile served by a plugin, search stays normal", async ({
   page,
 }) => {
   engine.options.profiles = [DEFAULT];
-  await page.goto("/?q=gr%C3%AAle");
-  await expect(page.getByRole("heading", { name: /3 articles sur « grêle »/ })).toBeVisible();
+  await page.goto("/?q=hail");
+  await expect(page.getByRole("heading", { name: /3 articles for “hail”/ })).toBeVisible();
   await expect(page.getByRole("switch", { name: "Similar ideas" })).toBeVisible();
   await expect(deepSwitch(page)).toHaveCount(0);
-  expect(engine.searches.at(-1)).toEqual({ query: "grêle", mode: "hybrid", limit: 50 });
+  expect(engine.searches.at(-1)).toEqual({ query: "hail", mode: "hybrid", limit: 50 });
 });
 
-test("la recherche approfondie re-classe, dit pourquoi et ce qu’elle a coûté, au clavier", async ({
+test("deep search re-ranks, says why and what it cost, by keyboard", async ({
   page,
 }) => {
   engine.options.profiles = [DEFAULT, DEEP];
-  await page.goto("/?q=gr%C3%AAle&near=0");
-  await expect(page.getByRole("heading", { name: /3 articles sur « grêle »/ })).toBeVisible();
+  await page.goto("/?q=hail&near=0");
+  await expect(page.getByRole("heading", { name: /3 articles for “hail”/ })).toBeVisible();
   await expect(deepSwitch(page)).toHaveAttribute("aria-checked", "false");
-  await expect(deepSwitch(page)).toHaveAccessibleDescription(/appel payant/);
+  await expect(deepSwitch(page)).toHaveAccessibleDescription(/paid call/);
 
-  // On by keyboard: hybrid candidates, deep profile, "Idées proches" locked on.
+  // On by keyboard: hybrid candidates, deep profile, "Similar ideas" locked on.
   await deepSwitch(page).focus();
   await page.keyboard.press("Space");
   await expect(deepSwitch(page)).toHaveAttribute("aria-checked", "true");
@@ -49,20 +49,20 @@ test("la recherche approfondie re-classe, dit pourquoi et ce qu’elle a coûté
   await expect(near).toHaveAttribute("aria-disabled", "true");
   await expect
     .poll(() => engine.searches.at(-1))
-    .toEqual({ query: "grêle", mode: "hybrid", limit: 50, profile: "deep" });
+    .toEqual({ query: "hail", mode: "hybrid", limit: 50, profile: "deep" });
 
   // Each result says how likely it answers; the summary, time and paid call.
   const status = page.locator(".deep-status");
   await expect(status).toContainText("re-ranked by relevance");
-  await expect(status).toContainText("en 1,4 s");
-  await expect(status).toContainText("1 appel payant (0,4 centime)");
-  await expect(rows(page).first()).toContainText("Cellule orageuse");
-  await expect(rows(page).first().locator(".row-why")).toHaveText(/^89\s%\sde chances de répondre$/);
-  await expect(rows(page).last().locator(".row-why")).toHaveText(/^12\s%/);
+  await expect(status).toContainText("in 1.4 s");
+  await expect(status).toContainText("1 paid call (0.4 cents)");
+  await expect(rows(page).first()).toContainText("Active storm cell");
+  await expect(rows(page).first().locator(".row-why")).toHaveText(/^89%\slikely to answer$/);
+  await expect(rows(page).last().locator(".row-why")).toHaveText(/^12%/);
 
   // The re-ranker unavailable: hybrid order, said once and on every result.
   engine.options.deep = "fallback";
-  await page.getByRole("searchbox").fill("orage");
+  await page.getByRole("searchbox").fill("storm");
   await expect(status).toContainText("not re-ranked");
   await expect(status).toContainText("no paid calls");
   await expect(status).toContainText("it did not answer in time");
@@ -70,13 +70,13 @@ test("la recherche approfondie re-classe, dit pourquoi et ce qu’elle a coûté
 
   // Past its deadline: an error, and a way back to the normal search.
   engine.options.deep = "deadline";
-  await page.getByRole("searchbox").fill("grêle");
+  await page.getByRole("searchbox").fill("hail");
   const alert = page.getByRole("alert");
-  await expect(alert).toContainText("La recherche approfondie a pris trop de temps");
+  await expect(alert).toContainText("The deep search took too long");
   await alert.getByRole("button", { name: "Back to normal search" }).click();
   await expect(deepSwitch(page)).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByRole("heading", { name: /3 articles sur « grêle »/ })).toBeVisible();
-  expect(engine.searches.at(-1)).toEqual({ query: "grêle", mode: "lexical", limit: 50 });
+  await expect(page.getByRole("heading", { name: /3 articles for “hail”/ })).toBeVisible();
+  expect(engine.searches.at(-1)).toEqual({ query: "hail", mode: "lexical", limit: 50 });
   await expect(page.locator(".row-why")).toHaveCount(0);
 
   // The choice is not remembered: a reload searches with the default profile.
@@ -85,6 +85,6 @@ test("la recherche approfondie re-classe, dit pourquoi et ce qu’elle a coûté
   expect(page.url()).not.toContain("deep");
   await page.reload();
   await expect(deepSwitch(page)).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByRole("heading", { name: /3 articles sur « grêle »/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /3 articles for “hail”/ })).toBeVisible();
   expect(engine.searches.at(-1)?.profile).toBeUndefined();
 });

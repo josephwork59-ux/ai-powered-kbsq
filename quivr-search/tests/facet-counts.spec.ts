@@ -24,13 +24,13 @@ test("text categories survive tab switches and clear after corpus removal or sig
         return;
       }
       if (signedOut) {
-        await route.fulfill({ status: 401, json: { message: "Session terminée." } });
+        await route.fulfill({ status: 401, json: { message: "Session ended." } });
         return;
       }
       // Estimated sidebar values stay available for the session.
-      const value = signedBackIn ? "revue"
+      const value = signedBackIn ? "review"
         : core.state.archivedCorpus ? "bulletin"
-        : params.get("corpora") === "archive" ? "presse" : "archive";
+        : params.get("corpora") === "archive" ? "press" : "archive";
       await route.fulfill({ json: {
         approximate: true,
         as_of: new Date(Date.now() - 3 * 60000).toISOString(),
@@ -46,11 +46,11 @@ test("text categories survive tab switches and clear after corpus removal or sig
     expect(requests).toEqual([{
       corpora: "*", modality: null, accuracy: "fast", fields: ["metadata.language", "metadata.subjects", "metadata.country"],
     }]);
-    await page.getByRole("button", { name: "Réessayer Langue" }).click();
+    await page.getByRole("button", { name: "Try again Language" }).click();
     await expect(values.filter({ hasText: /^archive$/ })).toHaveCount(3);
     await expect(column).not.toContainText(/\d/);
-    await expect(column).not.toContainText("estimation");
-    await expect(column).not.toContainText("Nombres comptés");
+    await expect(column).not.toContainText("estimate");
+    await expect(column).not.toContainText("Counts taken");
 
     // No snapshot recheck, no exact recount, no age ticking the column again.
     const settled = requests.length;
@@ -61,10 +61,10 @@ test("text categories survive tab switches and clear after corpus removal or sig
 
     // Another corpus set reads its values once; coming back reuses the stored ones.
     const corpora = page.getByRole("group", { name: "Corpus", exact: true });
-    await corpora.getByRole("button", { name: /^Archive presse/ }).click();
-    await expect(values.filter({ hasText: /^presse$/ })).toHaveCount(3);
+    await corpora.getByRole("button", { name: /^Press archive/ }).click();
+    await expect(values.filter({ hasText: /^press$/ })).toHaveCount(3);
     expect(requests).toHaveLength(settled + 1);
-    await corpora.getByRole("button", { name: /^Tous/ }).click();
+    await corpora.getByRole("button", { name: /^All/ }).click();
     await expect(values.filter({ hasText: /^archive$/ })).toHaveCount(3);
     expect(requests).toHaveLength(settled + 1);
 
@@ -80,7 +80,7 @@ test("text categories survive tab switches and clear after corpus removal or sig
     await expect(column).toHaveCount(0);
     core.state.archivedCorpus = "archive";
     await tabs.getByRole("link", { name: "Explorer" }).click();
-    await expect(corpora.getByRole("button", { name: /^Archive presse/ })).toHaveCount(0);
+    await expect(corpora.getByRole("button", { name: /^Press archive/ })).toHaveCount(0);
     await expect(values.filter({ hasText: /^bulletin$/ })).toHaveCount(3);
     expect(requests).toHaveLength(settled + 2);
 
@@ -93,7 +93,7 @@ test("text categories survive tab switches and clear after corpus removal or sig
     signedBackIn = true;
     await page.getByLabel("Password").fill("fixture-password");
     await page.getByRole("button", { name: "Open My documents" }).click();
-    await expect(values.filter({ hasText: /^revue$/ })).toHaveCount(3);
+    await expect(values.filter({ hasText: /^review$/ })).toHaveCount(3);
     expect(requests.slice(beforeLogin)).toEqual([{
       corpora: "*", modality: null, accuracy: "fast", fields: ["metadata.language", "metadata.subjects", "metadata.country"],
     }]);

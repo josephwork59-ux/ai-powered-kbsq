@@ -13,7 +13,7 @@ test('a keyword alert previews what it would have caught, and Annuler saves noth
   await app.open('/?view=alerts');
   await screen.getByRole('button', 'New alert').tap();
   await screen.getByLabel('All of these words').fill(word);
-  await expect(browser.locator('.alert-preview-title')).toHaveText(/sur les \d+ derniers$/, { timeout: 20_000 });
+  await expect(browser.locator('.alert-preview-title')).toHaveText(/of the last \d+$/, { timeout: 20_000 });
   await app.screenshot('alert-preview');
   await screen.getByRole('button', 'Cancel').tap();
   await expect(screen.getByLabel('All of these words')).toBeHidden();
@@ -24,7 +24,7 @@ test('a keyword alert is saved, paused and deleted', { session: 'home', tags: ['
   const name = `Alert ${Math.random().toString(36).slice(2, 8)}`;
   await app.open('/?view=alerts');
   await screen.getByRole('button', 'New alert').tap();
-  await screen.getByLabel('All of these words').fill('orage');
+  await screen.getByLabel('All of these words').fill('storm');
   await screen.getByLabel('Alert name').fill(name);
   await screen.getByRole('button', 'Create the alert').tap();
 

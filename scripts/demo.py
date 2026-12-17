@@ -139,7 +139,7 @@ def prepare_frontend(isolated):
 
 
 def start_stack(stack, verify, described):
-    # The Alertes tab needs the alerts plugin, whatever QUIVR_ALERTS says. Described
+    # The Alerts tab needs the alerts plugin, whatever QUIVR_ALERTS says. Described
     # alerts are judged by the fake System One server in verification, by TypeSafe
     # in `make demo` when TYPESAFE_API_KEY is set, and are not offered otherwise.
     subscription_plugin.select(stack, True, described)
@@ -201,8 +201,8 @@ def main():
             # Browser tests and the performance corpus use feeds from a local test site, never the internet.
             feeds_server, feeds_url = fake_feeds.start(port=port())
             env.update(APP_FEED_PRIVATE_ORIGINS=feeds_url, APP_FEED_SUGGESTIONS=json.dumps([
-                {'title': 'Fil continu exemple', 'url': feeds_url + '/feeds/ticker.xml?run=suggested'},
-                {'title': 'La Revue exemple — Monde', 'url': feeds_url + '/feeds/world.xml?run=suggested'}]))
+                {'title': 'Example continuous feed', 'url': feeds_url + '/feeds/ticker.xml?run=suggested'},
+                {'title': 'The Example Review — World', 'url': feeds_url + '/feeds/world.xml?run=suggested'}]))
         base = f'http://127.0.0.1:{demo_port}'
         with (stack.directory / 'demo-server.log').open('w') as log:
             process = subprocess.Popen(['node', str(ROOT / 'quivr-search/server.mjs')], env=env, stdout=log, stderr=log)

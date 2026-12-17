@@ -7,20 +7,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ask, callTool, handleOf, parts, say, seenBy, startAgent } from "./agent-fixture.mjs";
 
-const CANARY = "LÉGENDE-PRIVÉE-DE-LA-PHOTO";
-const OPENING = "Le pont à haubans a ouvert";
+const CANARY = "PRIVATE-PHOTO-CAPTION";
+const OPENING = "The cable viaduct opened";
 const synthesis = (body) => !body.tools?.length;
 const toolResults = (body) => body.messages.filter((m) => m.role === "tool").length;
 const script = ({ body }) =>
-  synthesis(body) ? say(`Le pont a ouvert [${handleOf(body, OPENING)}].`) : [callTool("search", { query: "pont haubans" }), say("Fin.")][toolResults(body)];
+  synthesis(body) ? say(`The viaduct opened [${handleOf(body, OPENING)}].`) : [callTool("search", { query: "cable viaduct" }), say("Done.")][toolResults(body)];
 
 const photo = (n, extra = {}) => ({
   record_id: `rec_photo_${n}`,
   version_id: `ver_photo_${n}`,
   corpus_id: "crp_a",
-  headline: `Le pont à haubans, vue ${n} ${CANARY}`,
+  headline: `The cable viaduct, view ${n} ${CANARY}`,
   caption: `${CANARY} ${n}`,
-  source: "Agence exemple",
+  source: "Example agency",
   created_at: "2025-03-03T10:00:00Z",
   score: 0.9,
   explanation: "secret ranking",
@@ -43,10 +43,10 @@ test("shows the convincing photos of the turn's scope after the citations, and n
     images: async (request) => (searched.push(request), { items }),
   });
   const predicates = [{ field: "language", any_of: ["fr"] }];
-  const { message, chunks } = await ask(url, "Quand le pont a-t-il ouvert ?", { corpora: ["crp_a"], predicates });
+  const { message, chunks } = await ask(url, "When did the viaduct service begin?", { corpora: ["crp_a"], predicates });
 
   assert.equal(searched.length, 1);
-  assert.equal(searched[0].query, "Quand le pont a-t-il ouvert ?");
+  assert.equal(searched[0].query, "When did the viaduct service begin?");
   assert.deepEqual(searched[0].corpora, ["crp_a"]);
   assert.deepEqual(searched[0].predicates, [{ field: "metadata.language", any_of: ["fr"] }]);
 
@@ -63,9 +63,9 @@ test("shows the convincing photos of the turn's scope after the citations, and n
     media_type: "image/jpeg",
     width: 1200,
     height: 800,
-    headline: `Le pont à haubans, vue 1 ${CANARY}`,
+    headline: `The cable viaduct, view 1 ${CANARY}`,
     caption: `${CANARY} 1`,
-    source: "Agence exemple",
+    source: "Example agency",
     created_at: "2025-03-03T10:00:00Z",
   });
   // After the citations, and never cited.
@@ -85,22 +85,22 @@ test("sends no photo part when the image search abstains, fails or finds nothing
     },
   ]) {
     const { url } = await startAgent(t, { script, images });
-    const { message } = await ask(url, "Quand le pont a-t-il ouvert ?");
+    const { message } = await ask(url, "When did the viaduct service begin?");
     assert.deepEqual(parts(message, "data-images"), []);
     assert.equal(parts(message, "data-citation").length, 1, "the answer is unaffected");
   }
 });
 
 test("shows only the photos that fit the question, and none when every one is off-topic", async (t) => {
-  const market = (n) => photo(n, { headline: `Marché de rue, étal ${n}`, caption: "Des passants entre les étals.", score: 0.95 });
+  const market = (n) => photo(n, { headline: `Street market, stall ${n}`, caption: "Passers-by between the stalls.", score: 0.95 });
   const items = [market(1), photo(2, { headline: "Courbe de l'inflation", caption: "" }), market(3)];
   const { url } = await startAgent(t, { script, images: async () => ({ items }) });
   const shown = async (question) => parts((await ask(url, question)).message, "data-images")[0]?.data.items.map((i) => i.record_id) ?? [];
 
   // Only a photo whose headline or caption shares a word with the question ("inflation"), whatever the engine's score;
   // with no such word, no part at all.
-  assert.deepEqual(await shown("Quels sont les chiffres mensuels de l'inflation en 2024 ?"), ["rec_photo_2"]);
-  assert.deepEqual(await shown("Quels sont les chiffres mensuels des prix en 2024 ?"), []);
+  assert.deepEqual(await shown("What was the monthly inflation rate in 2024?"), ["rec_photo_2"]);
+  assert.deepEqual(await shown("What were the monthly prices in 2024?"), []);
   // A question that asks for photos gets the engine's convincing ones.
-  assert.deepEqual(await shown("Montre-moi des photos des prix en 2024"), ["rec_photo_1", "rec_photo_2", "rec_photo_3"]);
+  assert.deepEqual(await shown("Show me photos of the prices in 2024"), ["rec_photo_1", "rec_photo_2", "rec_photo_3"]);
 });

@@ -46,42 +46,42 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.hits[key] = self.hits.get(key, 0) + 1
             count = self.hits[key]
         if url.path == '/site/':
-            return self.send(200, 'text/html; charset=utf-8', page('Le Journal exemple' + suffix, [
-                ('application/rss+xml', '/feeds/news.xml' + tail, 'Le Journal exemple — À la une' + suffix)]))
+            return self.send(200, 'text/html; charset=utf-8', page('The Example Journal' + suffix, [
+                ('application/rss+xml', '/feeds/news.xml' + tail, 'The Example Journal — Top stories' + suffix)]))
         if url.path == '/multi/':
-            return self.send(200, 'text/html; charset=utf-8', page('La Revue exemple' + suffix, [
-                ('application/rss+xml', '/feeds/world.xml' + tail, 'La Revue exemple — Monde' + suffix),
-                ('application/atom+xml', '/feeds/tech.atom' + tail, 'La Revue exemple — Technologie' + suffix)]))
+            return self.send(200, 'text/html; charset=utf-8', page('The Example Review' + suffix, [
+                ('application/rss+xml', '/feeds/world.xml' + tail, 'The Example Review — World' + suffix),
+                ('application/atom+xml', '/feeds/tech.atom' + tail, 'The Example Review — Technology' + suffix)]))
         if url.path == '/plain/':
-            return self.send(200, 'text/html; charset=utf-8', page('Page sans flux', []))
+            return self.send(200, 'text/html; charset=utf-8', page('Page without a feed', []))
         if url.path == '/feeds/news.xml':
-            return self.send(200, 'application/rss+xml; charset=utf-8', rss('Le Journal exemple — À la une' + suffix, [
-                ('news-1', 'Le phare de Kerlouan repeint en ocre', 'Les gardiens du phare ont choisi une teinte ocre inédite pour la façade.'),
-                ('news-2', 'Un marché flottant ouvre sur le canal', 'Des maraîchers vendent leurs légumes depuis des barques amarrées.')], run))
+            return self.send(200, 'application/rss+xml; charset=utf-8', rss('The Example Journal — Top stories' + suffix, [
+                ('news-1', 'The Kerlouan lighthouse is repainted in ochre', 'The lighthouse keepers chose a new shade of ochre for the front.'),
+                ('news-2', 'A floating market opens on the canal', 'Growers sell their vegetables from moored boats.')], run))
         if url.path == '/feeds/world.xml':
-            return self.send(200, 'application/rss+xml; charset=utf-8', rss('La Revue exemple — Monde' + suffix, [
+            return self.send(200, 'application/rss+xml; charset=utf-8', rss('The Example Review — World' + suffix, [
                 # Markup in the description: the reader shows its text, never its HTML.
-                ('world-1', 'Les cartographes redessinent la lagune', 'Un relevé au <b>sonar</b> corrige les cartes anciennes de la lagune.')], run))
+                ('world-1', 'Cartographers redraw the lagoon', 'A <b>sonar</b> survey corrects the old maps of the lagoon.')], run))
         if url.path == '/feeds/tech.atom':
-            return self.send(200, 'application/atom+xml; charset=utf-8', atom('La Revue exemple — Technologie' + suffix, [
-                ('tech-1', 'Un métier à tisser programmable par cartes perforées', 'Un atelier restaure un métier à tisser et ses cartes perforées.')], run))
+            return self.send(200, 'application/atom+xml; charset=utf-8', atom('The Example Review — Technology' + suffix, [
+                ('tech-1', 'A loom programmed with punched cards', 'A workshop restores a loom and its punched cards.')], run))
         if url.path == '/feeds/alerts.xml':
-            return self.send(200, 'application/rss+xml; charset=utf-8', rss('La Vigie exemple' + suffix, [
-                ('alert-1', f'Grêle et orage sur le vignoble {run}', f'Un orage de grêle a couché les vignes du coteau ({run}).'),
-                ('alert-2', f'Le marché aux fleurs rouvre {run}', f'Les fleuristes reviennent sur le quai ({run}).')], run))
+            return self.send(200, 'application/rss+xml; charset=utf-8', rss('The Example Lookout' + suffix, [
+                ('alert-1', f'Hail and storm over the vineyard {run}', f'A hail storm flattened the vines on the hillside ({run}).'),
+                ('alert-2', f'The flower market reopens {run}', f'The florists are back on the quay ({run}).')], run))
         if url.path == '/feeds/bulk.xml':
             source = int(query.get('source', ['0'])[0] or 0)
             items = min(500, int(query.get('items', ['100'])[0] or 100))
             return self.send(200, 'application/rss+xml; charset=utf-8', bulk(source, items))
         if url.path == '/feeds/ticker.xml':
-            items = [(f'tick-{n}', f'Bulletin numéro {n}', f'Bulletin automatique numéro {n} du fil continu.') for n in range(max(1, count - 4), count + 1)]
-            return self.send(200, 'application/rss+xml; charset=utf-8', rss('Fil continu exemple' + suffix, items, run))
+            items = [(f'tick-{n}', f'Bulletin number {n}', f'Automatic bulletin number {n} of the continuous feed.') for n in range(max(1, count - 4), count + 1)]
+            return self.send(200, 'application/rss+xml; charset=utf-8', rss('Example continuous feed' + suffix, items, run))
         self.send(404, 'text/plain; charset=utf-8', 'not found')
 
 
 def page(title, links):
     head = ''.join(f'<link rel="alternate" type="{t}" href="{html.escape(h)}" title="{html.escape(n)}">' for t, h, n in links)
-    return f'<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>{html.escape(title)}</title>{head}</head><body><h1>{html.escape(title)}</h1></body></html>'
+    return f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{html.escape(title)}</title>{head}</head><body><h1>{html.escape(title)}</h1></body></html>'
 
 
 def rss(title, items, run):
@@ -89,14 +89,14 @@ def rss(title, items, run):
     body = ''.join(
         f'<item><guid isPermaLink="false">{key}-{html.escape(run)}</guid><title>{html.escape(t)}</title>'
         f'<description>{html.escape(d)}</description><pubDate>{now}</pubDate></item>' for key, t, d in items)
-    return f'<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel><title>{html.escape(title)}</title><link>http://example.invalid/</link><description>Flux de test</description>{body}</channel></rss>'
+    return f'<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel><title>{html.escape(title)}</title><link>http://example.invalid/</link><description>Test feed</description>{body}</channel></rss>'
 
 
-WORDS = ('port quai grève marché orage vignoble phare lagune canal récolte conseil budget école hôpital '
-         'train gare route pont tunnel énergie solaire éolien barrage rivière forêt incendie pluie neige '
-         'festival musée théâtre concert livre auteur prix vote élection maire région ministre loi réforme '
-         'usine emploi salaire entreprise banque bourse export pêche bateau navire recherche université '
-         'laboratoire santé vaccin climat température sécheresse inondation').split()
+WORDS = ('port quay strike market storm vineyard lighthouse lagoon canal harvest council budget school hospital '
+         'train station road bridge tunnel energy solar wind dam river forest fire rain snow '
+         'festival museum theatre concert book author prize vote election mayor region minister law reform '
+         'factory job wage company bank exchange export fishing boat ship research university '
+         'laboratory health vaccine climate temperature drought flood').split()
 BULK_EPOCH = 1790000000  # fixed dates: a later fetch re-dates nothing
 
 
@@ -112,8 +112,8 @@ def bulk(source, count):
         items.append(f'<item><guid isPermaLink="false">bulk-{source}-{k}</guid><title>{html.escape(title)}</title>'
                      f'<link>https://news{source}.example.org/a/{k}</link><description>{html.escape(body)}</description>'
                      f'<pubDate>{date}</pubDate></item>')
-    return (f'<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel><title>Source exemple {source}</title>'
-            f'<link>https://news{source}.example.org/</link><description>Flux synthétique</description>{"".join(items)}</channel></rss>')
+    return (f'<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel><title>Example source {source}</title>'
+            f'<link>https://news{source}.example.org/</link><description>Synthetic feed</description>{"".join(items)}</channel></rss>')
 
 
 def atom(title, items, run):

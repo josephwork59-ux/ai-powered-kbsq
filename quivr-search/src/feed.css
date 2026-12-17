@@ -1,4 +1,4 @@
-/* The Fil (feed, reader, side column), loaded with FeedPage and with
+/* The Feed (feed, reader, side column), loaded with FeedPage and with
    AlertsView, which shares its reader and filter menus (see App.tsx). Rules
    keep their order from dashboard.css and styles.css; a few stay there where
    moving them would change which rule wins. */
@@ -8,7 +8,7 @@
   width: calc(var(--count-digits, 3) * 1ch + 14px);
   font-size: 12px;
 }
-/* Reserve the Alertes menu's place before availability is known. */
+/* Reserve the Alerts menu's place before availability is known. */
 @media (min-width: 1200px) {
   [data-alerts-pending] .feed-board .filters > .menu:last-of-type {
     margin-inline-start: 158px;

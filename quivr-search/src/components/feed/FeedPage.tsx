@@ -240,7 +240,7 @@ export function FeedPage({
   }, []);
   useEffect(() => setNow(Date.now()), [feed.items]);
 
-  // Search: lexical, or hybrid when "Idées proches" is on. The top 50
+  // Search: lexical, or hybrid when "Similar ideas" is on. The top 50
   // passages are grouped by article, in the engine's order. Chosen sources
   // are searched on their own, so their best matches come back even when
   // other sources rank higher. A corpus the engine cannot filter yet falls
@@ -489,7 +489,7 @@ export function FeedPage({
     return days;
   }, [query, counts, live, span, day]);
   const everyDay = inQuivr ? counts.total + live.length : span.length;
-  // Without a source or alert picked, Tout is what Quivr holds for the period.
+  // Without a source or alert picked, All is what Quivr holds for the period.
   const facetFree = !filter.alerts.length && !filter.sources.length;
   // In a search, the facets count the articles found; otherwise the facade
   // counts them, and they show once it answered.
@@ -560,7 +560,7 @@ export function FeedPage({
     () => (query ? [] : moments(rows, (r) => when(r.item) || undefined, now)),
     [query, rows, now],
   );
-  // Coming back to the Fil, or from a search to the feed, mounts the rows
+  // Coming back to the Feed, or from a search to the feed, mounts the rows
   // the window shows at once and the others right after, without holding
   // the frame that answers the click.
   const listing = query ? "search" : "feed";
@@ -1003,7 +1003,7 @@ export function FeedPage({
                       {silenced ? <EyeOffIcon /> : <EyeIcon />}
                       <span className="visually-hidden">
                         {silenced ? "Show again" : "Hide"} {sourceName(ns)}{" "}
-                        {silenced ? "in the feed" : "of the feed"}
+                        {silenced ? "in the feed" : "from the feed"}
                       </span>
                     </button>
                   </div>
@@ -1414,7 +1414,7 @@ function FeedRowView({
 }
 
 // Rows are at least this tall (66 px on a laptop, more on a phone): the first
-// frame of the Fil mounts the rows that fill the window, the rest follow in
+// frame of the Feed mounts the rows that fill the window, the rest follow in
 // a transition.
 const ROW_MIN_HEIGHT = 60;
 

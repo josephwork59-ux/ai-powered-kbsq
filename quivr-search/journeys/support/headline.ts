@@ -2,7 +2,7 @@ import type { Screen } from 'e2e';
 import { expect } from 'e2e';
 
 /**
- * A word of five letters or more from the Fil's newest headline, lower-cased:
+ * A word of five letters or more from the Feed's newest headline, lower-cased:
  * live data moves, so journeys search for what is on screen, never a fixed word.
  */
 export async function headlineWord(screen: Screen): Promise<string> {
@@ -15,6 +15,6 @@ export async function headlineWord(screen: Screen): Promise<string> {
   return word.toLocaleLowerCase('fr');
 }
 
-/** The heading of a search's results, "N articles sur « word »". */
+/** The heading of a search's results, "N articles for “word”". */
 export const resultsFor = (word: string) =>
-  new RegExp(`^[1-9][\\d\\s\\u00a0\\u202f]*\\+? articles? sur « ${word} »$`);
+  new RegExp(`^[1-9][\\d\\s\\u00a0\\u202f,]*\\+? articles? for “ ${word}”$`);

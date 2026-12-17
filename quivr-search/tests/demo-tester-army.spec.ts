@@ -126,7 +126,7 @@ test.describe("demo-tester-army Playwright end-to-end self-test", () => {
 
       const failedNames = report.failures.map((f) => `${f.phase}:${f.name}`);
       expect(failedNames).toContain("endpoints:connectors_list");
-      expect(failedNames).toContain("endpoints:explore_tous_image");
+      expect(failedNames).toContain("endpoints:explore_all_corpora_image");
       expect(failedNames).toContain("ui:desktop:explorer_images_mode");
       expect(failedNames).toContain("ui:mobile:explorer_images_mode");
 

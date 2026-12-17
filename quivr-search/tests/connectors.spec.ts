@@ -56,7 +56,7 @@ async function startFixture(page: Page, namespace: string, script: string) {
   return dialog;
 }
 
-test("créer, suivre la santé, remplacer l’identifiant, changer l’intervalle et désactiver", async ({
+test("create, follow the health, replace the credential, change the interval and disable", async ({
   page,
 }, info) => {
   const revoked = `fixture-revoked-ui-${run}`;
@@ -67,7 +67,7 @@ test("créer, suivre la santé, remplacer l’identifiant, changer l’intervall
     page,
     `wire-${run}`,
     JSON.stringify([
-      { items: [{ record_key: `ui-${run}`, text: "Dépêche d’exemple" }] },
+      { items: [{ record_key: `ui-${run}`, text: "Example dispatch" }] },
     ]),
   );
   await dialog.getByLabel("Requires a credential").check();
@@ -85,11 +85,11 @@ test("créer, suivre la santé, remplacer l’identifiant, changer l’intervall
   const { connector_id: id } = await (await created).json();
 
   // The new instance opens in its settings; the secret is gone.
-  const detail = page.getByRole("dialog", { name: `Réglages de wire-${run}` });
+  const detail = page.getByRole("dialog", { name: `Settings for wire-${run}` });
   await expect(
     detail.getByRole("heading", { name: `wire-${run}`, level: 1 }),
   ).toBeVisible();
-  await expect(detail.getByText(/Présent · version 1/)).toBeVisible();
+  await expect(detail.getByText(/Present · version 1/)).toBeVisible();
   await expectNoSecret(page, revoked);
 
   // Live health: the refused credential shows without reloading the page.
@@ -108,9 +108,9 @@ test("créer, suivre la santé, remplacer l’identifiant, changer l’intervall
     .getByRole("button", { name: "Add the new credential" })
     .click();
   await expect(
-    detail.getByText("Identifiant remplacé.", { exact: false }),
+    detail.getByText("Credential replaced.", { exact: false }),
   ).toBeVisible();
-  await expect(detail.getByText(/Présent · version 2/)).toBeVisible();
+  await expect(detail.getByText(/Present · version 2/)).toBeVisible();
   await expectNoSecret(page, valid);
   await healthReaches(page, id, "active");
   await expect(detail.locator('[data-state="active"]')).toBeVisible();
@@ -128,15 +128,15 @@ test("créer, suivre la santé, remplacer l’identifiant, changer l’intervall
     .filter({ has: page.getByRole("button", { name: `wire-${run}` }) });
   await expect(row.locator(".source-state")).toHaveAttribute(
     "title",
-    "Vérifiée toutes les 5 min",
+    "Checked every 5 min",
   );
 
   // Pausing is absorbing for a credentialed source: it stays listed as
   // paused and cannot be resumed (its secret is never read back).
-  await row.getByRole("button", { name: `Mettre en pause wire-${run}` }).click();
+  await row.getByRole("button", { name: `Pause wire-${run}` }).click();
   await expect(row.locator('[data-state="paused"]')).toBeVisible();
-  await expect(row.getByRole("button", { name: /^Reprendre/ })).toHaveCount(0);
-  await row.getByRole("button", { name: `Plus d’actions pour wire-${run}` }).click();
+  await expect(row.getByRole("button", { name: /^Resume/ })).toHaveCount(0);
+  await row.getByRole("button", { name: `More actions for wire-${run}` }).click();
   await row.getByRole("menuitem", { name: "Settings" }).click();
   await expect(detail.locator('[data-state="paused"]')).toBeVisible();
   await expect(
@@ -151,7 +151,7 @@ test("créer, suivre la santé, remplacer l’identifiant, changer l’intervall
   });
 });
 
-test("les refus de validation désignent le champ fautif, au clavier", async ({
+test("validation refusals point at the faulty field, by keyboard", async ({
   page,
 }) => {
   await openConnectors(page);
@@ -166,7 +166,7 @@ test("les refus de validation désignent le champ fautif, au clavier", async ({
   // The core answers 422 invalid_config at /config/script/0/items; the form
   // maps it onto the Script field and focuses the summary.
   const summary = dialog.getByRole("alert");
-  await expect(summary).toContainText("n’est pas acceptée");
+  await expect(summary).toContainText("does not accept this value");
   await expect(summary).toBeFocused();
   await expect(dialog.getByLabel(/^Script/)).toHaveAttribute(
     "aria-invalid",
@@ -181,11 +181,11 @@ test("les refus de validation désignent le champ fautif, au clavier", async ({
   await dialog.getByRole("button", { name: "Create the connector" }).focus();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("dialog", { name: /^Réglages de invalid-/ }),
+    page.getByRole("dialog", { name: /^Settings for invalid-/ }),
   ).toBeVisible();
 });
 
-test("sans dépôt d’identifiants, un type inconnu s’affiche depuis son seul schéma", async ({
+test("without a credential store, an unknown type is drawn from its schema alone", async ({
   page,
 }) => {
   await page.route("**/v0/connector-kinds", (route) =>
@@ -233,7 +233,7 @@ test("sans dépôt d’identifiants, un type inconnu s’affiche depuis son seul
   );
   await openConnectors(page);
   await expect(
-    page.getByText("Le dépôt d’identifiants est désactivé sur ce déploiement", {
+    page.getByText("Adding credentials is disabled on this deployment", {
       exact: false,
     }),
   ).toBeVisible();
@@ -252,14 +252,14 @@ test("sans dépôt d’identifiants, un type inconnu s’affiche depuis son seul
   ).toHaveValue("600");
   await expect(dialog.getByText("Credential", { exact: true })).toHaveCount(0);
   await expect(
-    dialog.getByText("ce connecteur sera créé sans identifiant", {
+    dialog.getByText("this connector will be created without a credential", {
       exact: false,
     }),
   ).toBeVisible();
   await expect(dialog.locator('input[type="password"]')).toHaveCount(0);
 });
 
-test("un déploiement sans permission connecteurs l’annonce", async ({
+test("a deployment without the connectors permission says so", async ({
   page,
 }) => {
   await page.route("**/v0/connector-kinds", (route) =>
@@ -277,7 +277,7 @@ test("un déploiement sans permission connecteurs l’annonce", async ({
   ).toHaveCount(0);
 });
 
-test("mobile sombre : créer, ouvrir et fermer les réglages, puis retrouver le connecteur", async ({ page }, info) => {
+test("dark mobile: create, open and close the settings, then find the connector again", async ({ page }, info) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await openConnectors(page);
@@ -287,7 +287,7 @@ test("mobile sombre : créer, ouvrir et fermer les réglages, puis retrouver le 
     fullPage: true,
   });
   await dialog.getByRole("button", { name: "Create the connector" }).click();
-  const detail = page.getByRole("dialog", { name: `Réglages de mobile-${run}` });
+  const detail = page.getByRole("dialog", { name: `Settings for mobile-${run}` });
   await expect(
     detail.getByRole("heading", { name: `mobile-${run}`, level: 1 }),
   ).toBeVisible();

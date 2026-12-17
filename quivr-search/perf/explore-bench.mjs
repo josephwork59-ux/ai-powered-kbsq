@@ -1,7 +1,7 @@
 // Paired latency and upstream-call benchmark for a cold and warm multi-corpus
 // `GET /app/explore` (OpenBoard #33824). It drives createExplorer().page()
 // directly against a fake engine whose per-route latencies model the live
-// app's shape: a "Tous" listing over two corpora that answer a filtered
+// app's shape: a "All" listing over two corpora that answer a filtered
 // listing and one archive too large for it, so the facade lists the corpora
 // one by one (listApart) and merges them newest first.
 //

@@ -142,7 +142,7 @@ test("a scope change drops pages and details, aborts shared reads and permits a 
   assert.equal(peekVersion("private", "v2"), undefined);
   assert.equal(peekVersion("private", "v0"), undefined);
 
-  fetch.mock.mockImplementationOnce(async () => Response.json({ message: "Réessayez" }, { status: 503 }));
+  fetch.mock.mockImplementationOnce(async () => Response.json({ message: "Try again" }, { status: 503 }));
   await assert.rejects(loadRecord("private"), { status: 503 });
   await loadRecord("private");
   assert.ok(peekRecord("private"));

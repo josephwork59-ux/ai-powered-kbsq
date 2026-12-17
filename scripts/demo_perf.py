@@ -15,7 +15,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 SOURCES, ARTICLES, LATE = 12, 100, 60
-ALERTS = ('orage', 'port', 'grève', 'énergie', 'musée', 'élection')
+ALERTS = ('storm', 'port', 'strike', 'energy', 'museum', 'election')
 
 
 class Demo:
@@ -53,7 +53,7 @@ def seed(demo, feeds_url):
     def source(n, items):
         demo.call('/v0/connectors', {
             'idempotency_key': f'demo-perf-source-{n}', 'corpus_id': corpus, 'kind': 'rss',
-            'source_namespace': f'Source exemple {n}', 'schedule': {'interval_seconds': 3600},
+            'source_namespace': f'Example source {n}', 'schedule': {'interval_seconds': 3600},
             'config': {'url': f'{feeds_url}/feeds/bulk.xml?source={n}&items={items}'}})
 
     for n in range(SOURCES):
@@ -61,7 +61,7 @@ def seed(demo, feeds_url):
     wait_for(f'{SOURCES * ARTICLES} articles stored', lambda: stored() >= SOURCES * ARTICLES, 1200)
     # Alerts catch what arrives after them: one more source once they exist.
     for term in ALERTS:
-        demo.call('/app/alerts', {'idempotency_key': f'demo-perf-alert-{term.encode().hex()}', 'name': f'Alerte {term}',
+        demo.call('/app/alerts', {'idempotency_key': f'demo-perf-alert-{term.encode().hex()}', 'name': f'Alert {term}',
                                    'expression': {'kind': 'keywords', 'match': {'term': term}}})
     source(SOURCES, LATE)
     wait_for('the last source stored', lambda: stored() >= SOURCES * ARTICLES + LATE, 600)

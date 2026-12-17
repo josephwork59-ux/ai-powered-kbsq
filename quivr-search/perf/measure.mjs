@@ -131,10 +131,10 @@ async function interactions(browser) {
       const clear = page.locator(".filters-clear");
       return (await clear.count()) > 0 && clear.click().then(() => true);
     }],
-    ["Alertes tab", () => page.locator('.rail-tab[data-section="alerts"]').click()],
+    ["Alerts tab", () => page.locator('.rail-tab[data-section="alerts"]').click()],
     ["Sources tab", () => page.locator('.rail-tab[data-section="sources"]').click()],
     ["Admin tab", () => page.locator('.rail-tab[data-section="admin"]').click()],
-    ["back to Fil", () => page.locator('.rail-tab[data-section="feed"]').click()],
+    ["back to Feed", () => page.locator('.rail-tab[data-section="feed"]').click()],
     ["type a search", async () => {
       await page.locator('input[type="search"]').click();
       await page.keyboard.type("port", { delay: 80 });
@@ -181,7 +181,7 @@ async function endpoints() {
   const day = (offset) => new Date(today.getTime() + offset * 864e5).toISOString();
   const bounds = Array.from({ length: 15 }, (_, i) => day(1 - i)).join(",");
   const post = (body) => ({ method: "POST", body: JSON.stringify(body) });
-  const search = (mode) => post({ query: "port grève", mode, profile: "default", limit: 50, corpus_ids: [corpus] });
+  const search = (mode) => post({ query: "port strike", mode, profile: "default", limit: 50, corpus_ids: [corpus] });
   const calls = {
     "GET /app/feed": ["/app/feed"],
     "GET /app/feed/days": ["/app/feed/days?bounds=" + encodeURIComponent(bounds)],
@@ -231,7 +231,7 @@ async function endpoints() {
 async function alertLag() {
   const term = "sondedelai";
   let alert = ((await (await api("/app/alerts")).json()).items || []).find(
-    (a) => a.name === "Sonde de délai" && a.expression?.match?.term === term,
+    (a) => a.name === "Delay probe" && a.expression?.match?.term === term,
   );
   if (!alert)
     alert = await (await api("/app/alerts", {
@@ -239,7 +239,7 @@ async function alertLag() {
       body: JSON.stringify({
         // One key for every run: a retry after a half-made alert completes it.
         idempotency_key: `perf-alert-lag-probe-${term}`,
-        name: "Sonde de délai",
+        name: "Delay probe",
         expression: { kind: "keywords", match: { term } },
       }),
     })).json();
@@ -253,7 +253,7 @@ async function alertLag() {
       body: JSON.stringify({
         idempotency_key: key,
         source: { corpus_id: corpus, namespace: "web-app", record_key: key },
-        content: { kind: "text", text: `Mesure du délai d’alerte ${term} ${key}.` },
+        content: { kind: "text", text: `Alert delay measurement ${term} ${key}.` },
       }),
     });
     if (!added.ok) throw new Error(`The probe text was refused (HTTP ${added.status})`);

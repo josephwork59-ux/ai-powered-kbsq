@@ -17,26 +17,26 @@ import { pathToFileURL } from "node:url";
 const DAY = 86400000;
 const OWNER = "quivr-web-app";
 export const SOURCES = [
-  ["con_wire", "Dépêches exemple", "https://news.example.org/feed.xml"],
-  ["con_tech", "Revue technique", "https://tech.example.com/rss"],
-  ["con_weather", "Météo locale", "https://weather.example.net/feed"],
+  ["con_wire", "Example dispatches", "https://news.example.org/feed.xml"],
+  ["con_tech", "Technical review", "https://tech.example.com/rss"],
+  ["con_weather", "Local weather", "https://weather.example.net/feed"],
   ["con_city", "Gazette de Valmont", "https://city.example.org/rss"],
-  ["con_sport", "Sport exemple", "https://sport.example.com/feed"],
+  ["con_sport", "Example sport", "https://sport.example.com/feed"],
 ];
 // Each day has its own leading story, so the topics depend on the period.
 const STORIES = [
-  ["Orages", "grêle sur la vallée de Valmont"],
-  ["Tramway", "grève des conducteurs à Port-Lumière"],
-  ["Batteries", "usine pilote de sodium à Bellerive"],
-  ["Sécheresse", "restrictions d’eau dans le bassin du Lorn"],
-  ["Marché couvert", "réouverture après travaux"],
-  ["Festival Lumina", "programmation dévoilée"],
-  ["Pont suspendu", "inspection par drone"],
-  ["Conseil municipal", "budget voté à Valmont"],
-  ["Hôpital Saint-Aubin", "nouveau service d’urgences"],
-  ["Rugby", "victoire de l’équipe de Bellerive"],
+  ["Storms", "hail over the Valmont valley"],
+  ["Tram", "drivers' strike in Port-Lumière"],
+  ["Batteries", "sodium pilot plant in Bellerive"],
+  ["Drought", "water restrictions in the Lorn basin"],
+  ["Covered market", "reopening after works"],
+  ["Festival Lumina", "programme unveiled"],
+  ["Suspension bridge", "inspection by drone"],
+  ["Town council", "budget voted in Valmont"],
+  ["Saint-Aubin Hospital", "new emergency department"],
+  ["Rugby", "victory for the Bellerive team"],
 ];
-const VERBS = ["relance", "inquiète", "mobilise", "divise", "accélère", "surprend"];
+const VERBS = ["restarts", "worries", "mobilise", "divise", "speeds up", "surprend"];
 
 /** `count` Records over `days` days before `now`, more on recent days. */
 export function generate({ count = 12000, days = 10, now = Date.now() } = {}) {
@@ -207,7 +207,7 @@ export function fakeCore({ records: given, alerts = [], latency = 0 } = {}) {
         items: [
           {
             kind: "rss",
-            title: "Flux RSS ou Atom",
+            title: "RSS or Atom feed",
             config_schema: { type: "object", properties: { url: { type: "string" } } },
             credential: "none",
             default_interval_seconds: 900,
@@ -282,9 +282,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const core = fakeCore({
     records: generate({ count, days }),
     alerts: [
-      ["sub_storm", "Orages et grêle", ["orages", "grêle"]],
-      ["sub_tram", "Grèves dans les transports", ["tramway", "grève"]],
-      ["sub_health", "Santé", ["hôpital"]],
+      ["sub_storm", "Storms and hail", ["storms", "hail"]],
+      ["sub_tram", "Transport strikes", ["tram", "strike"]],
+      ["sub_health", "Health", ["hospital"]],
     ],
     latency: Number(process.env.FAKE_LATENCY_MS || 5),
   });

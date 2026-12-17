@@ -19,7 +19,7 @@ const { catches, countUnreadCatches } = await import("../src/lib/alerts.ts");
 const feed = (id, version, receivedAt = "2026-01-02T00:00:00Z") => ({
   record_id: id,
   version_id: version,
-  namespace: "Dépêches",
+  namespace: "Dispatches",
   title: id,
   excerpt: "",
   received_at: receivedAt,
@@ -63,7 +63,7 @@ test("the feed's article dates a catch in preference to the facade's index", () 
   });
   const items = [feed("r1", "v-feed")];
   // Only the feed version counts as unread here: an index-first count would be 0.
-  const onlyFeed = (item) => item.version_id === "v-feed" && item.namespace === "Dépêches";
+  const onlyFeed = (item) => item.version_id === "v-feed" && item.namespace === "Dispatches";
   assert.equal(countUnreadCatches(alerts, items, onlyFeed), 1);
   parity(alerts, items, onlyFeed);
   // The index version alone would count instead if it were used.
@@ -110,7 +110,7 @@ test("read and unread catches mix without double counting a shared article", () 
       ghost: ["a4"],
     },
     dated: {
-      namespaces: ["Archives", "Dépêches"],
+      namespaces: ["Archives", "Dispatches"],
       records: {
         r4: ["v4", 1, 1_800_000_000],
       },

@@ -340,9 +340,9 @@ async function runEndpointPhase(opts) {
     }
   }
 
-  // 5. Explore browse — Tous (all, image, text) + pagination
+  // 5. Explore browse — All (all, image, text) + pagination
   const exploreAll = await request({
-    name: "explore_tous_all",
+    name: "explore_all_corpora_all",
     method: "GET",
     path: `/app/explore?corpora=${encodeURIComponent(allCorporaParam)}&modality=all`,
     validate: ({ status, data }) =>
@@ -354,7 +354,7 @@ async function runEndpointPhase(opts) {
 
   if (exploreAll.data?.next_cursor) {
     const page2 = await request({
-      name: "explore_tous_pagination",
+      name: "explore_all_corpora_pagination",
       method: "GET",
       path: `/app/explore?corpora=${encodeURIComponent(allCorporaParam)}&modality=all&cursor=${encodeURIComponent(exploreAll.data.next_cursor)}`,
       validate: ({ status, data }) =>
@@ -366,7 +366,7 @@ async function runEndpointPhase(opts) {
   }
 
   const exploreImage = await request({
-    name: "explore_tous_image",
+    name: "explore_all_corpora_image",
     method: "GET",
     path: `/app/explore?corpora=${encodeURIComponent(allCorporaParam)}&modality=image`,
     validate: ({ status, data }) =>
@@ -377,7 +377,7 @@ async function runEndpointPhase(opts) {
   inspectItems(exploreImage.data?.items);
 
   const exploreText = await request({
-    name: "explore_tous_text",
+    name: "explore_all_corpora_text",
     method: "GET",
     path: `/app/explore?corpora=${encodeURIComponent(allCorporaParam)}&modality=text`,
     validate: ({ status, data }) =>
@@ -401,9 +401,9 @@ async function runEndpointPhase(opts) {
     inspectItems(perCorpus.data?.items);
   }
 
-  // 6. Images feed (Tous + per corpus) — also helps discover image records/blobs
-  const imagesFeedTous = await request({
-    name: "images_feed_tous",
+  // 6. Images feed (All + per corpus) — also helps discover image records/blobs
+  const imagesFeedAll = await request({
+    name: "images_feed_all_corpora",
     method: "GET",
     path: `/app/images/feed?corpora=${encodeURIComponent(allCorporaParam)}`,
     validate: ({ status, data }) =>
@@ -411,7 +411,7 @@ async function runEndpointPhase(opts) {
         ? { ok: true, detail: `${data.items.length} images` }
         : { ok: false, detail: `Expected 200 with items[], got ${status}: ${data?.code || data?.message || ""}` },
   });
-  inspectItems(imagesFeedTous.data?.items);
+  inspectItems(imagesFeedAll.data?.items);
 
   for (const cid of corpusIds) {
     const feedPerCorpus = await request({
@@ -428,10 +428,10 @@ async function runEndpointPhase(opts) {
 
   const searchTerm = opts.query || pickSearchTerm(discoveredItems, "news");
 
-  // 7. Explore text search on Tous (all, image, text) + per corpus
+  // 7. Explore text search on All (all, image, text) + per corpus
   for (const modality of ["all", "image", "text"]) {
     await request({
-      name: `explore_search_tous_${modality}`,
+      name: `explore_search_all_corpora_${modality}`,
       method: "GET",
       path: `/app/explore?corpora=${encodeURIComponent(allCorporaParam)}&modality=${modality}&q=${encodeURIComponent(searchTerm)}`,
       validate: ({ status, data }) =>
@@ -561,7 +561,7 @@ async function runEndpointPhase(opts) {
 
   // 10. Images search (text-to-image + image-to-image query_blob_id)
   await request({
-    name: "images_search_text_tous",
+    name: "images_search_text_all_corpora",
     method: "POST",
     path: "/app/images/search",
     body: { query: searchTerm, corpora: corpusIds, limit: 12 },
@@ -573,7 +573,7 @@ async function runEndpointPhase(opts) {
 
   if (discoveredBlobId) {
     await request({
-      name: "images_search_blob_tous",
+      name: "images_search_blob_all_corpora",
       method: "POST",
       path: "/app/images/search",
       body: { query_blob_id: discoveredBlobId, corpora: corpusIds, limit: 12 },
@@ -584,7 +584,7 @@ async function runEndpointPhase(opts) {
     });
   } else {
     results.push({
-      name: "images_search_blob_tous",
+      name: "images_search_blob_all_corpora",
       method: "POST",
       path: "/app/images/search",
       status: 0,
@@ -789,7 +789,7 @@ async function runEndpointPhase(opts) {
       homeCorpusId,
       searchTerm,
       adminEnabled,
-      imageCount: (exploreImage.data?.items || []).length || (imagesFeedTous.data?.items || []).length,
+      imageCount: (exploreImage.data?.items || []).length || (imagesFeedAll.data?.items || []).length,
     },
   };
 }
@@ -988,17 +988,17 @@ async function runBrowserPhase(opts, discovered) {
       });
 
       if (loggedInOk) {
-        // Step 2: Home Fil
+        // Step 2: Home Feed
         await runStep("home_fil", async () => {
-          const filTab = nav.locator('a[data-section="feed"]');
-          const current = await filTab.getAttribute("aria-current");
-          if (current !== "page") throw new Error(`Expected Fil tab aria-current="page", got "${current}"`);
+          const feedTab = nav.locator('a[data-section="feed"]');
+          const current = await feedTab.getAttribute("aria-current");
+          if (current !== "page") throw new Error(`Expected Feed tab aria-current="page", got "${current}"`);
           await waitForPageSettled(page, opts.timeoutMs);
           await assertCleanLayout("Feed");
-          return "Fil rendered cleanly, zero overflow";
+          return "Feed rendered cleanly, zero overflow";
         });
 
-        // Step 3: Click Explorer -> Tous selected, Chronologie collapsed, zero published_at facet call
+        // Step 3: Click Explorer -> All selected, Timeline collapsed, zero published_at facet call
         await runStep("explorer_initial", async () => {
           publishedAtFacetCalls = 0;
           trackingPublishedAt = true;
@@ -1019,24 +1019,24 @@ async function runBrowserPhase(opts, discovered) {
           await exploreResponse;
           await waitForPageSettled(page, opts.timeoutMs);
           if (discovered.corpusIds.length > 1) {
-            const tousBtn = page.locator('.explorer-switch button', { hasText: /^Tous/ }).first();
-            const pressed = await tousBtn.getAttribute("aria-pressed");
-            if (pressed !== "true") throw new Error(`Expected Tous button aria-pressed="true", got "${pressed}"`);
+            const allBtn = page.locator('.explorer-switch button', { hasText: /^All/ }).first();
+            const pressed = await allBtn.getAttribute("aria-pressed");
+            if (pressed !== "true") throw new Error(`Expected All button aria-pressed="true", got "${pressed}"`);
           }
-          const chronoBtn = page.locator("button.explorer-chrono");
-          const expanded = await chronoBtn.getAttribute("aria-expanded");
-          if (expanded !== "false") throw new Error(`Expected Chronologie aria-expanded="false", got "${expanded}"`);
+          const timelineBtn = page.locator("button.explorer-chrono");
+          const expanded = await timelineBtn.getAttribute("aria-expanded");
+          if (expanded !== "false") throw new Error(`Expected Timeline aria-expanded="false", got "${expanded}"`);
           const timelineCount = await page.locator("#explorer-timeline").count();
-          if (timelineCount !== 0) throw new Error(`Expected Chronologie collapsed, found #explorer-timeline`);
+          if (timelineCount !== 0) throw new Error(`Expected Timeline collapsed, found #explorer-timeline`);
           if (publishedAtFacetCalls > 0) {
             throw new Error(`Expected zero metadata.published_at facet calls on initial load, saw ${publishedAtFacetCalls}`);
           }
           trackingPublishedAt = false;
           await assertCleanLayout("Explorer initial");
-          return "Explorer opened on Tous, Chronologie collapsed, 0 published_at facet calls";
+          return "Explorer opened on All, Timeline collapsed, 0 published_at facet calls";
         });
 
-        // Step 4: Search in Tout (Images + Textes) -> verify results + desktop preview
+        // Step 4: Search in All (Images + Texts) -> verify results + desktop preview
         await runStep("explorer_search_all", async () => {
           const searchInput = page.locator("#explorer-search");
           const searchResp = page.waitForResponse(
@@ -1053,7 +1053,7 @@ async function runBrowserPhase(opts, discovered) {
           await searchInput.fill(discovered.searchTerm);
           await searchResp;
           await waitForPageSettled(page, opts.timeoutMs);
-          await assertCleanLayout("Explorer search Tout");
+          await assertCleanLayout("Explorer search All");
 
           const options = page.locator('[role="listbox"][aria-label="Documents"] [role="option"]');
           const optionCount = await options.count();
@@ -1090,9 +1090,9 @@ async function runBrowserPhase(opts, discovered) {
           return `q="${discovered.searchTerm}" (${previewInfo})`;
         });
 
-        // Step 5: Images mode on Tous -> photo grid, Lightbox, ArrowRight/Escape, Similaires, Import dialog
+        // Step 5: Images mode on All -> photo grid, Lightbox, ArrowRight/Escape, Similar, Import dialog
         await runStep("explorer_images_mode", async () => {
-          const modalityGroup = page.locator('[aria-label="Type de contenu"]');
+          const modalityGroup = page.locator('[aria-label="Content type"]');
           const imgResp = page.waitForResponse(
             (res) => {
               try {
@@ -1149,7 +1149,7 @@ async function runBrowserPhase(opts, discovered) {
             await lightbox.waitFor({ state: "detached", timeout: opts.timeoutMs });
             notes.push("Escape closed Lightbox");
 
-            // Trigger "Similaires" via Lightbox button (accessible on both desktop and mobile)
+            // Trigger "Similar" via Lightbox button (accessible on both desktop and mobile)
             await cards.first().locator("button.photo-open").click();
             await lightbox.waitFor({ state: "visible" });
             const similarBtn = lightbox.getByRole("button", { name: "Similar" });
@@ -1167,13 +1167,13 @@ async function runBrowserPhase(opts, discovered) {
               await similarBtn.click();
               await simResp;
               await waitForPageSettled(page, opts.timeoutMs);
-              await assertCleanLayout("Explorer Similaires");
+              await assertCleanLayout("Explorer Similar");
               const clearVisual = page.getByRole("button", { name: "Clear the image search" });
               if ((await clearVisual.count()) > 0) {
                 await clearVisual.first().click();
                 await waitForPageSettled(page, opts.timeoutMs);
               }
-              notes.push("Similaires verified");
+              notes.push("Similar verified");
             } else {
               await page.keyboard.press("Escape");
               await lightbox.waitFor({ state: "detached", timeout: opts.timeoutMs });
@@ -1184,7 +1184,7 @@ async function runBrowserPhase(opts, discovered) {
           await page.locator("button.explorer-import").click();
           const uploadDialog = page.locator("dialog[open]");
           await uploadDialog.waitFor({ state: "visible" });
-          const closeImport = uploadDialog.locator('button[aria-label="Fermer l’import d’image"]');
+          const closeImport = uploadDialog.locator('button[aria-label="Close image import"]');
           if ((await closeImport.count()) > 0) {
             await closeImport.click();
           } else {
@@ -1195,9 +1195,9 @@ async function runBrowserPhase(opts, discovered) {
           return notes.join(", ");
         });
 
-        // Step 6: Toggle Chronologie open -> timeline renders
+        // Step 6: Toggle Timeline open -> timeline renders
         await runStep("explorer_chronologie", async () => {
-          const chronoBtn = page.locator("button.explorer-chrono");
+          const timelineBtn = page.locator("button.explorer-chrono");
           const facetResp = page.waitForResponse(
             (res) => {
               try {
@@ -1209,14 +1209,14 @@ async function runBrowserPhase(opts, discovered) {
             },
             { timeout: opts.timeoutMs },
           );
-          await chronoBtn.click();
+          await timelineBtn.click();
           await facetResp;
-          const expanded = await chronoBtn.getAttribute("aria-expanded");
-          if (expanded !== "true") throw new Error(`Expected Chronologie aria-expanded="true", got "${expanded}"`);
+          const expanded = await timelineBtn.getAttribute("aria-expanded");
+          if (expanded !== "true") throw new Error(`Expected Timeline aria-expanded="true", got "${expanded}"`);
           await page.locator("#explorer-timeline").waitFor({ state: "visible" });
           await page.locator("#explorer-timeline .timeline, #explorer-timeline [role='region']").first().waitFor({ state: "visible" });
-          await assertCleanLayout("Explorer Chronologie");
-          return "Chronologie opened and rendered";
+          await assertCleanLayout("Explorer Timeline");
+          return "Timeline opened and rendered";
         });
 
         // Step 7: Legacy /?view=images redirect -> lands on Explorer in Images mode
@@ -1228,7 +1228,7 @@ async function runBrowserPhase(opts, discovered) {
           if (currentUrl.searchParams.get("view") !== "explorer" || currentUrl.searchParams.get("modality") !== "image") {
             throw new Error(`Expected URL ?view=explorer&modality=image, got ${currentUrl.search}`);
           }
-          const imagesBtn = page.locator('[aria-label="Type de contenu"]').getByRole("button", { name: "Images" });
+          const imagesBtn = page.locator('[aria-label="Content type"]').getByRole("button", { name: "Images" });
           if ((await imagesBtn.getAttribute("aria-pressed")) !== "true") {
             throw new Error("Expected Images modality button pressed after /?view=images redirect");
           }
@@ -1236,7 +1236,7 @@ async function runBrowserPhase(opts, discovered) {
           return `redirected cleanly to ${currentUrl.search}`;
         });
 
-        // Step 8: Rail tabs sweep (Fil, Explorer, Alertes, Sources, Admin)
+        // Step 8: Rail tabs sweep (Feed, Explorer, Alerts, Sources, Admin)
         await runStep("rail_tabs_sweep", async () => {
           const tabs = [
             ["feed", "Feed", "main.feed-board"],
@@ -1257,7 +1257,7 @@ async function runBrowserPhase(opts, discovered) {
             await waitForPageSettled(page, opts.timeoutMs);
             await assertCleanLayout(`Tab ${label}`);
           }
-          return "Fil, Explorer, Alertes, Sources, Admin rendered cleanly";
+          return "Feed, Explorer, Alerts, Sources, Admin rendered cleanly";
         });
       }
 

@@ -76,7 +76,7 @@ test("a cached preview expires after its TTL", () => {
 
 test("a fresh preview is reused, while an error or an abort is never cached", async () => {
   const cache = createPreviewCache({ now: () => 0 });
-  const expression = { kind: "keywords", match: { term: "orage" } };
+  const expression = { kind: "keywords", match: { term: "storm" } };
   let calls = 0;
   const succeeds = async () => ({ ...preview(2), calls: ++calls });
 
@@ -91,7 +91,7 @@ test("a fresh preview is reused, while an error or an abort is never cached", as
     throw new Error("engine down");
   };
   await assert.rejects(
-    previewFromCache({ kind: "keywords", match: { term: "grève" } }, undefined, {
+    previewFromCache({ kind: "keywords", match: { term: "strike" } }, undefined, {
       cache,
       fetch: failing,
     }),

@@ -1,8 +1,8 @@
 import { FeatherFillIcon } from "./RailIcons";
 
 /**
- * Lockup de marque : pastille accentuée + nom du produit.
- * « Quivr » porte la marque, « Search » qualifie l’outil.
+ * Brand lockup: accented badge + product name.
+ * “Quivr” carries the brand, “Search” describes the tool.
  */
 export function Brand() {
   return (

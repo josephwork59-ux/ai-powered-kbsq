@@ -604,11 +604,11 @@ export function createHistory() {
   };
 }
 
-/** ?corpora=* asks for "Tous": every corpus the app reads. */
+/** ?corpora=* asks for "All": every corpus the app reads. */
 export const ALL_CORPORA = "*";
 
 export function createExplorer({ upstream, readable, picked: pickedOf, home, history, facetAccuracy, records: recordReads = createRecordReads(), profiles: readProfiles }) {
-  // "Tous" is resolved here, from the corpora the app reads, so a cold
+  // "All" is resolved here, from the corpora the app reads, so a cold
   // Explorer lists and counts at once instead of reading the corpora first.
   // The ids it resolves to pass the same checks as ids a browser names.
   async function picked(params) {

@@ -23,15 +23,15 @@ test("a search hit is expanded by a bounded read the model can ask for, and what
       return wire.lookup.response.items;
     },
     script: ({ body }) => {
-      if (synthesis(body)) return say(`Le pont a ouvert [${handleOf(body, "Le pont à haubans a ouvert")}]. Les riverains l’ont salué [${handleOf(body, "Les riverains")}].`);
+      if (synthesis(body)) return say(`The viaduct opened [${handleOf(body, "Le pont à haubans a ouvert")}]. Residents welcomed it [${handleOf(body, "Les riverains")}].`);
       const step = toolResults(body);
       if (step === 0) return callTool("search", { query: "pont à haubans" });
       // Only what the search output showed the model: the engine's ids are not its to guess.
       if (step === 1) return callTool("read_record", { ...readOf(body, "Le pont à haubans a ouvert"), max_chars: agentRead.request.max_chars });
-      return say("Fin.");
+      return say("Done.");
     },
   });
-  const { message } = await ask(url, "Quand le pont a-t-il ouvert ?", { corpora: [wire.corpus_id] });
+  const { message } = await ask(url, "When did the viaduct service begin?", { corpora: [wire.corpus_id] });
 
   // The scorer counts a read as one with passages when its step is done with hits.
   const read = parts(message, "data-step").find((p) => p.data.kind === "read");

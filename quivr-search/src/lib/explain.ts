@@ -1,7 +1,7 @@
 // What a keyword alert will catch, as one French sentence, for any tree the
-// notation reads: "Articles qui contiennent « élection » et la phrase
-// « second tour », venus de « Météo locale », sauf ceux qui parlent de
-// « football »." Words and phrases come out as their own pieces so the page
+// notation reads: "Articles that contain “election” and the phrase
+// “second round”, from “Local weather”, except those that mention
+// “football”." Words and phrases come out as their own pieces so the page
 // can set them apart.
 import type { KeywordNode } from "./notation";
 import { SOURCE_FIELD, sourceName } from "./alertForm";
@@ -55,7 +55,7 @@ function part(node: KeywordNode): Piece[] {
       : ["without ", ...inner(negated)];
   }
   if ("all" in node) {
-    // « a » et « b » mais sans « c »
+    // “a” and “b” but without “c”
     const wanted = node.all.filter((n) => !("not" in n));
     const without = node.all.filter((n) => "not" in n);
     const head = wanted.length > 1 ? ["all of ", ...list(wanted.map(inner), "and")] : wanted.flatMap(inner);
@@ -74,18 +74,18 @@ export function explain(node: KeywordNode): Piece[] {
   for (let item of items) {
     // Two NOTs cancel out.
     while ("not" in item && "not" in item.not) item = item.not.not;
-    // One source filter, or one choice of sources, reads "venus de …"; a
+    // One source filter, or one choice of sources, reads "from …"; a
     // second one asks for both at once and stays a part of the sentence.
     if (isSource(item) && !sources.length) sources.push(item.equals);
     else if ("any" in item && item.any.every(isSource) && !sources.length)
       sources.push(...item.any.map((f) => (f as { equals: string }).equals));
-    // "Sauf ceux qui parlent de « a » ou de « b »" says NOT (a OR b) too.
+    // "Except those that mention “a” or “b”" says NOT (a OR b) too.
     else if ("not" in item)
       excluded.push(...("any" in item.not && item.not.any.every((n) => "term" in n) ? item.not.any : [item.not]));
     else wanted.push(item);
   }
-  // Alone, a choice of words reads "« a », « b » ou « c »". Otherwise groups
-  // come last, and any but the last one is bracketed: "« d » et soit …".
+  // Alone, a choice of words reads "“a”, “b” or “c”". Otherwise groups
+  // come last, and any but the last one is bracketed: "“d” and either …".
   const only = wanted.length === 1 ? wanted[0] : null;
   const ordered = [...wanted.filter((n) => !isGroup(n)), ...wanted.filter(isGroup)];
   const contains =

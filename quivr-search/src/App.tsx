@@ -54,7 +54,7 @@ function reuseLoad<T>(load: () => Promise<T>) {
   };
 }
 
-// The Fil and Alertes share the reader and the filter menus. Both load
+// The Feed and Alerts share the reader and the filter menus. Both load
 // feed.css then alerts.css, always in that order, so alerts.css wins ties.
 const loadFeedStyles = reuseLoad(() => import("./feed.css"));
 const loadAlertStyles = reuseLoad(() => import("./alerts.css"));
@@ -91,7 +91,7 @@ const ExplorerView = lazy(() =>
 const AgentView = lazy(() => loaders.agent().then((m) => ({ default: m.AgentView })));
 const AddText = lazy(() => loaders.addText().then((m) => ({ default: m.AddText })));
 // The feed's filter with nothing picked (FeedPage's ALL), kept here so the
-// shell does not load the Fil's code to reset it.
+// shell does not load the Feed's code to reset it.
 const ALL: Filter = { read: "all", alerts: [], sources: [] };
 
 const savingData = () =>
@@ -134,7 +134,7 @@ type Auth = "loading" | "login" | "ready" | "error";
 type View = "feed" | "explorer" | "agent" | "alerts" | "sources" | "admin";
 export type Doc = { record: string; version: string };
 
-// Fil, Explorer, Alertes, Sources and the read-only Admin. The Fil is the
+// Feed, Explorer, Alerts, Sources and the read-only Admin. The Feed is the
 // home page; the Explorer searches every corpus, texts and images alike, and
 // holds the former Images tab as its "Images" mode (/?view=images still
 // opens it). The Agent shows only when the facade serves it.
@@ -169,7 +169,7 @@ const EXPLORER_KEYS = ["q", "f", "range", "window", "sort", "selected", "modalit
 function urlState() {
   const p = new URLSearchParams(location.search);
   const raw = p.get("view") || "";
-  // The Fil is the home page (also ?view=feed, and ?view=veille of old);
+  // The Feed is the home page (also ?view=feed, and ?view=veille of old);
   // the former Images tab's address, and ?view=audio, open the Explorer.
   const view: View =
     raw === "explorer" || raw === "images" || raw === "audio"
@@ -192,9 +192,9 @@ function urlState() {
     alert: p.get("alert"),
     // A document's timeline on the Admin tab.
     version: p.get("version"),
-    // The Fil's search; the Explorer keeps its own.
+    // The Feed's search; the Explorer keeps its own.
     query: view === "feed" ? p.get("q") || "" : "",
-    // "Idées proches" is on unless the address turns it off.
+    // "Similar ideas" is on unless the address turns it off.
     near: p.get("near") !== "0" && p.get("mode") !== "lexical",
     doc:
       view === "feed" && p.get("record") && p.get("doc")
@@ -411,7 +411,7 @@ function Dashboard({
   const [feedCorpora, setFeedCorpora] = useState<string[]>(() =>
     initial.view === "feed" && initial.corpora.length ? initial.corpora : [corpus],
   );
-  // The corpora the Explorer spans; none picked is "Tous", every corpus read.
+  // The corpora the Explorer spans; none picked is "All", every corpus read.
   const [explored, setExplored] = useState<string[]>(() =>
     initial.view === "explorer" ? initial.corpora : [],
   );
@@ -442,7 +442,7 @@ function Dashboard({
   // The Agent's page keeps the monitoring work for after its first paint.
   const focused = view === "explorer" || view === "agent";
   const scope = scopeOf(feedCorpora, corpus);
-  // The corpora the Explorer reads: "Tous" waits for the list of corpora,
+  // The corpora the Explorer reads: "All" waits for the list of corpora,
   // and is the home corpus alone when that list cannot be read.
   const explorerPicked = useMemo(
     () =>
@@ -682,7 +682,7 @@ function Dashboard({
           data-tip="Quivr Watch"
           onClick={(event) => {
             event.preventDefault();
-            // Home: the Fil, its search, filters and reader cleared.
+            // Home: the Feed, its search, filters and reader cleared.
             setView("feed");
             setInput("");
             setDoc(null);

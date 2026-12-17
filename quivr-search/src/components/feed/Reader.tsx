@@ -21,7 +21,7 @@ import { displayName } from "../../lib/sourceNames";
 
 const NEIGHBOURS = 3;
 const SEED_CHARS = 400;
-// "Sur le même sujet" waits for the reader to rest on an article: ↑ ↓
+// "On the same topic" waits for the reader to rest on an article: ↑ ↓
 // browsing through the feed sends no search for the articles passed by.
 const NEIGHBOURS_DEBOUNCE_MS = 250;
 
@@ -247,7 +247,7 @@ export function Reader({
   );
   const shown = view === "previous" && before ? before : { title, texts };
 
-  // "Sur le même sujet": a semantic search seeded by the article itself.
+  // "On the same topic": a semantic search seeded by the article itself.
   const seed = detail
     ? `${title}\n${texts.map((p) => p.content.text).join("\n")}`.slice(
         0,

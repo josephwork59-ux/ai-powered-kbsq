@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("la façade protège la session et borne les routes au corpus d’accueil", async ({
+test("the facade protects the session and limits the routes to the home corpus", async ({
   request,
 }) => {
   expect((await request.get("/app/session")).status()).toBe(401);

@@ -84,7 +84,7 @@ const judge = (
   };
 };
 
-test("une étape est ralentie à deux fois son p95 habituel, au-dessus de son plancher", () => {
+test("a step is slowed at twice its usual p95, above its floor", () => {
   const cases: [string, StepStats, boolean][] = [
     ["twice its usual", vectors(1500, 3000), true],
     ["just under twice", vectors(1500, 2900), false],
@@ -112,12 +112,12 @@ test("une étape est ralentie à deux fois son p95 habituel, au-dessus de son pl
     expect(judge(s).row.slow, name).toBe(slow);
 });
 
-test("la phrase nomme l’étape ralentie, sinon une file qui dure, sinon la plus longue", () => {
+test("the sentence names the slowed step, else a queue that lasts, else the longest one", () => {
   const slow = judge(vectors(1500, 4500), { vectors: { count: 3 } }).verdict;
   expect(slow).toEqual({
     tone: "warn",
     step: "vectors",
-    text: "L’étape « Vecteurs » ralentit tout : 4,5 s au p95 ces 10 dernières minutes, contre 1,5 s d’habitude. 3 documents attendent à cette étape.",
+    text: "The step “Vectors” is slowing everything down: 4.5\u00a0s at p95 over the last 10 minutes, versus 1.5\u00a0s usually. 3 documents are waiting at this step.",
   });
   // A queue whose oldest document waits longer than twice the usual p95.
   const since = new Date(TO - 5 * MIN).toISOString();
@@ -126,13 +126,13 @@ test("la phrase nomme l’étape ralentie, sinon une file qui dure, sinon la plu
   }).verdict;
   expect(queued.step).toBe("vectors");
   expect(queued.text).toBe(
-    "Des documents s’accumulent à l’étape « Vecteurs » : 4 documents en attente, le plus ancien depuis 5 min.",
+    "Documents are piling up at the step “Vectors”: 4 documents waiting, the oldest for 5\u00a0min.",
   );
   expect(
     judge(vectors(1500, 1500), { vectors: { count: 1, oldest_since: since } })
       .verdict.text,
   ).toBe(
-    "Un document attend à l’étape « Vecteurs » depuis 5\u00a0min, plus longtemps que d’habitude.",
+    "A document has been waiting at the step “Vectors” for 5 min, longer than usual.",
   );
   // A document waiting under a minute is ordinary work, even for a step
   // that usually takes a second or has no measure yet (seen in CI: an
@@ -152,12 +152,12 @@ test("la phrase nomme l’étape ralentie, sinon une file qui dure, sinon la plu
     ).tone,
   ).toBe("ok");
   expect(judge(vectors(1500, 1500)).verdict.text).toBe(
-    "Tout s’écoule normalement. L’étape la plus longue est « Vecteurs », 1,5 s au p95, comme d’habitude.",
+    "Everything is flowing normally. The longest step is “Vectors”, 1.5\u00a0s at p95, as usual.",
   );
   expect(bottleneck(stepRows(list([]), null), "1h", TO).tone).toBe("quiet");
 });
 
-test("un plugin est en panne, dégradé, rétabli ou au repos selon ses dernières minutes", () => {
+test("a plugin is down, degraded, recovered or idle according to its last minutes", () => {
   // The hour of calls the Plugins section reads, for one plugin.
   const state = (at: (ago: number) => Partial<StatsPoint> | null) => {
     const hour = list([call(minutes(at))]);
@@ -173,38 +173,38 @@ test("un plugin est en panne, dégradé, rétabli ou au repos selon ses dernièr
       "every call of the last minute fails",
       (ago) => ({ count: 10, errors: ago < 2 ? 10 : 0 }),
       "down",
-      /20 appels sur 20 en échec/,
+      /20 calls of 20 failed/,
     ],
     [
       "the one call of a quiet minute fails",
       (ago) =>
         ago === 0 ? { count: 1, errors: 1 } : ago < 3 ? null : { count: 1 },
       "degraded",
-      /1 appel sur 2 en échec/,
+      /1 call of 2 failed/,
     ],
     [
       "one call in ten fails",
       (ago) => ({ count: 10, errors: ago === 0 ? 1 : 0 }),
       "degraded",
-      /1 appel sur 20 en échec/,
+      /1 call of 20 failed/,
     ],
     [
       "calls succeed again after failures",
       (ago) => ({ count: 10, errors: ago >= 2 && ago < 4 ? 10 : 0 }),
       "ok",
-      /^Rétabli/,
+      /^Recovered/,
     ],
     [
       "failures older than five minutes",
       (ago) => ({ count: 10, errors: ago > 6 ? 10 : 0 }),
       "ok",
-      /^50 appels réussis/,
+      /^50 calls succeeded/,
     ],
     [
       "no call for five minutes",
       (ago) => (ago < 5 ? null : { count: 10, errors: 10 }),
       "idle",
-      /Aucun appel/,
+      /No calls/,
     ],
   ];
   for (const [name, at, want, reason] of cases) {

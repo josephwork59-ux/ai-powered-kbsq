@@ -12,7 +12,7 @@ const hasTool = (body) => (body.messages ?? []).some((m) => m.role === "tool");
 
 async function refused(t, script) {
   const agent = await startAgent(t, { script });
-  await ask(agent.url, "Quand le pont a-t-il ouvert ?", { mode: "fast" }).catch(() => undefined);
+  await ask(agent.url, "When did the viaduct service begin?", { mode: "fast" }).catch(() => undefined);
   assert.equal(agent.logs.length, 1);
   return agent.logs[0];
 }
@@ -64,7 +64,7 @@ test("a refusal at the first research step says it, and that tools were offered"
 
 test("a refusal of the last research step says it, and that no tools were offered", async (t) => {
   const log = await refused(t, ({ body }) =>
-    body.tools?.length ? callTool("search", { query: "pont ouverture" }) : hasTool(body) ? { fail: { status: 400, message: "x" } } : say("Fin."),
+    body.tools?.length ? callTool("search", { query: "viaduct opening" }) : hasTool(body) ? { fail: { status: 400, message: "x" } } : say("Done."),
   );
   assert.deepEqual([log.error_stage, log.error_step, log.error_tools], ["research", 4, false]);
 });
@@ -77,7 +77,7 @@ test("a refusal of the synthesis names that stage, not a research step", async (
 
 test("a turn that succeeds carries none of these fields", async (t) => {
   const agent = await startAgent(t, {});
-  await ask(agent.url, "Quand le pont a-t-il ouvert ?", { mode: "fast" });
+  await ask(agent.url, "When did the viaduct service begin?", { mode: "fast" });
   assert.equal(agent.logs[0].outcome, "ok");
   assert.deepEqual(Object.keys(agent.logs[0]).filter((k) => k.startsWith("error_")), []);
 });

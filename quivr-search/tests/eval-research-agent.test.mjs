@@ -177,7 +177,7 @@ async function fixture(t, split, mutate = () => {}, withJudge = false, shiftCran
         assert.ok(example.reference_answer && example.candidate_answer);
         const complete = judgeCalls++ !== 0 || withJudge === "assessed";
         const contradicted = /copper, not glass|timber, not glass|not kept at eight/i.test(example.candidate_answer);
-        const ambiguous = example.candidate_answer.startsWith("Un incident technique.");
+        const ambiguous = example.candidate_answer.startsWith("A technical incident.");
         const score = {
           claim_faithfulness: 1, attribution_precision: 1,
           answer_completeness: complete ? 1 : 2,
@@ -473,7 +473,7 @@ test("bounds unterminated streams and reports the harness's tool and exhaustion 
 });
 
 test("lexical hits do not certify contradictions, and the judge can assess a paraphrase", async (t) => {
-  const paraphrase = "Le verglas sur le fil de traction a forcé l’arrêt des rotations nocturnes. [1]";
+  const paraphrase = "Icing of the haulage line halted overnight crossings. [1]";
   const addContradictions = (id, result) => {
     if (id === "d05") result.answer = "Copper, not glass. [1]";
     if (id === "d18") result.answer = "Timber, not glass. [1]";
@@ -494,7 +494,7 @@ test("lexical hits do not certify contradictions, and the judge can assess a par
     assert.equal(report.passed_cases, withJudge ? 17 : 2);
   }
   const ambiguous = await fixture(t, "dev", (id, result) => {
-    if (id === "d13") result.answer = "Un incident technique. [1]";
+    if (id === "d13") result.answer = "A technical incident. [1]";
   }, "assessed");
   assert.equal(ambiguous.code, 2);
   assert.equal(ambiguous.report.quality_status, "incomplete");

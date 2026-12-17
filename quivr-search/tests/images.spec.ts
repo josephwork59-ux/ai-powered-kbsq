@@ -57,7 +57,7 @@ const askedFacets = (page: Page) => {
   return asked;
 };
 
-test("l’ancienne adresse des Images ouvre l’Explorer en mode Images, avec sa recherche et ses corpus", async ({ page }) => {
+test("the old Images address opens the Explorer in Images mode, with its search and its corpora", async ({ page }) => {
   const asked = askedFacets(page);
   const next = listed(page);
   await page.goto("/?view=images&q=harbor&corpora=wires");
@@ -83,7 +83,7 @@ test("l’ancienne adresse des Images ouvre l’Explorer en mode Images, avec sa
   await expect(page.getByRole("complementary", { name: "Filters" })).toHaveCount(0);
   expect(asked).toEqual([]);
 
-  // Tout restores the text workspace and its facets.
+  // All restores the text workspace and its facets.
   engine.explorer.listed = [...PHOTOS, "rec_wport"];
   await modality(page).getByRole("button", { name: "All" }).click();
   await expect(page.getByRole("listbox", { name: "Documents" }).getByRole("option")).toContainText(["Port reopens"]);
@@ -92,13 +92,13 @@ test("l’ancienne adresse des Images ouvre l’Explorer en mode Images, avec sa
   expect(asked.filter((a) => a.startsWith("metadata.published_at"))).toEqual([]);
 });
 
-test("sur Tous, la galerie dit sans alerte quels corpus n’ont pas d’images", async ({ page }) => {
+test("on All, the gallery says without alarm which corpora have no images", async ({ page }) => {
   engine.explorer.excluded = [{ corpus_id: "home", fields: [], reason: "modality_filter_unavailable" }];
   const next = listed(page);
   await page.goto("/?view=explorer&modality=image");
   expect((await next).get("corpora")).toBe("*");
   await expect(cards(page)).toHaveCount(3);
-  await expect(page.getByRole("note")).toHaveText("Sans image ici : « My documents ».");
+  await expect(page.getByRole("note")).toHaveText("No image here: “My documents”.");
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.locator(".notice")).toHaveCount(0);
 
@@ -106,26 +106,26 @@ test("sur Tous, la galerie dit sans alerte quels corpus n’ont pas d’images",
   engine.explorer.excluded = [{ corpus_id: "home", fields: ["modality"] }];
   const harbor = cards(page).filter({ hasText: "Harbor at dawn" });
   await harbor.hover();
-  await harbor.getByRole("button", { name: "Trouver des images similaires à Harbor at dawn" }).click();
-  await expect(visualPill(page)).toContainText("Images similaires à Harbor at dawn");
-  await expect(page.getByRole("note")).toHaveText("Sans image ici : « My documents ».");
+  await harbor.getByRole("button", { name: "Find images similar to Harbor at dawn" }).click();
+  await expect(visualPill(page)).toContainText("Images similar to Harbor at dawn");
+  await expect(page.getByRole("note")).toHaveText("No image here: “My documents”.");
   await expect(page.getByRole("alert")).toHaveCount(0);
 
   // Operational exclusions (filter_too_broad, unavailable) keep their explicit reason instead of "Sans image ici".
   engine.explorer.excluded = [{ corpus_id: "home", fields: [], reason: "filter_too_broad" }];
   await page.getByRole("button", { name: "Clear the image search" }).click();
   await expect(page.getByRole("note")).toHaveText(
-    "Le corpus « My documents » est exclu : ce filtre y couvre trop de documents, précisez-le.",
+    "The corpus “My documents” is excluded: this filter covers too many documents there, narrow it down.",
   );
   engine.explorer.excluded = [{ corpus_id: "home", fields: [], reason: "unavailable" }];
   await page.goto("/?view=explorer&modality=image");
   await expect(page.getByRole("note")).toHaveText(
-    "Le corpus « My documents » est exclu : il ne répond pas pour l’instant.",
+    "The corpus “My documents” is excluded: it is not responding right now.",
   );
   expect(await csp(page)).toEqual([]);
 });
 
-test("la galerie conserve une page sans image et reprend au même curseur après un échec", async ({ page }) => {
+test("the gallery keeps a page without images and resumes at the same cursor after a failure", async ({ page }) => {
   const browse = (cursor?: string) => page.waitForResponse((response) => {
     const url = new URL(response.url());
     return url.pathname === "/app/explore" &&
@@ -144,7 +144,7 @@ test("la galerie conserve une page sans image et reprend au même curseur après
     const cursor = params.get("cursor");
     if (cursor) {
       cursors.push(cursor);
-      if (cursors.length === 1) return route.fulfill({ status: 503, json: { message: "Indisponible." } });
+      if (cursors.length === 1) return route.fulfill({ status: 503, json: { message: "Unavailable." } });
     }
     return route.fulfill({
       json: cursor === "with-image"
@@ -187,7 +187,7 @@ test("the Lightbox reuses hover details, paints the thumbnail first and preloads
     const url = new URL(request.url());
     return url.pathname !== previewPath && url.pathname.endsWith("/content") && url.searchParams.get("variant") === "preview";
   });
-  const opener = harbor.getByRole("button", { name: "Ouvrir l’image : Harbor at dawn" });
+  const opener = harbor.getByRole("button", { name: "Open the image: Harbor at dawn" });
   const viewer = page.getByRole("dialog", { name: "Harbor at dawn" });
   try {
     await opener.hover();
@@ -204,7 +204,7 @@ test("the Lightbox reuses hover details, paints the thumbnail first and preloads
   await expect(viewer.getByRole("img", { name: "Harbor at dawn" })).toHaveAttribute("src", /variant=preview$/);
 });
 
-test("la galerie ouvre la visionneuse au clavier, cherche les Similaires et ouvre la fiche", async ({ page }) => {
+test("the gallery opens the viewer by keyboard, finds Similar images and opens the record", async ({ page }) => {
   await page.goto("/?view=explorer&modality=image");
   await expect(cards(page)).toHaveCount(3);
   const shown = await titles(page).allTextContents();
@@ -217,9 +217,9 @@ test("la galerie ouvre la visionneuse au clavier, cherche les Similaires et ouvr
   await expect(first).toHaveAttribute("src", /\/parts\/image\/content\?variant=thumbnail$/);
   await expect.poll(() => first.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
 
-  // The viewer: ←/→ move, Échap closes; the facts come from the record.
+  // The viewer: ←/→ move, Escape closes; the facts come from the record.
   const harbor = cards(page).filter({ hasText: "Harbor at dawn" });
-  await harbor.getByRole("button", { name: "Ouvrir l’image : Harbor at dawn" }).click();
+  await harbor.getByRole("button", { name: "Open the image: Harbor at dawn" }).click();
   const viewer = page.getByRole("dialog", { name: "Harbor at dawn" });
   await expect(viewer.getByRole("heading", { level: 2 })).toHaveText("Harbor at dawn");
   const exif = viewer.getByRole("region", { name: "EXIF / IPTC" });
@@ -243,26 +243,26 @@ test("la galerie ouvre la visionneuse au clavier, cherche les Similaires et ouvr
   await page.keyboard.press("Escape");
   await expect(lightbox).toHaveCount(0);
 
-  // "Similaires" from a photo searches by its image, without sending anything.
+  // "Similar" from a photo searches by its image, without sending anything.
   const court = cards(page).filter({ hasText: "Basketball court at dusk" });
   await court.hover();
-  await court.getByRole("button", { name: "Trouver des images similaires à Basketball court at dusk" }).click();
-  await expect(visualPill(page)).toContainText("Images similaires à Basketball court at dusk");
+  await court.getByRole("button", { name: "Find images similar to Basketball court at dusk" }).click();
+  await expect(visualPill(page)).toContainText("Images similar to Basketball court at dusk");
   await expect(timing(page)).toContainText("Image → Image");
-  await expect(page.getByRole("group", { name: "Active filters" }).getByRole("status")).toHaveText("3 images similaires");
+  await expect(page.getByRole("group", { name: "Active filters" }).getByRole("status")).toHaveText("3 similar images");
   expect(engine.imageSearches.at(-1)).toEqual({ query_blob_id: "blob_rec_photo_court", limit: 48 });
   expect(engine.sent.filter((s) => s.path === "/app/uploads/image")).toEqual([]);
-  await expect(cards(page).first().locator(".photo-score")).toHaveText("96 %");
+  await expect(cards(page).first().locator(".photo-score")).toHaveText("96%");
 
-  // "Similaires" from the viewer too, then "Ouvrir la fiche" opens the document.
-  await cards(page).filter({ hasText: "Harbor at dawn" }).getByRole("button", { name: /^Ouvrir l’image/ }).click();
+  // "Similar" from the viewer too, then "Ouvrir la fiche" opens the document.
+  await cards(page).filter({ hasText: "Harbor at dawn" }).getByRole("button", { name: /^Open the image/ }).click();
   await lightbox.getByRole("button", { name: "Similar" }).click();
   await expect(lightbox).toHaveCount(0);
-  await expect(visualPill(page)).toContainText("Images similaires à Harbor at dawn");
+  await expect(visualPill(page)).toContainText("Images similar to Harbor at dawn");
   expect(engine.imageSearches.at(-1)?.query_blob_id).toBe("blob_rec_photo");
   // The previous gallery stays dimmed until the new results arrive.
   await expect(cards(page).first()).toContainText("Harbor at dawn");
-  await cards(page).first().getByRole("button", { name: /^Ouvrir l’image/ }).click();
+  await cards(page).first().getByRole("button", { name: /^Open the image/ }).click();
   const recordLink = lightbox.getByRole("link", { name: "Open the record" });
   await expect(recordLink).toHaveAttribute("href", /^\/\?view=explorer&.*record=rec_photo$/);
   await recordLink.click();
@@ -271,8 +271,8 @@ test("la galerie ouvre la visionneuse au clavier, cherche les Similaires et ouvr
   expect(await csp(page)).toEqual([]);
 });
 
-test("la recherche par image part du sélecteur ou d’un dépôt, s’affiche en vignette et s’efface", async ({ page }) => {
-  // From the Tout search workspace, a search by image turns to the gallery.
+test("search by image starts from the picker or a drop, shows as a thumbnail and clears", async ({ page }) => {
+  // From the All search workspace, a search by image turns to the gallery.
   engine.explorer.listed = [...PHOTOS, "rec_wport"];
   await page.goto("/?view=explorer&corpora=wires&q=port");
   await expect(page.getByRole("listbox", { name: "Documents" })).toBeVisible();
@@ -282,12 +282,12 @@ test("la recherche par image part du sélecteur ou d’un dépôt, s’affiche e
   await expect(camera).toHaveAccessibleDescription(
     "Search by image: choose or drop a photo",
   );
-  await page.locator('input[type="file"][aria-label="Rechercher par image"]').setInputFiles({
+  await page.locator('input[type="file"][aria-label="Search by image"]').setInputFiles({
     name: "query-sample.png",
     mimeType: "image/png",
     buffer: TINY_PNG,
   });
-  await expect(visualPill(page)).toContainText("Recherche par image query-sample.png");
+  await expect(visualPill(page)).toContainText("Search by image query-sample.png");
   await expect(visualPill(page).locator("img")).toHaveAttribute("src", /^data:image\/png;base64,/);
   await expect(timing(page)).toContainText("Image → Image");
   // The two photos of the corpus picked.
@@ -331,7 +331,7 @@ test("la recherche par image part du sélecteur ou d’un dépôt, s’affiche e
   await expect(visualPill(page)).toHaveCount(0);
 
   // A file the search cannot take says so quietly, without a search.
-  await page.locator('input[type="file"][aria-label="Rechercher par image"]').setInputFiles({
+  await page.locator('input[type="file"][aria-label="Search by image"]').setInputFiles({
     name: "notes.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("plain text"),
@@ -342,7 +342,7 @@ test("la recherche par image part du sélecteur ou d’un dépôt, s’affiche e
   expect(await csp(page)).toEqual([]);
 });
 
-test("« Importer une image » ouvre le formulaire d’import", async ({ page }) => {
+test("“Import an image” opens the import form", async ({ page }) => {
   await page.goto("/?view=explorer");
   await page.getByRole("button", { name: "Import an image" }).click();
   const dialog = page.getByRole("dialog", { name: "Import an image" });
@@ -380,7 +380,7 @@ test("« Importer une image » ouvre le formulaire d’import", async ({ page })
   await expect(dialog).toHaveCount(0);
 });
 
-test("la galerie tient sans débordement horizontal à 1440, 900 et 390 px, en clair et en sombre", async ({ page }) => {
+test("the gallery fits without horizontal overflow at 1440, 900 and 390 px, in light and dark", async ({ page }) => {
   for (const viewport of [
     { width: 1440, height: 900 },
     { width: 900, height: 900 },
@@ -398,7 +398,7 @@ test("la galerie tient sans débordement horizontal à 1440, 900 et 390 px, en c
     }
   }
   // Portrait photos (shape = 0.6) on 390px mobile must stay at most 2 per row
-  // and keep every overlay / "Similaires" button strictly inside the viewport.
+  // and keep every overlay / "Similar" button strictly inside the viewport.
   for (const photo of engine.ws.photos) {
     if (photo.media) {
       photo.media.width = 600;
@@ -470,13 +470,13 @@ test("la galerie tient sans débordement horizontal à 1440, 900 et 390 px, en c
   });
   expect(await gallery.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   const switched = listed(page);
-  await page.getByRole("group", { name: "Corpus" }).getByRole("button", { name: /^Dépêches d’agence/ }).click();
+  await page.getByRole("group", { name: "Corpus" }).getByRole("button", { name: /^Agency dispatches/ }).click();
   await switched;
   await expect.poll(() => gallery.evaluate((el) => el.scrollTop)).toBe(0);
   expect(await csp(page)).toEqual([]);
 });
 
-test("la visionneuse affiche titre, légende complète et métadonnées quivr.metadata sans extension EXIF", async ({ page }) => {
+test("the viewer shows the title, full caption and quivr.metadata metadata without the EXIF extension", async ({ page }) => {
   await page.route("**/app/explore?**", (route) => {
     const params = new URL(route.request().url()).searchParams;
     if (params.get("modality") !== "image") return route.fallback();
@@ -558,24 +558,24 @@ test("la visionneuse affiche titre, légende complète et métadonnées quivr.me
 
   await page.goto("/?view=explorer&modality=image");
   await expect(cards(page)).toHaveCount(1);
-  await cards(page).first().getByRole("button", { name: /^Ouvrir l’image/ }).click();
+  await cards(page).first().getByRole("button", { name: /^Open the image/ }).click();
   const viewer = page.locator("dialog.img-lightbox");
   await expect(viewer.getByRole("heading", { level: 2 })).toHaveText("Festival dancers perform in town square");
   await expect(viewer.locator(".img-lightbox-caption")).toHaveText(
     "Dancers in traditional dresses celebrate the annual autumn festival in the central square.",
   );
   const facts = viewer.getByRole("region", { name: "EXIF / IPTC" });
-  await expect(facts).toContainText("1\u202f024 × 683 px");
+  await expect(facts).toContainText("1,024 × 683 px");
   await expect(facts).toContainText("JPEG");
   await expect(facts).toContainText("Jordan Photographer");
   await expect(facts).toContainText("River City, North State, EXM");
-  await expect(facts).toContainText("anglais");
+  await expect(facts).toContainText("English");
   await expect(facts).toContainText("Example Wire Photo");
   await expect(facts).toContainText("culture, festival");
   await expect(facts).toContainText("AUTUMN, PARADE");
 });
 
-test("la recherche en mode Images trie par pertinence par défaut et permet de basculer vers Plus récentes", async ({ page }) => {
+test("search in Images mode sorts by relevance by default and can switch to Newest", async ({ page }) => {
   await page.route("**/app/explore?**", (route) => {
     const params = new URL(route.request().url()).searchParams;
     if (params.get("modality") !== "image" || params.get("q") !== "moto rouge") return route.fallback();
@@ -632,7 +632,7 @@ test("la recherche en mode Images trie par pertinence par défaut et permet de b
     "Weak tail hit (mid-date, rank 3)",
   ]);
 
-  // Switching explicitly to Plus récentes re-orders chronologically and persists in URL.
+  // Switching explicitly to Newest re-orders chronologically and persists in URL.
   await sortSelect.selectOption("recent");
   await expect(page).toHaveURL(/sort=recent/);
   expect(await titles(page).allTextContents()).toEqual([

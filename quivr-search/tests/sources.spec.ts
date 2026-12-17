@@ -25,7 +25,7 @@ async function openSources(page: Page) {
   await expect(addressField(page)).toBeFocused();
 }
 
-// Entrée looks the address up at once (typing alone looks it up after a pause).
+// Enter looks the address up at once (typing alone looks it up after a pause).
 async function discover(page: Page, address: string) {
   await addressField(page).fill(address);
   await addressField(page).press("Enter");
@@ -49,7 +49,7 @@ const instance = async (page: Page, id: string) => {
 };
 const shown = (source: Locator) => source.getAttribute("data-connector") as Promise<string>;
 
-test("coller l’adresse d’un site trouve son flux, dont les articles deviennent cherchables", async ({
+test("pasting the address of a site finds its feed, whose articles become searchable", async ({
   page,
 }, info) => {
   await openSources(page);
@@ -57,7 +57,7 @@ test("coller l’adresse d’un site trouve son flux, dont les articles devienne
   await discover(page, `${FEEDS}/site/?run=${run}`);
   const confirm = addForm(page);
   await expect(confirm.getByText("Feed found")).toBeVisible();
-  const name = `Le Journal exemple — À la une ${run}`;
+  const name = `The Example Journal — Top stories ${run}`;
   await expect(confirm.getByLabel("Source name")).toHaveValue(name);
   await expect(
     intervals(page).locator('button[aria-pressed="true"]'),
@@ -83,23 +83,23 @@ test("coller l’adresse d’un site trouve son flux, dont les articles devienne
 
   // The articles soon become searchable.
   await expect(async () => {
-    await page.goto("/?q=gardiens%20phare%20ocre&mode=lexical");
-    await expect(page.locator(".row").first()).toContainText("teinte ocre", {
+    await page.goto("/?q=lighthouse%20keepers%20ochre&mode=lexical");
+    await expect(page.locator(".row").first()).toContainText("shade of ochre", {
       timeout: 3000,
     });
   }).toPass({ timeout: 10000 });
 });
 
-test("un site qui annonce plusieurs flux laisse choisir lequel suivre", async ({
+test("a site that announces several feeds lets the user choose which one to follow", async ({
   page,
 }) => {
   await openSources(page);
   await discover(page, `${FEEDS}/multi/?run=${run}`);
   const confirm = addForm(page);
-  const choices = confirm.getByRole("group", { name: /2 fils trouvés/ });
+  const choices = confirm.getByRole("group", { name: /2 feeds found/ });
   await expect(choices.getByRole("radio")).toHaveCount(2);
-  await choices.getByRole("radio", { name: /Technologie/ }).check();
-  const name = `La Revue exemple — Technologie ${run}`;
+  await choices.getByRole("radio", { name: /Technology/ }).check();
+  const name = `The Example Review — Technology ${run}`;
   await expect(confirm.getByLabel("Source name")).toHaveValue(name);
   await confirm.getByRole("button", { name: "Start collecting" }).click();
   const source = row(page, name);
@@ -111,23 +111,23 @@ test("un site qui annonce plusieurs flux laisse choisir lequel suivre", async ({
   await expect(source.locator('[data-state="active"]')).toBeVisible();
 });
 
-test("une adresse privée, cassée ou sans flux reçoit une erreur claire", async ({
+test("a private, broken or feedless address gets a clear error", async ({
   page,
 }, info) => {
   await openSources(page);
   const alert = page.getByRole("alert");
   await discover(page, "http://10.0.0.1/feed.xml");
-  await expect(alert).toContainText("réseau privé ou local");
+  await expect(alert).toContainText("private or local network");
   await expect(alert).toBeFocused();
   await page.screenshot({ path: info.outputPath("sources-private.png") });
   await discover(page, "http://169.254.169.254/latest/meta-data");
-  await expect(alert).toContainText("réseau privé ou local");
+  await expect(alert).toContainText("private or local network");
   await discover(page, `${FEEDS}/missing/`);
-  await expect(alert).toContainText("n’existe pas");
+  await expect(alert).toContainText("does not exist");
   await discover(page, `${FEEDS}/plain/`);
-  await expect(alert).toContainText("Aucun flux RSS ou Atom");
+  await expect(alert).toContainText("No RSS or Atom feed");
   await discover(page, "http://");
-  await expect(alert).toContainText("adresse web complète");
+  await expect(alert).toContainText("full web address");
   await expect(
     page.getByRole("button", { name: "Start collecting" }),
   ).toBeDisabled();
@@ -136,14 +136,14 @@ test("une adresse privée, cassée ou sans flux reçoit une erreur claire", asyn
 // That a disabled instance is never polled again is the core's
 // (internal/connectors/acquire_test.go); this checks that the buttons drive
 // it, as the core reports it.
-test("la pause arrête la collecte, la reprise la relance, le retrait masque la source", async ({
+test("pausing stops the collection, resuming restarts it, removing hides the source", async ({
   page,
 }, info) => {
   const feed = `${run}-pause`;
   await openSources(page);
   await discover(page, `${FEEDS}/feeds/ticker.xml?run=${feed}`);
   const confirm = addForm(page);
-  const name = `Fil continu exemple ${feed}`;
+  const name = `Example continuous feed ${feed}`;
   await confirm.getByLabel("Source name").fill(name);
   // The shortest interval this deployment allows (1 s in the test stack).
   await intervals(page).getByRole("button").first().click();
@@ -195,12 +195,12 @@ test("la pause arrête la collecte, la reprise la relance, le retrait masque la 
   await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
 });
 
-test("mobile sombre : le choix des fils trouvés tient dans l’écran", async ({ page }, info) => {
+test("dark mobile: the choice of the feeds found fits in the screen", async ({ page }, info) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await openSources(page);
   await discover(page, `${FEEDS}/multi/?run=${run}-mobile`);
-  await expect(page.getByRole("group", { name: /fils trouvés/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: /feeds found/ })).toBeVisible();
   await page.screenshot({
     path: info.outputPath("mobile-dark-sources-pick.png"),
     fullPage: true,

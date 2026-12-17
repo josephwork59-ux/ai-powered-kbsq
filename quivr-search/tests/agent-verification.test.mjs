@@ -25,13 +25,13 @@ const handlesIn = (text) => [...text.matchAll(/\[(\d+)\]/gu)].map((m) => Number(
 test("a handle reaches the browser only for a passage verified before the answer was written", async (t) => {
   const search = ({ body }) =>
     synthesis(body)
-      ? say("Ouvert le 3 mars [1]. Salué par les riverains [2].")
-      : [callTool("search", { query: "pont haubans ouverture", corpus_ids: ["crp_a"] }), say("Fin.")][toolResults(body)];
+      ? say("Opened on 3 March [1]. Welcomed by residents [2].")
+      : [callTool("search", { query: "cable viaduct opening", corpus_ids: ["crp_a"] }), say("Done.")][toolResults(body)];
 
   await t.test("the one passage whose canonical text differs is never offered, cited or left in the text", async (sub) => {
     // The canonical text differs from the excerpt from code point 97 on: the first passage holds, the second does not.
     const { url, modelRequests } = await startAgent(sub, { script: search, mcp: { diverge: { record_id: "rec_bridge", from: 97 } } });
-    const { message, chunks } = await ask(url, "Quand le pont a-t-il ouvert ?", { modalities: ["text"] });
+    const { message, chunks } = await ask(url, "When did the viaduct service begin?", { modalities: ["text"] });
     const answer = modelRequests.find((r) => synthesis(r.body));
     // Evidence headers are `[n] title` at the start of a line of the packet (the prompt's own example is not one).
     const offered = [...JSON.parse(JSON.stringify(answer.body.messages.at(-1).content)).matchAll(/^\[(\d+)\] /gmu)].map((m) => Number(m[1]));
@@ -49,9 +49,9 @@ test("a handle reaches the browser only for a passage verified before the answer
 
   await t.test("when the sole passage fails verification no handle, no answer and no citation is shown, only the refusal", async (sub) => {
     const { url, modelRequests } = await startAgent(sub, { script: search, mcp: { diverge: { record_id: "rec_bridge", from: 0 } } });
-    const { message, raw } = await ask(url, "Quand le pont a-t-il ouvert ?", { modalities: ["text"] });
+    const { message, raw } = await ask(url, "When did the viaduct service begin?", { modalities: ["text"] });
     assert.equal(parts(message, "text").map((p) => p.text).join(""), ABSTENTION_TEXT);
-    assert.ok(!/\[\d+\]/u.test(raw) && !raw.includes("Ouvert le 3 mars"));
+    assert.ok(!/\[\d+\]/u.test(raw) && !raw.includes("Opened on 3 March"));
     assert.equal(parts(message, "data-citation").length, 0);
     assert.deepEqual(parts(message, "data-caveat").map((p) => p.data.kind).sort(), ["abstention", "unverified_dropped"]);
     assert.equal(modelRequests.filter((r) => synthesis(r.body)).length, 0, "no model was asked to write an answer it could not support");
@@ -61,7 +61,7 @@ test("a handle reaches the browser only for a passage verified before the answer
 test("a quotation of the cited passage keeps its marker through the whole turn, an unrelated one does not", async (t) => {
   const SENTENCE = "The harbour footbridge opened to walkers on 3 March 2025, after two years of works.";
   const answering = (write) => ({ body }) =>
-    synthesis(body) ? say(write(handleOf(body, "The harbour footbridge"))) : [callTool("search", { query: "harbour footbridge" }), say("Fin.")][toolResults(body)];
+    synthesis(body) ? say(write(handleOf(body, "The harbour footbridge"))) : [callTool("search", { query: "harbour footbridge" }), say("Done.")][toolResults(body)];
   const real = await startAgent(t, { script: answering((n) => `« ${SENTENCE} » — *Harbour footbridge* [${n}]`) });
   const { message } = await ask(real.url, "Quote the harbour footbridge note.");
   const text = parts(message, "text").map((p) => p.text).join("");
@@ -78,11 +78,11 @@ test("a quotation of the cited passage keeps its marker through the whole turn, 
 
 test("with no verified evidence the answer is always the server's refusal, even when research never searched", async (t) => {
   const { url, modelRequests } = await startAgent(t, {
-    script: ({ body }) => (synthesis(body) ? say("Le pont a ouvert le 3 mars 2025.") : say("Fin.")),
+    script: ({ body }) => (synthesis(body) ? say("The viaduct opened on 3 March 2025.") : say("Done.")),
   });
-  const { message, raw } = await ask(url, "Quand le pont a-t-il ouvert ?");
+  const { message, raw } = await ask(url, "When did the viaduct service begin?");
   assert.equal(parts(message, "text").map((p) => p.text).join(""), ABSTENTION_TEXT);
-  assert.ok(!raw.includes("Le pont a ouvert le 3 mars"), "an unsupported factual answer never reaches the client");
+  assert.ok(!raw.includes("The viaduct opened on 3 March"), "an unsupported factual answer never reaches the client");
   assert.ok(parts(message, "data-caveat").some((p) => p.data.kind === "abstention"));
   assert.equal(modelRequests.filter((r) => synthesis(r.body)).length, 0);
   // The one research step that ended without a tool call is the only generation step.
@@ -91,28 +91,28 @@ test("with no verified evidence the answer is always the server's refusal, even 
 
 test("the photo fence and the modality scope hold for every tool result the model reads", async (t) => {
   const facetsCalls = (mcpCalls) => mcpCalls.filter((c) => c.name === "facets");
-  const askFacets = (fields) => ({ body, step }) => (synthesis(body) ? say("Rien.") : step === 0 ? callTool("facets", { fields }) : say("Fin."));
+  const askFacets = (fields) => ({ body, step }) => (synthesis(body) ? say("Nothing.") : step === 0 ? callTool("facets", { fields }) : say("Done."));
 
   await t.test("facets are counted one modality at a time, merged, and never include a photo's values", async (sub) => {
     const { url, mcpCalls, modelRequests } = await startAgent(sub, { script: askFacets([{ field: "subjects" }]) });
-    const { raw } = await ask(url, "Que contiennent les corpus ?", { mode: "deep" });
+    const { raw } = await ask(url, "Which topics do these corpora hold?", { mode: "deep" });
     assert.deepEqual(facetsCalls(mcpCalls).map((c) => c.args.modality).sort(), ["audio", "text"]);
     const output = lastToolOutput(modelRequests.find((r) => toolResults(r.body) === 1));
-    assert.match(output, /travaux \(2\)/u);
+    assert.match(output, /works \(2\)/u);
     assert.match(output, /radio \(1\)/u);
     assert.ok(!(output + raw).includes("PHOTO-ONLY-SUBJECT"));
   });
 
   await t.test("a turn narrowed to text counts text only", async (sub) => {
     const { url, mcpCalls, modelRequests } = await startAgent(sub, { script: askFacets([{ field: "subjects" }]) });
-    await ask(url, "Que contiennent les corpus ?", { mode: "deep", modalities: ["text"] });
+    await ask(url, "Which topics do these corpora hold?", { mode: "deep", modalities: ["text"] });
     assert.deepEqual(facetsCalls(mcpCalls).map((c) => c.args.modality), ["text"]);
     assert.ok(!lastToolOutput(modelRequests.find((r) => toolResults(r.body) === 1)).includes("radio"));
   });
 
   await t.test("a field outside the approved list is never counted for the model", async (sub) => {
     const { url, mcpCalls } = await startAgent(sub, { script: askFacets([{ field: "caption_text" }]) });
-    await ask(url, "Que contiennent les corpus ?", { mode: "deep" });
+    await ask(url, "Which topics do these corpora hold?", { mode: "deep" });
     assert.deepEqual(facetsCalls(mcpCalls), []);
   });
 
@@ -121,38 +121,38 @@ test("the photo fence and the modality scope hold for every tool result the mode
     const run = async (modalities) => {
       const { url, modelRequests } = await startAgent(sub, {
         script: ({ body }) =>
-          synthesis(body) ? say("Rien.") : [callTool("search", { query: "mixte" }), callTool("read_record", { record_id: "rec_mixed", around_offset: 0 }), say("Fin.")][toolResults(body)],
+          synthesis(body) ? say("Nothing.") : [callTool("search", { query: "mixed" }), callTool("read_record", { record_id: "rec_mixed", around_offset: 0 }), say("Done.")][toolResults(body)],
       });
-      const { message } = await ask(url, "Que dit le dossier mixte ?", { modalities });
+      const { message } = await ask(url, "Which points does the mixed file make?", { modalities });
       return { read: lastToolOutput(modelRequests.find((r) => toolResults(r.body) === 2)), message };
     };
     const textOnly = await run(["text"]);
-    assert.match(textOnly.read, /texte écrit/u);
-    assert.ok(!textOnly.read.includes("Extrait audio"), "a sibling Part of another modality is not read into a text-only turn");
+    assert.match(textOnly.read, /written text/u);
+    assert.ok(!textOnly.read.includes("Audio extract"), "a sibling Part of another modality is not read into a text-only turn");
     const audioOnly = await run(["audio"]);
-    assert.match(audioOnly.read, /Extrait audio/u);
-    assert.ok(!audioOnly.read.includes("texte écrit"));
+    assert.match(audioOnly.read, /Audio extract/u);
+    assert.ok(!audioOnly.read.includes("written text"));
     const both = await run(["text", "audio"]);
-    assert.ok(both.read.includes("texte écrit") && both.read.includes("Extrait audio"));
+    assert.ok(both.read.includes("written text") && both.read.includes("Audio extract"));
   });
 
   await t.test("the modality of a read passage is its own Part's, so a citation of the sibling is audio", async (sub) => {
     const { url } = await startAgent(sub, {
       script: ({ body }) =>
         synthesis(body)
-          ? say(`Écrit [${handleOf(body, "Dossier mixte")}] et dit [${handleOf(body, "Speaker 1")}].`)
-          : [callTool("search", { query: "mixte" }), callTool("read_record", { record_id: "rec_mixed", around_offset: 0 }), say("Fin.")][toolResults(body)],
+          ? say(`Written [${handleOf(body, "Mixed file")}] and says [${handleOf(body, "Speaker 1")}].`)
+          : [callTool("search", { query: "mixed" }), callTool("read_record", { record_id: "rec_mixed", around_offset: 0 }), say("Done.")][toolResults(body)],
     });
-    const { message } = await ask(url, "Que dit le dossier mixte ?", { modalities: ["text", "audio"] });
+    const { message } = await ask(url, "Which points does the mixed file make?", { modalities: ["text", "audio"] });
     assert.deepEqual(parts(message, "data-citation").map((p) => [p.data.part_key, p.data.modality]).sort(), [["body", "text"], ["transcript", "audio"]]);
   });
 });
 
 test("a mandatory lower bound survives a model bound written in another time zone", async (t) => {
   const { url, mcpCalls } = await startAgent(t, {
-    script: ({ body }) => (synthesis(body) ? say("Rien.") : [callTool("search", { query: "pont", published_from: "2025-03-01T11:00:00+02:00" }), say("Fin.")][toolResults(body)]),
+    script: ({ body }) => (synthesis(body) ? say("Nothing.") : [callTool("search", { query: "viaduct", published_from: "2025-03-01T11:00:00+02:00" }), say("Done.")][toolResults(body)]),
   });
-  await ask(url, "Quoi ?", { predicates: [{ field: "metadata.published_at", gte: "2025-03-01T10:00:00Z" }] });
+  await ask(url, "What?", { predicates: [{ field: "metadata.published_at", gte: "2025-03-01T10:00:00Z" }] });
   const [bound] = mcpCalls.find((c) => c.name === "search").args.filter.metadata;
   // 11:00+02:00 is 09:00Z, looser than the mandatory 10:00Z, so the mandatory bound stays.
   assert.deepEqual(bound, { field: "metadata.published_at", gte: "2025-03-01T10:00:00Z" });
@@ -166,7 +166,7 @@ test("a browser that leaves frees its turn even while the agent is still connect
         mcp: { holdRpc: (name, { closed }) => (name === method ? ((stalled = closed), closed) : undefined) },
       });
       const leave = new AbortController();
-      const asked = ask(url, "Quoi ?", { signal: leave.signal }).catch(() => undefined);
+      const asked = ask(url, "What?", { signal: leave.signal }).catch(() => undefined);
       await until(() => stalled !== undefined, `${method} to reach the engine`);
       assert.equal(agent.active, 1);
       leave.abort();
@@ -191,13 +191,13 @@ test("the engine handshake is bounded: an engine that never answers is given up 
 
 test("a Part read by key keeps its provenance: the recording above it is resolved, and what cannot be resolved is not read", async (t) => {
   const readBy = (record_id, part_key) => ({ body, step }) =>
-    synthesis(body) ? say("Rien.") : step === 0 ? callTool("search", { query: record_id === "rec_orphan" ? "orphelin" : "mixte" }) : step === 1 ? callTool("read_record", { record_id, part_key }) : say("Fin.");
+    synthesis(body) ? say("Nothing.") : step === 0 ? callTool("search", { query: record_id === "rec_orphan" ? "orphan" : "mixed" }) : step === 1 ? callTool("read_record", { record_id, part_key }) : say("Done.");
   const readOutput = (modelRequests) => lastToolOutput(modelRequests.find((r) => toolResults(r.body) === 2));
 
   await t.test("the transcript asked for by key is audio, because its recording is looked up first", async (sub) => {
     const { url, mcpCalls, modelRequests } = await startAgent(sub, { script: readBy("rec_mixed", "transcript") });
-    const { message } = await ask(url, "Que dit le dossier mixte ?", { modalities: ["audio"] });
-    assert.match(readOutput(modelRequests), /Extrait audio/u, "the transcript was read in an audio-only turn");
+    const { message } = await ask(url, "Which points does the mixed file make?", { modalities: ["audio"] });
+    assert.match(readOutput(modelRequests), /Audio extract/u, "the transcript was read in an audio-only turn");
     // The narrowed reply holds no recording, so the agent asked the engine for it by key.
     // Then only the verification read of the offered passage, which is of the transcript again.
     const reads = mcpCalls.filter((c) => c.name === "read_record").map((c) => c.args.part_keys?.join());
@@ -208,14 +208,14 @@ test("a Part read by key keeps its provenance: the recording above it is resolve
 
   await t.test("the same read in a text-only turn reads nothing: the Part is audio, whatever the key", async (sub) => {
     const { url, modelRequests } = await startAgent(sub, { script: readBy("rec_mixed", "transcript") });
-    await ask(url, "Que dit le dossier mixte ?", { modalities: ["text"] });
-    assert.ok(!readOutput(modelRequests).includes("Extrait audio"));
+    await ask(url, "Which points does the mixed file make?", { modalities: ["text"] });
+    assert.ok(!readOutput(modelRequests).includes("Audio extract"));
   });
 
   await t.test("a Part whose parent cannot be found is unknown and is withheld, never read as text", async (sub) => {
     const { url, mcpCalls, modelRequests } = await startAgent(sub, { script: readBy("rec_orphan", "body") });
-    const { message } = await ask(url, "Que dit le document orphelin ?");
-    assert.ok(!readOutput(modelRequests).includes("provenance de ce texte"));
+    const { message } = await ask(url, "Where does the orphan document come from?");
+    assert.ok(!readOutput(modelRequests).includes("origin of this text"));
     assert.equal(parts(message, "data-caveat").find((p) => p.data.kind === "media_withheld")?.data.count, 1);
     const reads = mcpCalls.filter((c) => c.name === "read_record").map((c) => c.args.part_keys?.join());
     assert.deepEqual(reads.slice(0, 2), ["body", "ghost"], "the missing parent was asked for, and the engine had none");
@@ -224,9 +224,9 @@ test("a Part read by key keeps its provenance: the recording above it is resolve
 
 test("a mandatory bound given under both spellings of a field keeps the tighter one, as the production parser accepts it", async (t) => {
   const { url, mcpCalls } = await startAgent(t, {
-    script: ({ body }) => (synthesis(body) ? say("Rien.") : [callTool("search", { query: "pont" }), say("Fin.")][toolResults(body)]),
+    script: ({ body }) => (synthesis(body) ? say("Nothing.") : [callTool("search", { query: "viaduct" }), say("Done.")][toolResults(body)]),
   });
-  await ask(url, "Quoi ?", {
+  await ask(url, "What?", {
     predicates: [
       { field: "published_at", gte: "2025-03-01T10:00:00Z" },
       { field: "metadata.published_at", gte: "2025-03-01T09:00:00Z" },

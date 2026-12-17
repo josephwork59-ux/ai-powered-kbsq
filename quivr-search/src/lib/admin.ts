@@ -126,7 +126,7 @@ export const sourceName = (namespace: string) =>
   namespace === HAND_NAMESPACE ? "By hand" : displayName(namespace);
 
 /**
- * The title Part, else the Fil's title for the Record (a pasted text's first
+ * The title Part, else the Feed's title for the Record (a pasted text's first
  * line, known once it is read), else its key; a pasted text's key is a
  * random identifier, so it says what it is instead.
  */

@@ -17,7 +17,7 @@ const reads = (mcpCalls) => mcpCalls.filter((c) => c.name === "read_record" && r
 const names = (mcpCalls) => mcpCalls.filter(research).map((c) => c.name);
 const steps = (message, kind) => parts(message, "data-step").filter((p) => p.data.kind === kind).map((p) => p.data.status);
 const abstained = (message) => parts(message, "data-caveat").some((p) => p.data.kind === "abstention");
-const citing = ({ body }) => (synthesis(body) ? (JSON.stringify(body.messages).includes(BODY) ? say(`Les travaux commencent en juin [${handleOf(body, BODY)}].`) : say("ABSTENTION")) : say("Fin."));
+const citing = ({ body }) => (synthesis(body) ? (JSON.stringify(body.messages).includes(BODY) ? say(`The works start in June [${handleOf(body, BODY)}].`) : say("ABSTENTION")) : say("Done."));
 
 test("a headline-only hit on a quoted title is followed by a bounded read of the body, which is cited", async (t) => {
   const { url, mcpCalls, modelRequests, logs } = await startAgent(t, { script: citing, env });
@@ -44,7 +44,7 @@ test("the model keeps a read of its own: the turn's read uses one of the two, an
       if (synthesis(body)) return say("ABSTENTION");
       const own = body.messages.filter((m) => m.role === "assistant" && JSON.stringify(m).includes("read_record")).length;
       // The first exchange already holds the turn's read; the model asks for two more.
-      return own < 3 ? callTool("read_record", readOf(body, BODY)) : say("Fin.");
+      return own < 3 ? callTool("read_record", readOf(body, BODY)) : say("Done.");
     },
     env,
   });
@@ -55,13 +55,13 @@ test("the model keeps a read of its own: the turn's read uses one of the two, an
 });
 
 test("a hit that already carries the document's text is not read again", async (t) => {
-  const { url, mcpCalls } = await startAgent(t, { script: () => say("Fin."), env });
+  const { url, mcpCalls } = await startAgent(t, { script: () => say("Done."), env });
   await ask(url, 'In the document « Ferry Safety Charter », what was said about lifebuoys?');
   assert.deepEqual(reads(mcpCalls), []);
 });
 
 test("a document whose only text is its headline is read and said to have nothing else", async (t) => {
-  const { url, mcpCalls, modelRequests } = await startAgent(t, { script: () => say("Fin."), env });
+  const { url, mcpCalls, modelRequests } = await startAgent(t, { script: () => say("Done."), env });
   await ask(url, "What does « Dockside Headline Digest » contain?");
   assert.equal(reads(mcpCalls).length, 1);
   assert.match(JSON.stringify(modelRequests[0].body.messages), /pas d’autre texte que son titre/u);

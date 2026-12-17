@@ -47,7 +47,7 @@
   --tile-bg: var(--panel);
   --title-ink: #10261f;
   --raise: 0 1px 2px rgb(16 38 31 / 0.08), 0 4px 12px rgb(16 38 31 / 0.05), inset 0 0 0 1px rgb(16 38 31 / 0.05);
-  /* Timeline of the Fil */
+  /* Timeline of the Feed */
   --spine: #d3ddd8;
   --logo-ring: rgb(16 38 31 / 0.1);
 }
@@ -620,7 +620,7 @@ mark {
   align-items: center;
   gap: 8px;
 }
-/* "Tout marquer comme lu", at the end of the feed's filters and in the head
+/* "All marquer comme lu", at the end of the feed's filters and in the head
    of an alert's articles. */
 .mark-read {
   display: inline-flex;
@@ -716,7 +716,7 @@ mark {
   align-items: center;
   gap: 6px;
 }
-/* Tout · Non lus · Avec alerte, as one segmented control. */
+/* All · Non lus · Avec alerte, as one segmented control. */
 .segments {
   display: inline-flex;
   gap: 2px;
@@ -1177,7 +1177,7 @@ mark {
   background: color-mix(in srgb, var(--accent) 16%, var(--tint));
 }
 
-/* Forms of the Alertes and Sources pages */
+/* Forms of the Alerts and Sources pages */
 .form-panel {
   flex: 0 1 420px;
   min-width: 300px;
@@ -1532,7 +1532,7 @@ mark {
     animation: none;
   }
 }
-/* The form, as one sentence (Alertes): its name as the title, the kind as
+/* The form, as one sentence (Alerts): its name as the title, the kind as
    two cards, the words and the sources inline, what it would have caught
    under it, and the actions pinned to the bottom of the panel. */
 .af-title {

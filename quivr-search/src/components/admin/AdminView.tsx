@@ -99,7 +99,7 @@ export function AdminView({
   onSources,
   onUnauthorized,
 }: {
-  /** Titles the Fil already knows, for documents without a title Part. */
+  /** Titles the Feed already knows, for documents without a title Part. */
   titles: Map<string, string>;
   /** The sources, for their logos. */
   connectors: Connector[];

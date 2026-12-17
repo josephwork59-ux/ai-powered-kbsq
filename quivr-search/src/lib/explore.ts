@@ -669,7 +669,7 @@ export const fetchFacets = (
       ...(field === undefined ? { fields: fields.join(",") } : { field }),
       accuracy,
       ...(bounds ? { window: `${bounds.gte},${bounds.lte}` } : {}),
-      // Textes and Audio count their own documents; the gallery counts no text field.
+      // Texts and Audio count their own documents; the gallery counts no text field.
       ...(modality === "text" || modality === "audio" ? { modality } : {}),
     })}`,
     undefined,
@@ -741,7 +741,7 @@ export const earliest = (instants: string[]) =>
 export const estimateLabel = (n: number, approximate?: boolean) => `${approximate ? "≈ " : ""}${countLabel(n)}`;
 
 /**
- * How long ago stored counts were taken: "à l’instant", "il y a 4 min",
+ * How long ago stored counts were taken: "just now", "4 min ago",
  * "il y a 2 h"; nothing for a date that cannot be read.
  */
 export function ageLabel(asOf: string, now = Date.now()) {
@@ -1152,8 +1152,8 @@ export function wordCount(version: VersionDetail) {
 }
 
 /**
- * What changed from one Version to the next, in a line: "titre corrigé ·
- * +2 §", "texte retouché (3 mots)", or "sans changement de texte".
+ * What changed from one Version to the next, in a line: "title corrected ·
+ * +2 §", "text edited (3 words)", or "no text changes".
  */
 export function changeSummary(before: VersionDetail, after: VersionDetail) {
   const a = textsOf(before);

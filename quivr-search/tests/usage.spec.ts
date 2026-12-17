@@ -39,11 +39,11 @@ const sum = (points: { count: number }[]) =>
   points.reduce((n, p) => n + p.count, 0);
 
 const SOURCES = [
-  ["Dépêches exemple", 9],
-  ["Revue technique", 4],
-  ["Météo locale", 3],
+  ["Example dispatches", 9],
+  ["Technical review", 4],
+  ["Local weather", 3],
   ["web-app", 1],
-  ["Agence régionale", 1],
+  ["Regional agency", 1],
   ["Blog municipal", 0.6],
   ["Lettre hebdomadaire", 0.4],
 ] as const;
@@ -134,11 +134,11 @@ function matches(window: Window) {
 }
 
 const QUERIES = [
-  "orages et grêle",
-  "grève des transports",
-  "prix de l’énergie",
-  "conseil municipal",
-  "rentrée scolaire",
+  "storms and hail",
+  "transport strike",
+  "energy price",
+  "town council",
+  "start of term",
 ];
 function topQueries(window: Window, recording: boolean, withSpan = false) {
   if (!recording)
@@ -234,7 +234,7 @@ async function usageEngine(page: Page, options: Options = {}) {
     asked.push(`${kind}?${url.searchParams}`);
     if (window === "7d") await options.week;
     if (options.failing?.has(kind))
-      return json(route, { message: "Le moteur ne répond pas." }, 503);
+      return json(route, { message: "The engine is not responding." }, 503);
     const data =
       kind === "received"
         ? received(window, limit)
@@ -272,7 +272,7 @@ const queryTips = (page: Page) =>
       ),
     );
 
-test("l’utilisation montre les documents par source, les recherches, les alertes et les requêtes, sur 24 h puis 7 jours", async ({
+test("the usage shows the documents by source, the searches, the alerts and the queries, over 24 h then 7 days", async ({
   page,
 }, info) => {
   let answerWeek = () => {};
@@ -288,19 +288,19 @@ test("l’utilisation montre les documents par source, les recherches, les alert
   await expect(documents).toContainText(
     `${day.total.toLocaleString("en-GB")} documents`,
   );
-  await expect(documents).toContainText(`de ${day.sources} sources en 24 h`);
+  await expect(documents).toContainText(`from ${day.sources} sources in 24 h`);
   const legend = documents
     .getByRole("list", { name: "Sources" })
     .getByRole("listitem");
   // Five sources stacked, the rest folded together, largest first; the hand-added namespace is named.
   await expect(legend).toHaveCount(6);
-  await expect(legend.first()).toContainText("Dépêches exemple");
+  await expect(legend.first()).toContainText("Example dispatches");
   await expect(legend.nth(3)).toContainText("By hand");
-  await expect(legend.last()).toContainText("4 autres sources");
+  await expect(legend.last()).toContainText("4 other sources");
 
   // Pointing at a column shows its range and its sources.
   const chart = documents.getByRole("img", {
-    name: /^Documents reçus par source, 24 h : /,
+    name: /^Documents received by source, 24 h: /,
   });
   // The columns hold every bucket the read listed: all but the sources past its limit.
   await expect(chart).toHaveAccessibleName(
@@ -317,15 +317,15 @@ test("l’utilisation montre les documents par source, les recherches, les alert
 
   const searchBlock = block(page, "Searches");
   await expect(searchBlock).toContainText(
-    "2 échecs · 3 hors objectif de temps",
+    "2 failures · 3 over the time target",
   );
   const modes = searchBlock.getByRole("table", {
-    name: /Recherches et temps de réponse par mode/,
+    name: /Searches and response times by mode/,
   });
-  await expect(modes.getByRole("row", { name: /Idées proches/ })).toContainText(
+  await expect(modes.getByRole("row", { name: /Similar ideas/ })).toContainText(
     "420 ms",
   );
-  await expect(modes.getByRole("row", { name: /Mots exacts/ })).toContainText(
+  await expect(modes.getByRole("row", { name: /Exact words/ })).toContainText(
     "35 ms",
   );
 
@@ -358,21 +358,21 @@ test("l’utilisation montre les documents par source, les recherches, les alert
 
   // 7 days: the day's numbers stay, dimmed and busy, until the week arrives;
   // then every block reads the week, in quarter-day columns.
-  await usage(page).getByRole("button", { name: "7 j" }).click();
+  await usage(page).getByRole("button", { name: "7 d" }).click();
   await expect(
-    usage(page).getByRole("button", { name: "7 j" }),
+    usage(page).getByRole("button", { name: "7 d" }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(documents).toHaveAttribute("aria-busy", "true");
-  await expect(documents).toContainText(`de ${day.sources} sources en 24 h`);
+  await expect(documents).toContainText(`from ${day.sources} sources in 24 h`);
   answerWeek();
   await expect(documents).not.toHaveAttribute("aria-busy");
   const week = received("7d", 20);
   await expect(documents).toContainText(
-    `de ${week.sources} sources en 7 jours`,
+    `from ${week.sources} sources in 7 days`,
   );
   await expect(
     documents.getByRole("img", {
-      name: /^Documents reçus par source, 7 jours : /,
+      name: /^Documents received by source, 7 days: /,
     }),
   ).toHaveAccessibleName(
     new RegExp(
@@ -390,7 +390,7 @@ test("l’utilisation montre les documents par source, les recherches, les alert
   await usage(page).screenshot({ path: info.outputPath("usage-7d-dark.png") });
 });
 
-test("sans enregistrement du texte, les requêtes fréquentes disent comment l’activer", async ({
+test("without recording the text, the frequent queries say how to turn it on", async ({
   page,
 }, info) => {
   await usageEngine(page, { recording: false });
@@ -407,14 +407,14 @@ test("sans enregistrement du texte, les requêtes fréquentes disent comment l�
   await expect(queries.getByRole("listitem")).toHaveCount(0);
   // The other blocks are unaffected.
   await expect(
-    block(page, "Searches").getByRole("table", { name: /temps de réponse/ }),
+    block(page, "Searches").getByRole("table", { name: /response times/ }),
   ).toBeVisible();
   await queries.screenshot({
     path: info.outputPath("usage-recording-off.png"),
   });
 });
 
-test("un bloc vide ou en échec ne cache pas les autres, et se relit sur Réessayer", async ({
+test("an empty or failed block does not hide the others, and is read again with Try again", async ({
   page,
 }, info) => {
   const failing = new Set(["matches"]);
@@ -423,15 +423,15 @@ test("un bloc vide ou en échec ne cache pas les autres, et se relit sur Réessa
   await page.goto("/?view=admin");
   await page.getByRole("tab", { name: "Usage" }).click();
   await expect(block(page, "Documents received")).toContainText(
-    "0 document en 24 h",
+    "0 documents in 24 h",
   );
   await expect(block(page, "Documents received").getByRole("img")).toHaveCount(0);
   const alerts = block(page, "Alerts triggered");
   await expect(alerts.getByRole("alert")).toContainText(
-    "Le moteur ne répond pas.",
+    "The engine is not responding.",
   );
   await expect(
-    block(page, "Searches").getByRole("table", { name: /temps de réponse/ }),
+    block(page, "Searches").getByRole("table", { name: /response times/ }),
   ).toBeVisible();
   const wide = await page.evaluate(() =>
     [...document.querySelectorAll(".usage-grid *")]
@@ -455,7 +455,7 @@ test("un bloc vide ou en échec ne cache pas les autres, et se relit sur Réessa
   await expect(alerts).toContainText("articles caught");
 });
 
-test("l’horloge des colonnes s’arrête onglet caché et rattrape quand il revient", async ({
+test("the clock of the columns stops while the tab is hidden and catches up when it returns", async ({
   page,
 }) => {
   await usageEngine(page);
@@ -496,7 +496,7 @@ test("l’horloge des colonnes s’arrête onglet caché et rattrape quand il re
   await expect.poll(() => queryTips(page)).not.toEqual(moved);
 });
 
-test("des blocs qui portent leurs bornes ne font pas avancer les colonnes", async ({
+test("blocks that carry their own bounds do not move the columns forward", async ({
   page,
 }) => {
   await usageEngine(page, { querySpan: true });

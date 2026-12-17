@@ -8,7 +8,7 @@ const recordOf = (id) => ({ record_id: id, current_version_id: `v-${id}`, withdr
 const versionOf = (id, accepted_at) => ({
   version_id: `v-${id}`,
   accepted_at,
-  manifest: { parts: [{ role: "title", content: { kind: "text", text: `Titre ${id}` } }] },
+  manifest: { parts: [{ role: "title", content: { kind: "text", text: `Title ${id}` } }] },
 });
 
 // A fake engine over literal articles: counts and listings by acceptance

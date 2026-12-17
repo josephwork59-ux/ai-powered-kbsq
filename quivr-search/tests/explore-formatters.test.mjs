@@ -13,7 +13,7 @@ import {
   valueLabel,
 } from "../src/lib/explore.ts";
 
-test("explore.ts formatters preserve exact French locale outputs without per-call Intl allocations", () => {
+test("explore.ts formatters preserve exact locale outputs without per-call Intl allocations", () => {
   const olderAsOf = "2026-05-01T12:00:00Z";
   const isoInstant = "2026-05-01T18:30:00Z";
   // Reference outputs for local-timezone helpers, captured before instrumentation.

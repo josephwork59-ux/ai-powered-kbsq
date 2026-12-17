@@ -8,25 +8,25 @@ const render = (before, after) =>
     .map((c) => (c.kind === "same" ? c.text : c.kind === "removed" ? `[-${c.text}]` : `{+${c.text}}`))
     .join("");
 
-test("un mot changé au milieu d’un texte est seul marqué, et chaque version se relit à l’identique", () => {
-  assert.equal(render("Le délai est de six mois.", "Le délai est de huit mois."), "Le délai est de [-six ]{+huit }mois.");
-  const changes = diffWords("un deux trois quatre", "un trois cinq quatre");
+test("one word changed in the middle of a text is the only one marked, and each version reads back identically", () => {
+  assert.equal(render("The delay is six months.", "The delay is eight months."), "The delay is [-six ]{+eight }months.");
+  const changes = diffWords("one two three four", "one three five four");
   assert.equal(
     changes
       .filter((c) => c.kind !== "removed")
       .map((c) => c.text)
       .join(""),
-    "un trois cinq quatre",
+    "one three five four",
   );
   assert.equal(
     changes
       .filter((c) => c.kind !== "added")
       .map((c) => c.text)
       .join(""),
-    "un deux trois quatre",
+    "one two three four",
   );
   assert.equal(summarize(changes), "1 word removed, 1 word added.");
-  assert.equal(summarize(diffWords("même texte", "même  texte")), "The text is identical.");
+  assert.equal(summarize(diffWords("same text", "same  text")), "The text is identical.");
 });
 
 // A Version with a title and paragraphs, as the engine returns its Parts.
@@ -39,15 +39,15 @@ const version = (title, ...paragraphs) => ({
   },
 });
 
-test("la ligne d’une version dit ce qui a changé depuis la précédente : titre, paragraphes ou mots", () => {
-  const before = version("Le port reste fermé", "Le trafic est arrêté.", "Reprise attendue lundi.");
+test("a version's line says what changed since the previous one: title, paragraphs or words", () => {
+  const before = version("The port stays closed", "Traffic is stopped.", "Resumption expected on Monday.");
   assert.equal(
-    changeSummary(before, version("Le port rouvre", "Le trafic est arrêté.", "Reprise attendue lundi.", "Bilan.", "Suite.")),
+    changeSummary(before, version("The port reopens", "Traffic is stopped.", "Resumption expected on Monday.", "Review.", "Suite.")),
     "title corrected · +2 §",
   );
-  assert.equal(changeSummary(before, version("Le port reste fermé", "Le trafic est arrêté.")), "−1 §");
+  assert.equal(changeSummary(before, version("The port stays closed", "Traffic is stopped.")), "−1 §");
   assert.equal(
-    changeSummary(before, version("Le port reste fermé", "Le trafic a repris.", "Reprise attendue lundi.")),
+    changeSummary(before, version("The port stays closed", "Traffic has resumed.", "Resumption expected on Monday.")),
     "text edited (2 words)",
   );
   assert.equal(changeSummary(before, before), "no text changes");
@@ -64,12 +64,12 @@ const sides = (changes) => {
 };
 const plain = (text) => text.split(/\s+/).filter(Boolean).join(" ");
 
-test("un long article retouché par endroits ne marque que les mots changés, vite", () => {
+test("a long article edited in places marks only the changed words, fast", () => {
   // 6 000 words, each different, so the smallest set of changes is known.
-  const before = Array.from({ length: 6000 }, (_, i) => `mot${i}`);
+  const before = Array.from({ length: 6000 }, (_, i) => `word${i}`);
   const after = before.slice();
-  for (let k = 0; k < 60; k++) after[k * 97 + 13] = `neuf${k}`;
-  for (let k = 0; k < 40; k++) after.splice(k * 149 + 7, 0, `ajout${k}`);
+  for (let k = 0; k < 60; k++) after[k * 97 + 13] = `new${k}`;
+  for (let k = 0; k < 40; k++) after.splice(k * 149 + 7, 0, `added${k}`);
   const a = before.join(" ");
   const b = after.join(" ");
   const started = performance.now();
@@ -84,7 +84,7 @@ test("un long article retouché par endroits ne marque que les mots changés, vi
   assert.ok(elapsed < 1000, `diff took ${elapsed.toFixed(0)} ms`);
 });
 
-test("deux longs textes sans rapport : tout l’ancien est retiré puis tout le nouveau ajouté", () => {
+test("two long unrelated texts: all the old one is removed, then all the new one added", () => {
   let seed = 3;
   const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
   const text = (prefix) =>
@@ -105,7 +105,7 @@ test("deux longs textes sans rapport : tout l’ancien est retiré puis tout le 
   assert.equal(summarize(bounded), "20000 words removed, 20000 words added.");
 });
 
-test("sur des textes courts au hasard, les changements sont toujours les moins nombreux possibles", () => {
+test("on short random texts, the changes are always the fewest possible", () => {
   // The longest common subsequence, counted the slow and sure way.
   const common = (a, b) => {
     const row = new Array(b.length + 1).fill(0);

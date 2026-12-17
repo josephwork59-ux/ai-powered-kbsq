@@ -86,13 +86,13 @@ test("without AbortSignal.any a JSON read handles both caller abort and deadline
   );
   const cancelled = request("/app/explore/facets", undefined, caller.signal);
   await started.promise;
-  const reason = new DOMException("Annulé", "AbortError");
+  const reason = new DOMException("Cancelled", "AbortError");
   caller.abort(reason);
   await assert.rejects(cancelled, (error) => error === reason);
 
   started = Promise.withResolvers();
   const expired = request("/app/explore/facets", undefined, new AbortController().signal);
   await started.promise;
-  deadline.abort(new DOMException("Expiré", "TimeoutError"));
+  deadline.abort(new DOMException("Expired", "TimeoutError"));
   await assert.rejects(expired, (error) => error instanceof APIError && error.status === 503 && error.retryable);
 });

@@ -14,7 +14,7 @@ interface Progress {
 export interface FeedStats extends Progress {
   /** Articles that pass the whole filter in the period. */
   total: number;
-  /** Every facet but the read state: Tout, and its unread part, Non lus. */
+  /** Every facet but the read state: All, and its unread part, Non lus. */
   all: number;
   unread: number;
   /** Every facet but the sources, per Source Namespace. */

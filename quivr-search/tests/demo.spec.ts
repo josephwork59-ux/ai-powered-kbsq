@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("ajouter du texte, le retrouver et lire la source exacte", async ({
+test("add some text, find it again and read the exact source", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -9,8 +9,8 @@ test("ajouter du texte, le retrouver et lire la source exacte", async ({
   await page.addInitScript(() => {
     Object.defineProperty(Crypto.prototype, "randomUUID", { value: undefined });
   });
-  const stamp = `Témoignage test ${Date.now()}`;
-  const source = `À Marseille, les ferries pour la Corse circulent normalement.\n\nLe navire Étoile 🌟 reprend ses traversées après inspection. ${stamp}.`;
+  const stamp = `Test statement ${Date.now()}`;
+  const source = `In Marseille, ferries to Corsica are running normally.\n\nThe ship Étoile 🌟 resumes its crossings after inspection. ${stamp}.`;
   await page.goto("/");
   // Verification always sets a password, so the page asks for it.
   const password = process.env.QUIVR_APP_PASSWORD;
@@ -45,11 +45,11 @@ test("ajouter du texte, le retrouver et lire la source exacte", async ({
   // Search is typed in the top bar; results replace the feed.
   await page
     .getByRole("searchbox", { name: "Search the feed" })
-    .fill("ferries Corse");
+    .fill("ferries Corsica");
   await expect(
-    page.getByRole("heading", { name: /^[1-9]\d*\+? articles? sur « ferries Corse »$/ }),
+    page.getByRole("heading", { name: /^[1-9]\d*\+? articles? for “ferries Corsica”$/ }),
   ).toBeVisible();
-  await expect(page.locator(".row").first()).toContainText("ferries pour la Corse");
+  await expect(page.locator(".row").first()).toContainText("ferries to Corsica");
   await page.screenshot({
     path: info.outputPath("desktop-results.png"),
     fullPage: true,

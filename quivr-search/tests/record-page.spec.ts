@@ -51,7 +51,7 @@ async function openRecord(page: Page, hold: Promise<void> = Promise.resolve()) {
   return requested;
 }
 
-test("la fiche lit chaque version une fois par changement", async ({ page }) => {
+test("the record page reads each version once per change", async ({ page }) => {
   const engine = await fakeEngine(page);
   try {
     const requested = await openRecord(page);
@@ -66,7 +66,7 @@ test("la fiche lit chaque version une fois par changement", async ({ page }) => 
     await expect(page.locator("#record-title")).toHaveText("Version ver_1");
     expect(requested).toEqual(["ver_2", "ver_1"]);
 
-    await page.getByRole("button", { name: /^Version actuelle/ }).click();
+    await page.getByRole("button", { name: /^Current version/ }).click();
     await expect(page.locator("#record-title")).toHaveText("Version ver_3");
     expect(requested).toEqual(["ver_2", "ver_1"]);
   } finally {
@@ -74,7 +74,7 @@ test("la fiche lit chaque version une fois par changement", async ({ page }) => 
   }
 });
 
-test("la source brute ne se construit qu’une fois dépliée et suit la version lue", async ({ page }) => {
+test("the raw source is built only once unfolded and follows the version being read", async ({ page }) => {
   const engine = await fakeEngine(page);
   try {
     await openRecord(page);
@@ -97,7 +97,7 @@ test("la source brute ne se construit qu’une fois dépliée et suit la version
   }
 });
 
-test("quitter la fiche interrompt la lecture d’une version en cours", async ({ page }) => {
+test("leaving the record page interrupts the reading of a version in progress", async ({ page }) => {
   const engine = await fakeEngine(page);
   try {
     let release: () => void = () => {};

@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
  * chart, the bar under the pointer shows its words: the whole height of its
  * column counts, so an empty day is as easy to read as the busiest one. From
  * the keyboard, a chart that takes the focus (`tabIndex={0}`) shows its latest
- * bar and ← → Début Fin move along its bars; a bar that is a control of its
+ * bar and ← → Home End move along its bars; a bar that is a control of its
  * own shows its words when it takes the focus. In a modal dialog, the words
  * are drawn inside it: anything outside lies under the dialog. While shown,
  * the words follow their bar: new words after a refresh, none once it is gone.

@@ -5,10 +5,10 @@ import { test, expect, type Page } from "@playwright/test";
 // a private feed origin; the tests never reach the internet.
 const FEEDS = process.env.QUIVR_APP_FEEDS_URL || "";
 const run = Date.now().toString(36);
-const handTitle = `Note de veille ${run}`;
-const rssTitle = "Les cartographes redessinent la lagune";
-const rssBody = "Un relevé au sonar corrige les cartes anciennes de la lagune.";
-const namespace = `veille-${run}`;
+const handTitle = `Feed note ${run}`;
+const rssTitle = "Cartographers redraw the lagoon";
+const rssBody = "A sonar survey corrects the old maps of the lagoon.";
+const namespace = `feed-${run}`;
 
 test.beforeEach(async ({ page }) => {
   await page.request.post("/app/login", {
@@ -22,23 +22,23 @@ async function openFeed(page: Page) {
   await expect(page.getByRole("heading", { name: "Feed", level: 1 })).toBeAttached();
 }
 
-test("un texte ajouté à la main puis un article RSS arrivent en direct, filtrables et lisibles", async ({
+test("a text added by hand, then an RSS article, arrive live, can be filtered and read", async ({
   page,
   baseURL,
 }, info) => {
   test.skip(!FEEDS, "needs the local test feeds (make verify-demo)");
   await page.setViewportSize({ width: 1280, height: 900 });
   await openFeed(page);
-  // The badge reads "Reconnexion…" until the facade follows the change feed.
+  // The badge reads "Reconnecting…" until the facade follows the change feed.
   try {
     await expect(page.locator(".bar-live")).toHaveText("Live");
   } catch (error) {
     await page.screenshot({
-      path: info.outputPath("veille-not-live.png"),
+      path: info.outputPath("feed-not-live.png"),
       fullPage: true,
     });
     console.log(
-      "Veille when not live:",
+      "Feed when not live:",
       await page.locator("main").innerText(),
     );
     throw error;
@@ -55,7 +55,7 @@ test("un texte ajouté à la main puis un article RSS arrivent en direct, filtra
   const dialog = page.getByRole("dialog", { name: "Add text" });
   await dialog
     .getByLabel("Your text")
-    .fill(`${handTitle}\nUn texte collé depuis l’application.`);
+    .fill(`${handTitle}\nA text pasted from the application.`);
   await dialog.getByRole("button", { name: "Add to My documents" }).click();
   await expect(dialog.getByText("Text saved")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -67,7 +67,7 @@ test("un texte ajouté à la main puis un article RSS arrivent en direct, filtra
   const created = await page.request.post("/v0/connectors", {
     headers: { Origin: baseURL! },
     data: {
-      idempotency_key: `veille-${run}`,
+      idempotency_key: `feed-${run}`,
       corpus_id,
       source_namespace: namespace,
       kind: "rss",
@@ -84,7 +84,7 @@ test("un texte ajouté à la main puis un article RSS arrivent en direct, filtra
     const titles = await items.locator(".row-title").allTextContents();
     expect(titles.indexOf(rssTitle)).toBeLessThan(titles.indexOf(handTitle));
     await page.screenshot({
-      path: info.outputPath("veille-desktop.png"),
+      path: info.outputPath("feed-desktop.png"),
       fullPage: true,
     });
 
@@ -96,7 +96,7 @@ test("un texte ajouté à la main puis un article RSS arrivent en direct, filtra
     const sources = page.getByRole("dialog", { name: "Sources" });
     const rss = sources.getByRole("button", { name: new RegExp(`^${namespace}`) });
     await expect(rss).toBeVisible();
-    const hand = sources.getByRole("button", { name: /^Ajouté à la main/ });
+    const hand = sources.getByRole("button", { name: /^Added manually/ });
     await hand.click();
     await expect(list.getByText(handTitle)).toBeVisible();
     await expect(list.getByText(rssTitle)).toHaveCount(0);
@@ -123,20 +123,20 @@ test("un texte ajouté à la main puis un article RSS arrivent en direct, filtra
       ),
     ).toBe(true);
     await page.screenshot({
-      path: info.outputPath("veille-mobile.png"),
+      path: info.outputPath("feed-mobile.png"),
       fullPage: true,
     });
   } finally {
     await page.request.post(`/v0/connectors/${connector_id}/disable`, {
       headers: { Origin: baseURL! },
-      data: { idempotency_key: `veille-disable-${run}` },
+      data: { idempotency_key: `feed-disable-${run}` },
     });
   }
 });
 
 // The Date filter reads Quivr itself: its counts and a day's articles come
 // from the core's date listing, not from the articles the feed loaded.
-test("le filtre Date compte et liste aujourd’hui depuis Quivr", async ({ page }, info) => {
+test("the Date filter counts and lists today from Quivr", async ({ page }, info) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   // The page counts the days as it loads; opening the menu within 15 s reuses
   // those counts and adds what arrived since.
@@ -145,16 +145,16 @@ test("le filtre Date compte et liste aujourd’hui depuis Quivr", async ({ page 
   expect((await counted).status()).toBe(200);
   const filters = page.getByRole("group", { name: "Filter the feed" });
   const dates = page.getByRole("dialog", { name: "Date" });
-  const today = dates.getByRole("button", { name: /^Aujourd’hui/ });
+  const today = dates.getByRole("button", { name: /^Today/ });
   const todayCount = async () => Number(await today.locator(".menu-count").textContent());
   await filters.getByRole("button", { name: /^Date/ }).click();
   await expect(today.locator(".menu-count")).toHaveText(/^\d/);
   const before = await todayCount();
   await page.keyboard.press("Escape");
-  const title = `Note du jour ${run}`;
+  const title = `Note of the day ${run}`;
   await page.getByRole("button", { name: "Add text", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add text" });
-  await dialog.getByLabel("Your text").fill(`${title}\nUn texte daté par Quivr.`);
+  await dialog.getByLabel("Your text").fill(`${title}\nA text dated by Quivr.`);
   await dialog.getByRole("button", { name: "Add to My documents" }).click();
   await expect(dialog.getByText("Text saved")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -171,11 +171,11 @@ test("le filtre Date compte et liste aujourd’hui depuis Quivr", async ({ page 
   expect((await day.json()).items.map((i: { title: string }) => i.title)).toContain(title);
   await page.keyboard.press("Escape");
   await expect(list.getByText(title)).toBeVisible();
-  await page.screenshot({ path: info.outputPath("veille-today.png") });
+  await page.screenshot({ path: info.outputPath("feed-today.png") });
 });
 
 // The verify Corpus is shared by every spec, so an empty feed is simulated.
-test("un fil vide explique comment ajouter une source ou un texte", async ({
+test("an empty feed explains how to add a source or a text", async ({
   page,
 }, info) => {
   await page.route("**/app/feed", (route) =>
@@ -192,9 +192,9 @@ test("un fil vide explique comment ajouter une source ou un texte", async ({
   await expect(
     page.getByRole("heading", { name: "Nothing has arrived yet." }),
   ).toBeVisible();
-  await expect(page.getByText(/un flux RSS, ou collez un texte/)).toBeVisible();
+  await expect(page.getByText(/an RSS feed, or paste a text/)).toBeVisible();
   await page.screenshot({
-    path: info.outputPath("veille-empty.png"),
+    path: info.outputPath("feed-empty.png"),
     fullPage: true,
   });
   await page.getByRole("button", { name: "Add text" }).last().click();

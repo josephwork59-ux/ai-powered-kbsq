@@ -83,14 +83,14 @@ export function defaultScript({ body }) {
     if (!searched) {
       return { reasoning: REASONING_CANARY, toolCalls: [{ name: "search", args: { query: textOf(lastUser?.content).slice(0, 200) } }] };
     }
-    return { reasoning: REASONING_CANARY, text: "Recherche terminée." };
+    return { reasoning: REASONING_CANARY, text: "Search finished." };
   }
   // Synthesis: no tools offered. The evidence packet lists `[n] title` lines.
   const packet = messages.map((m) => textOf(m.content)).join("\n");
   const handle = /^\[(\d+)\] /mu.exec(packet)?.[1];
   return {
     reasoning: REASONING_CANARY,
-    text: handle ? `D’après les sources, le pont a ouvert le 3 mars 2025 [${handle}].` : "Je n’ai pas trouvé de source qui réponde à la question.",
+    text: handle ? `According to the sources, the viaduct opened on 3 March 2025 [${handle}].` : "I found no source that answers the question.",
   };
 }
 

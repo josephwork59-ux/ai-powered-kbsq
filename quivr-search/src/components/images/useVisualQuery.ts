@@ -7,7 +7,7 @@ import { MAX_IMAGE_BYTES, inferImageType, uploadImage } from "../../lib/upload";
 /** The files the image search takes. */
 export const IMAGE_ACCEPT = ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp";
 
-/** An image searched for: one imported, or one of the results ("Similaires"). */
+/** An image searched for: one imported, or one of the results ("Similar"). */
 export interface VisualQuery {
   /** Empty while the image imported is on its way. */
   blobId: string;

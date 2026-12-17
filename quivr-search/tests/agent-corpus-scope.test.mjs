@@ -25,14 +25,14 @@ const offered = (body) =>
 const systemOf = (body) => body.messages.find((m) => m.role === "system").content;
 const searches = (mcpCalls) => mcpCalls.filter((c) => c.name === "search");
 const stepsOf = (message, kind) => parts(message, "data-step").filter((p) => p.data.kind === kind).map((p) => p.data);
-const OPENING = "Le pont à haubans a ouvert";
+const OPENING = "The cable viaduct opened";
 
 for (const { name, model } of ADAPTERS) {
   const run = (t, script, options = {}) => startAgent(t, { env: ENV, script, ...options });
 
   test(`${name}: the model is shown the valid handles, in the prompt and as the only values the schema takes`, async (t) => {
-    const { url, modelRequests } = await run(t, ({ body }) => (synthesis(body) ? say("Rien.") : [callTool("search", { query: "pont" }), say("Fin.")][toolResults(body)]));
-    await ask(url, "Quand le pont a-t-il ouvert ?", { model, mode: "deep" });
+    const { url, modelRequests } = await run(t, ({ body }) => (synthesis(body) ? say("Nothing.") : [callTool("search", { query: "viaduct" }), say("Done.")][toolResults(body)]));
+    await ask(url, "When did the viaduct service begin?", { model, mode: "deep" });
     const first = modelRequests[0].body;
     // The schema each adapter sends: an enum of exactly the scope, and the parameter stays optional.
     for (const tool of ["search", "facets"]) {
@@ -51,9 +51,9 @@ for (const { name, model } of ADAPTERS) {
 
   test(`${name}: a call that omits corpus_ids searches the whole scope the server owns`, async (t) => {
     const { url, mcpCalls, modelRequests } = await run(t, ({ body }) =>
-      synthesis(body) ? say(`Le pont a ouvert [${handleOf(body, OPENING)}].`) : [callTool("search", { query: "pont haubans" }), say("Fin.")][toolResults(body)],
+      synthesis(body) ? say(`The viaduct opened [${handleOf(body, OPENING)}].`) : [callTool("search", { query: "cable viaduct" }), say("Done.")][toolResults(body)],
     );
-    const { message } = await ask(url, "Quand le pont a-t-il ouvert ?", { model, modalities: ["text"] });
+    const { message } = await ask(url, "When did the viaduct service begin?", { model, modalities: ["text"] });
     assert.deepEqual(searches(mcpCalls).map((c) => c.args.corpus_ids), [["crp_a", "crp_b"]]);
     assert.deepEqual(stepsOf(message, "search").at(-1).corpora, ["crp_a", "crp_b"]);
     assert.equal(parts(message, "data-citation").length, 1);
@@ -62,24 +62,24 @@ for (const { name, model } of ADAPTERS) {
 
   test(`${name}: explicit narrowing to a handle of the scope is kept, and reaches the engine as asked`, async (t) => {
     const { url, mcpCalls } = await run(t, ({ body }) =>
-      synthesis(body) ? say("Rien de sûr.") : [callTool("search", { query: "journal du matin", corpus_ids: ["crp_b"] }), say("Fin.")][toolResults(body)],
+      synthesis(body) ? say("Nothing certain.") : [callTool("search", { query: "morning bulletin", corpus_ids: ["crp_b"] }), say("Done.")][toolResults(body)],
     );
-    const { message } = await ask(url, "Que dit le journal ?", { model });
+    const { message } = await ask(url, "Summarise the bulletin.", { model });
     assert.deepEqual(searches(mcpCalls).map((c) => c.args.corpus_ids), [["crp_b"]]);
     assert.deepEqual(stepsOf(message, "search").at(-1).corpora, ["crp_b"]);
     // Naming a handle twice is one corpus.
-    const again = await run(t, ({ body }) => (synthesis(body) ? say("Rien.") : [callTool("search", { query: "pont", corpus_ids: ["crp_a", "crp_a"] }), say("Fin.")][toolResults(body)]));
-    await ask(again.url, "Quoi ?", { model });
+    const again = await run(t, ({ body }) => (synthesis(body) ? say("Nothing.") : [callTool("search", { query: "viaduct", corpus_ids: ["crp_a", "crp_a"] }), say("Done.")][toolResults(body)]));
+    await ask(again.url, "What?", { model });
     assert.deepEqual(searches(again.mcpCalls).map((c) => c.args.corpus_ids), [["crp_a"]]);
   });
 
   test(`${name}: an invented handle never reaches the engine, is answered with the valid ones, and the next call can be right`, async (t) => {
     const { url, mcpCalls, modelRequests } = await run(t, ({ body }) =>
       synthesis(body)
-        ? say(`Le pont a ouvert [${handleOf(body, OPENING)}].`)
-        : [callTool("search", { query: "pont haubans", corpus_ids: ["home"] }), callTool("search", { query: "pont haubans" }), say("Fin.")][toolResults(body)],
+        ? say(`The viaduct opened [${handleOf(body, OPENING)}].`)
+        : [callTool("search", { query: "cable viaduct", corpus_ids: ["home"] }), callTool("search", { query: "cable viaduct" }), say("Done.")][toolResults(body)],
     );
-    const { message } = await ask(url, "Quand le pont a-t-il ouvert ?", { model, modalities: ["text"] });
+    const { message } = await ask(url, "When did the viaduct service begin?", { model, modalities: ["text"] });
     assert.deepEqual(searches(mcpCalls).map((c) => c.args.corpus_ids), [["crp_a", "crp_b"]], "only the corrected call reached the engine");
     const [refused, done] = stepsOf(message, "search").filter((s) => s.status !== "running");
     assert.deepEqual([refused.status, refused.message, refused.corpora], ["error", "Corpus out of scope: call refused.", []], "the invented handle is not echoed back");
@@ -94,26 +94,26 @@ for (const { name, model } of ADAPTERS) {
   test(`${name}: handles outside the scope are refused, mixed with valid ones too, and never widen or reach the engine`, async (t) => {
     // crp_private is a corpus of the engine the app may not read; "crp_b" is valid but in a call with it.
     for (const ids of [["crp_private"], ["crp_a", "crp_private"], ["crp_b", "home"]]) {
-      const { url, mcpCalls } = await run(t, ({ body }) => (synthesis(body) ? say("Rien.") : [callTool("search", { query: "pont", corpus_ids: ids }), say("Fin.")][toolResults(body)]));
-      const { message } = await ask(url, "Quoi ?", { model });
+      const { url, mcpCalls } = await run(t, ({ body }) => (synthesis(body) ? say("Nothing.") : [callTool("search", { query: "viaduct", corpus_ids: ids }), say("Done.")][toolResults(body)]));
+      const { message } = await ask(url, "What?", { model });
       assert.deepEqual(searches(mcpCalls), [], JSON.stringify(ids));
       assert.equal(stepsOf(message, "search").at(-1).status, "error", JSON.stringify(ids));
     }
     // A request narrowed to one readable corpus narrows the scope too: crp_b is not shown, and a call that names it is
     // refused like any other outside handle, not answered from crp_a.
     const { url, mcpCalls, modelRequests } = await run(t, ({ body }) =>
-      synthesis(body) ? say("Rien.") : [callTool("search", { query: "pont", corpus_ids: ["crp_b"] }), say("Fin.")][toolResults(body)],
+      synthesis(body) ? say("Nothing.") : [callTool("search", { query: "viaduct", corpus_ids: ["crp_b"] }), say("Done.")][toolResults(body)],
     );
-    await ask(url, "Quoi ?", { model, corpora: ["crp_a", "crp_private"] });
+    await ask(url, "What?", { model, corpora: ["crp_a", "crp_private"] });
     assert.deepEqual(searches(mcpCalls), []);
     assert.ok(!JSON.stringify(modelRequests[0].body).includes("crp_b"), "a corpus outside the request's scope is not shown");
   });
 
   test(`${name}: with a single corpus the same optional enum is offered, and omission is still the normal call`, async (t) => {
     const { url, mcpCalls, modelRequests } = await run(t, ({ body }) =>
-      synthesis(body) ? say("Rien.") : [callTool("search", { query: "pont" }), say("Fin.")][toolResults(body)],
+      synthesis(body) ? say("Nothing.") : [callTool("search", { query: "viaduct" }), say("Done.")][toolResults(body)],
     );
-    await ask(url, "Quoi ?", { model, corpora: ["crp_a"] });
+    await ask(url, "What?", { model, corpora: ["crp_a"] });
     const first = modelRequests[0].body;
     assert.deepEqual(offered(first).search.properties.corpus_ids.items.enum, ["crp_a"]);
     assert.ok(!offered(first).search.required.includes("corpus_ids"));
@@ -121,17 +121,17 @@ for (const { name, model } of ADAPTERS) {
     assert.match(systemOf(first), /n’indique pas `corpus_ids`/u);
     assert.deepEqual(searches(mcpCalls).map((c) => c.args.corpus_ids), [["crp_a"]]);
     // Naming the one handle is a valid narrowing, and reaches the engine as asked.
-    const named = await run(t, ({ body }) => (synthesis(body) ? say("Rien.") : [callTool("search", { query: "pont", corpus_ids: ["crp_a"] }), say("Fin.")][toolResults(body)]));
-    await ask(named.url, "Quoi ?", { model, corpora: ["crp_a"] });
+    const named = await run(t, ({ body }) => (synthesis(body) ? say("Nothing.") : [callTool("search", { query: "viaduct", corpus_ids: ["crp_a"] }), say("Done.")][toolResults(body)]));
+    await ask(named.url, "What?", { model, corpora: ["crp_a"] });
     assert.deepEqual(searches(named.mcpCalls).map((c) => c.args.corpus_ids), [["crp_a"]]);
   });
 
   test(`${name}: with a single corpus an invalid or mixed narrowing is refused, and no search or count reaches the engine`, async (t) => {
     for (const tool of ["search", "facets"]) {
       for (const ids of [["home"], ["crp_b"], ["crp_private"], ["crp_a", "home"], ["home", "crp_a"]]) {
-        const args = tool === "search" ? { query: "pont", corpus_ids: ids } : { fields: [{ field: "language" }], corpus_ids: ids };
-        const { url, mcpCalls, modelRequests } = await run(t, ({ body }) => (synthesis(body) ? say("Rien.") : [callTool(tool, args), say("Fin.")][toolResults(body)]));
-        const { message } = await ask(url, "Quoi ?", { model, mode: "deep", corpora: ["crp_a"] });
+        const args = tool === "search" ? { query: "viaduct", corpus_ids: ids } : { fields: [{ field: "language" }], corpus_ids: ids };
+        const { url, mcpCalls, modelRequests } = await run(t, ({ body }) => (synthesis(body) ? say("Nothing.") : [callTool(tool, args), say("Done.")][toolResults(body)]));
+        const { message } = await ask(url, "What?", { model, mode: "deep", corpora: ["crp_a"] });
         const label = `${tool} ${JSON.stringify(ids)}`;
         // The only engine traffic is the scope discovery before the model is asked: nothing after the refused call.
         assert.deepEqual(mcpCalls.map((c) => c.name), ["list_corpora"], label);
@@ -150,14 +150,14 @@ for (const { name, model } of ADAPTERS) {
       // Every tool-enabled step asks for a corpus that does not exist, whatever it was told.
       const { url, mcpCalls, modelRequests } = await run(t, ({ body }) =>
         synthesis(body)
-          ? say("Rien de sûr.")
+          ? say("Nothing certain.")
           : callTool(mode === "deep" && toolResults(body) === 0 ? "facets" : "search", {
-              query: "pont",
+              query: "viaduct",
               fields: [{ field: "language" }],
               corpus_ids: ["home"],
             }),
       );
-      const { message } = await ask(url, "Quand le pont a-t-il ouvert ?", { model, mode });
+      const { message } = await ask(url, "When did the viaduct service begin?", { model, mode });
       assert.deepEqual(mcpCalls.filter((c) => c.name === "search" || c.name === "facets"), [], `${mode}: nothing reached the engine`);
       const withTools = modelRequests.filter((r) => !synthesis(r.body));
       assert.equal(withTools.length, 2, `${mode}: two refused calls, then no tools`);
@@ -174,10 +174,10 @@ for (const { name, model } of ADAPTERS) {
   test(`${name}: refusals do not use up the budget of a model that then asks correctly`, async (t) => {
     const { url, mcpCalls } = await run(t, ({ body }) =>
       synthesis(body)
-        ? say(`Le pont a ouvert [${handleOf(body, OPENING)}].`)
-        : [callTool("search", { query: "pont", corpus_ids: ["home"] }), callTool("search", { query: "pont haubans", corpus_ids: ["crp_a"] }), say("Fin.")][toolResults(body)],
+        ? say(`The viaduct opened [${handleOf(body, OPENING)}].`)
+        : [callTool("search", { query: "viaduct", corpus_ids: ["home"] }), callTool("search", { query: "cable viaduct", corpus_ids: ["crp_a"] }), say("Done.")][toolResults(body)],
     );
-    const { message } = await ask(url, "Quand le pont a-t-il ouvert ?", { model, modalities: ["text"] });
+    const { message } = await ask(url, "When did the viaduct service begin?", { model, modalities: ["text"] });
     assert.deepEqual(searches(mcpCalls).map((c) => c.args.corpus_ids), [["crp_a"]]);
     assert.equal(parts(message, "data-citation").length, 1);
     assert.ok(!parts(message, "data-caveat").some((p) => p.data.kind === "budget_exhausted"));

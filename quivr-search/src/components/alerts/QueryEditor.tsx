@@ -33,7 +33,7 @@ function insert(query: string, start: number, end: number, hint: string): [strin
   }
   const head = space(before) + hint + (hint.endsWith(":") ? "" : " ");
   // A selection is what the operator applies to: NOT football, source:nom.
-  // Several words stay together: NOT (marché aux fleurs), source:"Météo locale".
+  // Several words stay together: NOT (flower market), source:"Local weather".
   if (selected) {
     const text = selected.trim();
     const several = /\s/u.test(text);

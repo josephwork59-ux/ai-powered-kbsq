@@ -46,9 +46,9 @@ const decimal0 = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
 
 const percent = (rate: number) =>
   rate === 0
-    ? "0 %"
+    ? "0%"
     : rate < 0.001
-      ? "< 0,1 %"
+      ? "< 0.1%"
       : `${(rate < 0.1 ? decimal1 : decimal0).format(rate * 100)}%`;
 const perMinute = (n: number) =>
   n === 0

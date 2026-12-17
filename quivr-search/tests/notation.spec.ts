@@ -15,14 +15,14 @@ const cases = JSON.parse(
   ),
 ) as { valid: { query: string; match: unknown }[]; invalid: string[] };
 
-test("la notation se lit comme le parseur de référence du plugin", () => {
+test("the notation reads like the plugin's reference parser", () => {
   for (const { query, match } of cases.valid)
     expect(parse(query), query).toEqual({ kind: "keywords", match });
   for (const query of cases.invalid)
     expect(() => parse(query), query.slice(0, 40)).toThrow(NotationError);
 });
 
-test("une alerte réécrite en texte pour la modifier redonne la même alerte", () => {
+test("an alert rewritten as text for editing gives the same alert back", () => {
   for (const { query, match } of cases.valid) {
     const text = print(match as never);
     expect(text, query).not.toBeNull();
@@ -30,18 +30,18 @@ test("une alerte réécrite en texte pour la modifier redonne la même alerte", 
   }
 });
 
-test("une erreur dit où elle est dans la requête", () => {
+test("an error says where it is in the query", () => {
   // [query, the characters the message points to]
   const cases: [string, string][] = [
-    ["orage AND", "AND"],
-    ["orage AND (grêle OR vent", "("],
-    ['orage "coup de vent', '"coup de vent'],
-    ["orage ) vent", ")"],
-    ["orage -football", "-football"],
-    ["auteur: orage", "auteur:"],
-    ["orage OR OR vent", "OR"],
+    ["storm AND", "AND"],
+    ["storm AND (hail OR wind", "("],
+    ['storm "gale force', '"gale force'],
+    ["storm ) wind", ")"],
+    ["storm -football", "-football"],
+    ["author: storm", "author:"],
+    ["storm OR OR wind", "OR"],
     // Positions count UTF-16 units, as an input's selection does.
-    ["orage🌩️ AND", "AND"],
+    ["storm🌩️ AND", "AND"],
   ];
   for (const [query, marked] of cases) {
     let error: unknown;

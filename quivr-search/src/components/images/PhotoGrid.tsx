@@ -47,7 +47,7 @@ const WARM_DELAY_MS = 80;
 /**
  * The gallery (Explorer's Images mode): justified rows where each photo
  * keeps its own shape, a click opens it in the viewer, and the overlay
- * names its corpus and score and offers "Similaires". A labelled list
+ * names its corpus and score and offers "Similar". A labelled list
  * inside the page's gallery region, not a landmark of its own.
  *
  * Each tile is memoized and its handlers are stable, so a new page of

@@ -180,7 +180,7 @@ export function AddSource({
   const feed = found?.feeds[choice];
   const ready = !!feed && !!name.trim() && busy === null;
 
-  // Entrée looks the address up, or starts collecting the feed found.
+  // Enter looks the address up, or starts collecting the feed found.
   async function submit() {
     if (!address.trim() || busy) return;
     if (!feed) return void discover(address, true);
@@ -235,7 +235,7 @@ export function AddSource({
             aria-invalid={error && !found ? true : undefined}
             onKeyDown={(event) => {
               // The submit button stays disabled until a feed is found, which
-              // would block Entrée's implicit submission.
+              // would block Enter's implicit submission.
               if (event.key === "Enter") {
                 event.preventDefault();
                 void submit();

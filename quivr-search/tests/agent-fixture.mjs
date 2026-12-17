@@ -12,7 +12,7 @@ export { ENCRYPTED_REASONING, REASONING_CANARY, STUB_KEY, STUB_MODEL_KEY };
 
 /** The text of the document the stub engine serves as `rec_bridge`'s current Version. */
 export const BRIDGE_TEXT =
-  "Chronique des travaux.\n\nLe pont à haubans a ouvert le 3 mars 2025 🌉 après deux ans de chantier.\n\nLes riverains ont salué l’ouverture.";
+  "Town works: a journal.\n\nThe cable viaduct opened on 3 March 2025 🌉 after two years of building.\n\nResidents welcomed the grand opening.";
 
 const listen = (server) =>
   new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server.address().port)));

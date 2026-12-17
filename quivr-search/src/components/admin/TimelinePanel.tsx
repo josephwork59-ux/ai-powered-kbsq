@@ -1,7 +1,7 @@
 // One document's timeline, beside the flow: each step as a bar on a shared
 // time axis from the document's arrival (a Gantt chart), with the plugin that
 // ran it; pointing at or focusing a step shows its exact times. A step still
-// running grows until it finishes. Échap closes the panel.
+// running grows until it finishes. Escape closes the panel.
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, X } from "@phosphor-icons/react";
 import { LoadingState, Notice } from "../ui";

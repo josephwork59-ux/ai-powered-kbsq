@@ -39,7 +39,7 @@ test("All refreshes the active list and preview only when the readable corpora c
   try {
     await page.goto("/?view=explorer&modality=text&q=port");
     await expect(preview).toHaveText("Port reopens after three-day closure");
-    await expect(page.getByRole("button", { name: /Dépêches d’agence/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Agency dispatches/ })).toBeVisible();
     expect(reads).toBe(1);
     engine.explorer.listed = [kept.record_id];
   } finally {
@@ -64,7 +64,7 @@ for (const view of ["feed", "explorer", "images"]) {
     });
     page.on("request", (r) => {
       const path = pathname(r.url());
-      if (!sessionConfirmed && path !== "/app/session" && /^\/(home|v0)\//.test(path)) {
+      if (!sessionConfirmed && path !== "/app/session" && /^\/(app|v0)\//.test(path)) {
         premature.push(path);
       }
     });
@@ -109,11 +109,11 @@ test("the first feed stream opening recovers a failed snapshot", async ({ page }
   await page.route((url) => url.pathname === "/app/feed", (route) =>
     ++snapshots > 1
       ? route.fallback()
-      : route.fulfill({ status: 503, json: { message: "Instantané indisponible." } }),
+      : route.fulfill({ status: 503, json: { message: "Snapshot unavailable." } }),
   );
   try {
     await page.goto("/");
-    await expect(page.getByText("Instantané indisponible.")).toBeVisible();
+    await expect(page.getByText("Snapshot unavailable.")).toBeVisible();
   } finally {
     stream.release();
   }
@@ -236,12 +236,12 @@ test("an open record refreshes when the delayed wire lists a newer version", asy
     const preview = page.getByRole("complementary", { name: "Preview" });
     await preview.getByRole("button", { name: "Open" }).click();
     await expect(title).toHaveText(target.title);
-    target.title = "Le port rouvre après inspection";
+    target.title = "The port reopens after inspection";
     target.version_id = "ver_port_corrected";
   } finally {
     wire.release();
   }
-  await expect(title).toHaveText("Le port rouvre après inspection");
+  await expect(title).toHaveText("The port reopens after inspection");
 });
 
 test("Explorer paints with stale counts while the refreshed corpus count is pending", async ({ page }) => {
@@ -302,27 +302,27 @@ test("an Explorer session reads the filters column once, whatever is filtered", 
   const column = page.getByRole("complementary", { name: "Filters" });
   const language = column.getByRole("region", { name: "Language" });
   await page.goto("/?view=explorer&corpora=wires");
-  await expect(language.getByRole("button", { name: "anglais" })).toBeVisible();
+  await expect(language.getByRole("button", { name: "English" })).toBeVisible();
   await expect(column.getByRole("region", { name: "Desk" }).getByRole("button", { name: "politics" })).toBeVisible();
   const loaded = asked.length;
   expect(asked.map((a) => a.field).sort()).toEqual(["desk", "metadata.country", "metadata.language", "metadata.subjects"]);
 
   const listed = () => page.waitForRequest((r) => new URL(r.url()).pathname === "/app/explore");
   let next = listed();
-  await language.getByRole("button", { name: "anglais" }).click();
+  await language.getByRole("button", { name: "English" }).click();
   await next;
-  await expect(language.getByRole("button", { name: "anglais" })).toHaveAttribute("aria-pressed", "true");
+  await expect(language.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
   const modality = page.getByRole("group", { name: "Content type" });
   next = listed();
   await modality.getByRole("button", { name: "Texts" }).click();
   await next;
-  // Tout was read with this filter already: it comes back from the cache.
+  // All was read with this filter already: it comes back from the cache.
   await modality.getByRole("button", { name: "All" }).click();
-  await expect(language.getByRole("button", { name: "anglais" })).toHaveAttribute("aria-pressed", "true");
+  await expect(language.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
 
   // A date span: the timeline opened is read, the column is not.
   await page.getByRole("button", { name: "Timeline" }).click();
-  const bars = page.getByRole("region", { name: "Timeline" }).getByRole("group", { name: "Documents par jour" }).getByRole("button");
+  const bars = page.getByRole("region", { name: "Timeline" }).getByRole("group", { name: "Documents per day" }).getByRole("button");
   await expect(bars).toHaveCount(2);
   next = listed();
   await bars.nth(0).click();
@@ -330,7 +330,7 @@ test("an Explorer session reads the filters column once, whatever is filtered", 
   await expect(bars.nth(0)).toHaveAttribute("aria-pressed", "true");
   expect(asked.slice(loaded).filter((a) => a.field !== "metadata.published_at")).toEqual([]);
   expect(asked.filter((a) => a.accuracy !== "fast")).toEqual([]);
-  await expect(column).not.toContainText(/\d|estimation|Nombres comptés/);
+  await expect(column).not.toContainText(/\d|estimate|Counts taken/);
 });
 
 test("a held filter batch leaves room for the corpus's own field and the timeline", async ({ page }) => {
@@ -372,7 +372,7 @@ test("a held filter batch leaves room for the corpus's own field and the timelin
   expect(most).toBeLessThanOrEqual(3);
 });
 
-test("a cold Explorer on Tous lists and counts while the corpora are still read", async ({ page }) => {
+test("a cold Explorer on All lists and counts while the corpora are still read", async ({ page }) => {
   const corpora = gate();
   await page.route("**/app/corpora", async (route) => {
     await corpora.pending;
@@ -382,7 +382,7 @@ test("a cold Explorer on Tous lists and counts while the corpora are still read"
     const list = listing(page);
     const counts = page.waitForRequest((r) => pathname(r.url()) === "/app/explore/facets");
     await page.goto("/?view=explorer");
-    // Neither waits for the corpora: "Tous" names every corpus the facade reads.
+    // Neither waits for the corpora: "All" names every corpus the facade reads.
     expect(new URL((await list).url()).searchParams.get("corpora")).toBe("*");
     expect(new URL((await counts).url()).searchParams.get("corpora")).toBe("*");
   } finally {
@@ -394,8 +394,8 @@ test("a cold Explorer on Tous lists and counts while the corpora are still read"
     if (["/app/explore", "/app/explore/facets"].includes(pathname(r.url()))) asked.push(pathname(r.url()));
   });
   const group = page.getByRole("group", { name: "Corpus", exact: true });
-  await expect(group.getByRole("button", { name: /^Dépêches d’agence/ })).toBeVisible();
-  await expect(group.getByRole("button", { name: /^Tous/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(group.getByRole("button", { name: /^Agency dispatches/ })).toBeVisible();
+  await expect(group.getByRole("button", { name: /^All/ })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("listbox", { name: "Documents" }).getByRole("option")).toHaveCount(2);
   expect(asked).toEqual([]);
 });

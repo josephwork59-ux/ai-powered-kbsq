@@ -4,7 +4,7 @@ import { test, expect } from "@playwright/test";
 // hand shows up in the live flow, advances until it is searchable and opens its
 // timeline; the documents stored read the engine's count. Synthetic content only.
 const run = Date.now().toString(36);
-const title = `Relevé de suivi ${run}`;
+const title = `Tracking reading ${run}`;
 
 test.beforeEach(async ({ page }) => {
   await page.request.post("/app/login", {
@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("un texte ajouté passe dans le flux en direct jusqu’à trouvable, puis ouvre son parcours", async ({
+test("an added text goes through the live flow until searchable, then opens its journey", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -29,7 +29,7 @@ test("un texte ajouté passe dans le flux en direct jusqu’à trouvable, puis o
   const dialog = page.getByRole("dialog", { name: "Add text" });
   await dialog
     .getByLabel("Your text")
-    .fill(`${title}\nUn texte collé pour suivre ses étapes.`);
+    .fill(`${title}\nA text pasted to follow its steps.`);
   await dialog.getByRole("button", { name: "Add to My documents" }).click();
   await expect(dialog.getByText("Text saved")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -40,7 +40,7 @@ test("un texte ajouté passe dans le flux en direct jusqu’à trouvable, puis o
     .getByRole("button")
     .filter({ hasText: title });
   await expect(row).toBeVisible();
-  await expect(row).toContainText(/trouvable : en \d/);
+  await expect(row).toContainText(/searchable: in \d/);
   await expect(row).toContainText("By hand");
   await page.screenshot({
     path: info.outputPath("admin-flow.png"),
@@ -55,17 +55,17 @@ test("un texte ajouté passe dans le flux en direct jusqu’à trouvable, puis o
     .getByRole("list", { name: "Steps" })
     .getByRole("listitem");
   await expect(steps.filter({ hasText: "Split" })).toHaveAccessibleName(
-    /Découpé : \d/,
+    /Split: \d/,
   );
   await expect(steps.filter({ hasText: "Searchable" })).toHaveAccessibleName(
-    /Trouvable : \d/,
+    /Searchable: \d/,
   );
   await page.screenshot({
     path: info.outputPath("admin-timeline.png"),
     fullPage: true,
   });
 
-  // Échap closes it and gives the focus back to the row.
+  // Escape closes it and gives the focus back to the row.
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
   await expect(row).toBeFocused();
@@ -75,6 +75,6 @@ test("un texte ajouté passe dans le flux en direct jusqu’à trouvable, puis o
   await page.getByRole("tab", { name: "Stored" }).click();
   const stored = page.getByRole("region", { name: "Stored documents" });
   await expect(stored.locator(".usage-figure").first()).toContainText(
-    /^[1-9][\d\s]*documents? en base/,
+    /^[1-9][\d\s]*documents? stored/,
   );
 });

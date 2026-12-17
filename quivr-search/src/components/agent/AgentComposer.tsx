@@ -223,7 +223,7 @@ function PickMenu({
   glyph,
   className = "",
 }: {
-  /** Prefix of the button's accessible name: "Modèle", "Corpus". */
+  /** Prefix of the button's accessible name: "Model", "Corpus". */
   name: string;
   menuName: string;
   options: MenuOption[];
@@ -344,7 +344,7 @@ const ModelMenu = ({ models, model, onModel }: { models: string[]; model: string
 
 /**
  * The corpus chooser. Every corpus is searched unless the reader picks one:
- * "Tous les corpus" is the default and the way back to it, and a pick is
+ * "All les corpus" is the default and the way back to it, and a pick is
  * always a single corpus, never a corpus added to others. Several corpora
  * only come from the Explorer, and are shown as such until changed.
  */

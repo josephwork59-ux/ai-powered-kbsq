@@ -5,7 +5,7 @@ import type {
   StepStats,
 } from "../src/lib/adminStats";
 
-// The Goulots and Plugins sections against the real core (make verify-demo,
+// The Bottlenecks and Plugins sections against the real core (make verify-demo,
 // THE-797): a text added through the facade becomes searchable, and published
 // worker rollups display step timings and healthy ingestion calls. These
 // aggregates can include earlier writes. Search readiness precedes the stats flush;
@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("un texte ajouté devient trouvable, les durées publiées et le plugin d’ingestion s’affichent", async ({
+test("an added text becomes searchable, and the published durations and the ingestion plugin show", async ({
   page,
 }, info) => {
   const { corpus_id } = await (await page.request.get("/app/session")).json();
@@ -40,7 +40,7 @@ test("un texte ajouté devient trouvable, les durées publiées et le plugin d�
       source: { corpus_id, namespace: "web-app", record_key: key },
       content: {
         kind: "text",
-        text: `Relevé chronométré ${run}\nUn texte pour mesurer chaque étape.`,
+        text: `Timed reading ${run}\nA text to measure each step.`,
       },
     },
   );

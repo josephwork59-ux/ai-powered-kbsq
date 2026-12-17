@@ -666,7 +666,7 @@ function Skeleton({ kind }: { kind: "chart" | "list" }) {
 
 const share = (part: number, total: number) => {
   const pct = total ? (part / total) * 100 : 0;
-  return pct >= 1 || pct === 0 ? `${Math.round(pct)}%` : "< 1 %";
+  return pct >= 1 || pct === 0 ? `${Math.round(pct)}%` : "< 1%";
 };
 
 function trendLabel(values: number[]) {

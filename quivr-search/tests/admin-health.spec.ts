@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { fakeEngine, type Engine } from "./fake-engine";
 import { fakeAdmin, type AdminFake } from "./fake-admin";
 
-// The Admin tab's Goulots and Plugins sections (THE-797) against faked
+// The Admin tab's Bottlenecks and Plugins sections (THE-797) against faked
 // facade routes (tests/fake-admin.ts): the real bundle and synthetic
 // rollups. The sections refresh every 15 s; page.clock moves the browser's
 // time instead of waiting for it.
@@ -31,26 +31,26 @@ const openTab = (page: Page, name: string) =>
 const plugin = (page: Page, id: string) =>
   plugins(page).getByRole("listitem").filter({ hasText: id });
 
-test("les goulots nomment l’étape ralentie, avec ses durées et sa file", async ({
+test("the bottlenecks name the slowed step, with its durations and its queue", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/?view=admin");
   const section = necks(page);
   await expect(section.getByRole("status")).toHaveText(
-    /^L’étape « Vecteurs » ralentit tout : \d,\d\ss au p95 ces 10 dernières minutes, contre 1,5\ss d’habitude\. 6 documents attendent à cette étape\.$/,
+    /^The step “Vectors” is slowing everything down: \d\.\d\ss at p95 over the last 10 minutes, versus 1\.5\ss usually\. 6 documents are waiting at this step\.$/,
   );
   const vectors = step(page, "Vectors");
   await expect(vectors).toContainText("Slowed");
-  await expect(vectors).toContainText(/6 en attente depuis 3\s*min/);
+  await expect(vectors).toContainText(/6 waiting for 3\s*min/);
   const cut = step(page, "Split");
   await expect(cut).not.toContainText("Slowed");
   // The step's p50, then its p95.
   await expect(cut.getByRole("definition").first()).toHaveText("40 ms");
 
   // A week reads the same steps over 2-hour buckets.
-  await section.getByRole("button", { name: "7 j" }).click();
-  await expect(section.getByRole("button", { name: "7 j" })).toHaveAttribute(
+  await section.getByRole("button", { name: "7 d" }).click();
+  await expect(section.getByRole("button", { name: "7 d" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -59,12 +59,12 @@ test("les goulots nomment l’étape ralentie, avec ses durées et sa file", asy
     .toBe(true);
   // Eight slow minutes vanish in a week of 2-hour buckets; the queue stays.
   await expect(section.getByRole("status")).toHaveText(
-    /s’accumulent à l’étape « Vecteurs »/,
+    /are piling up at the step “Vectors”/,
   );
   await section.screenshot({ path: info.outputPath("bottlenecks.png") });
 });
 
-test("un plugin arrêté passe en panne avec sa dernière erreur, puis redevient opérationnel", async ({
+test("a stopped plugin goes down with its last error, then is operational again", async ({
   page,
 }, info) => {
   await page.clock.install();
@@ -74,7 +74,7 @@ test("un plugin arrêté passe en panne avec sa dernière erreur, puis redevient
   const alerts = plugin(page, "alerts");
   await expect(alerts.getByRole("button")).toContainText("Operational");
   await expect(
-    plugins(page).getByText("5 plugins, aucun problème"),
+    plugins(page).getByText("5 plugins, no problems"),
   ).toBeVisible();
 
   admin.stop("alerts");
@@ -82,17 +82,17 @@ test("un plugin arrêté passe en panne avec sa dernière erreur, puis redevient
   const row = alerts.getByRole("button");
   await expect(row).toContainText("Down");
   await expect(row).toContainText("plugin_unavailable");
-  await expect(row).toContainText(/à l’instant|il y a/);
-  await expect(plugins(page).getByText("1 à surveiller sur 5")).toBeVisible();
+  await expect(row).toContainText(/just now|ago/);
+  await expect(plugins(page).getByText("1 to watch out of 5")).toBeVisible();
   // Problems come first, and the row opens on what the error means.
   await expect(plugins(page).getByRole("listitem").first()).toContainText(
     "alerts",
   );
   await row.click();
   await expect(row).toHaveAttribute("aria-expanded", "true");
-  await expect(alerts.getByText(/Le plugin ne répond pas/)).toBeVisible();
+  await expect(alerts.getByText(/The plugin is not responding/)).toBeVisible();
   await expect(
-    alerts.getByRole("row", { name: /Décision d’alerte/ }),
+    alerts.getByRole("row", { name: /Alert decision/ }),
   ).toContainText("plugin_unavailable");
   await page.screenshot({
     path: info.outputPath("plugin-down.png"),
@@ -103,11 +103,11 @@ test("un plugin arrêté passe en panne avec sa dernière erreur, puis redevient
   await page.clock.runFor(16000);
   await expect(row).toContainText("Operational");
   await expect(
-    alerts.getByText(/Rétabli : les appels réussissent de nouveau/),
+    alerts.getByText(/Recovered: calls are succeeding again/),
   ).toBeVisible();
 });
 
-test("un connecteur montre ses sources, leur dernier relevé et ce qu’elles ont lu", async ({
+test("a connector shows its sources, their last check and what they read", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -115,19 +115,19 @@ test("un connecteur montre ses sources, leur dernier relevé et ce qu’elles on
   await openTab(page, "Plugins");
   const rss = plugin(page, "connector.rss");
   await expect(rss.getByRole("button")).toContainText(
-    /Collecte rss · 3 sources · dernier relevé réussi il y a \d min · 177 lus aujourd’hui/,
+    /Collection rss · 3 sources · last successful check \d min ago · 177 read today/,
   );
   await rss.getByRole("button").click();
   const sources = rss.getByRole("list", {
-    name: "Sources collectées par connector.rss",
+    name: "Sources collected by connector.rss",
   });
   await expect(sources.getByRole("listitem")).toHaveCount(3);
   await expect(
-    sources.getByRole("listitem").filter({ hasText: "Météo locale" }),
+    sources.getByRole("listitem").filter({ hasText: "Local weather" }),
   ).toContainText("Failing");
 });
 
-test("mobile sombre : les deux sections tiennent dans l’écran", async ({
+test("dark mobile: both sections fit in the screen", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -147,7 +147,7 @@ test("mobile sombre : les deux sections tiennent dans l’écran", async ({
   });
 });
 
-test("les onglets se parcourent au clavier : flèches, Début et Fin", async ({
+test("the tabs are walked by keyboard: arrows, Home and End", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -173,7 +173,7 @@ test("les onglets se parcourent au clavier : flèches, Début et Fin", async ({
   await expect(tabs.getByRole("tab", { selected: true })).toHaveCount(1);
 });
 
-test("les plugins ne relisent la dernière heure à part que sur une autre période", async ({
+test("the plugins read the last hour separately only for another period", async ({
   page,
 }) => {
   const windows: string[] = [];

@@ -9,7 +9,7 @@ import { defaultScript } from "../agent/stub/model.mjs";
 import { ask, parts, startAgent } from "./agent-fixture.mjs";
 
 const ECHO = "ECHOED-PRIVATE-QUESTION-5530";
-const QUESTION = `Quand le pont a-t-il ouvert ? ${ECHO}`;
+const QUESTION = `When did the viaduct service begin? ${ECHO}`;
 // An identifier-shaped value in the refusal body, next to the markers: nothing of the body but the markers may be logged.
 const TENANT = "acme_private_tenant_4471";
 const BLOCKED = `The response was filtered due to the prompt triggering content_filter. jailbreak: detected. tenant=${TENANT} input: ${ECHO}`;

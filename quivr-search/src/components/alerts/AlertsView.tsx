@@ -119,7 +119,7 @@ let visited: {
 } | null = null;
 
 /**
- * The Alertes page: every alert in a table (what it caught, the last seven
+ * The Alerts page: every alert in a table (what it caught, the last seven
  * days, when it was created, its state), and under it the selected alert:
  * its analytics on the left (growth, frequency, trend, sources, hours) and
  * the articles it caught on the right. Writing or editing an alert happens in
@@ -884,7 +884,7 @@ function Rule({ alert, every, logoOf }: { alert: Alert; every: string[]; logoOf:
 }
 
 /**
- * What the "7 jours" figure covers: since creation for a young alert, else
+ * What the "7 days" figure covers: since creation for a young alert, else
  * the last week, or only as far back as the feed goes.
  */
 function weekLabel(s: AlertStats, now: number) {

@@ -352,7 +352,7 @@ test("a 401 asks the page to sign out and leaves the poll running", async (t) =>
     t,
     t.mock.method(globalThis, "fetch", async () => {
       calls += 1;
-      return Response.json({ message: "Session expirée" }, { status: 401 });
+      return Response.json({ message: "Session expired" }, { status: 401 });
     }),
   );
 
@@ -379,7 +379,7 @@ test("a 401 clears the warm cache and data so the next session starts empty", as
       if (calls === 1) return Promise.resolve(Response.json(history(42)));
       if (calls === 2)
         return Promise.resolve(
-          Response.json({ message: "Session expirée" }, { status: 401 }),
+          Response.json({ message: "Session expired" }, { status: 401 }),
         );
       return third.promise;
     }),

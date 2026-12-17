@@ -4,7 +4,7 @@ import { evaluateFacetSnapshot, evaluateSearchLatency } from "./demo-canary-eval
 
 const FACETS_PATH = "/app/explore/facets";
 const SEARCH_PATH = "/app/explore";
-const SEARCH_TERMS = ["économie", "culture", "science", "énergie", "sport"];
+const SEARCH_TERMS = ["economy", "culture", "science", "energy", "sport"];
 const REQUEST_TIMEOUT_MS = 10_000;
 
 function demoBase(value) {

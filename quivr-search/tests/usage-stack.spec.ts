@@ -4,7 +4,7 @@ import { test, expect } from "@playwright/test";
 // query text and flushes its counts every 200 ms: searches made through the
 // facade show up in the counts and in the top queries. Synthetic content only.
 const run = Date.now().toString(36);
-const query = `relevé des marées ${run}`;
+const query = `tide readings ${run}`;
 const SEARCHES = 5;
 
 test.beforeEach(async ({ page }) => {
@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("des recherches faites sur l’application apparaissent dans l’utilisation et les requêtes fréquentes", async ({
+test("searches made in the application appear in the usage and the frequent queries", async ({
   page,
 }, info) => {
   const { corpus_id } = await (await page.request.get("/app/session")).json();
@@ -48,13 +48,13 @@ test("des recherches faites sur l’application apparaissent dans l’utilisatio
         .getByRole("listitem")
         .filter({ hasText: query })
         .locator(".usage-query-count"),
-    ).toHaveText(new RegExp(`^${SEARCHES}\\s*fois$`), { timeout: 2000 });
+    ).toHaveText(new RegExp(`^${SEARCHES}\\s*times$`), { timeout: 2000 });
   }).toPass({ timeout: 12000 });
   const searches = usage.getByRole("region", { name: "Searches" });
   await expect(
     searches
-      .getByRole("table", { name: /temps de réponse par mode/ })
-      .getByRole("row", { name: /Mots exacts/ }),
+      .getByRole("table", { name: /response times by mode/ })
+      .getByRole("row", { name: /Exact words/ }),
   ).toBeVisible();
   // Every read of the section is relayed: documents per source and alerts too.
   await expect(
@@ -62,6 +62,6 @@ test("des recherches faites sur l’application apparaissent dans l’utilisatio
   ).toContainText(/\d documents? /);
   await expect(
     usage.getByRole("region", { name: "Alerts triggered" }),
-  ).toContainText(/\d articles? attrapés?/);
+  ).toContainText(/\d articles? caught/);
   await usage.screenshot({ path: info.outputPath("usage-stack.png") });
 });

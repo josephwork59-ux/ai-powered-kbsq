@@ -13,7 +13,7 @@ const DAY = 24 * HOUR;
 let n = 0;
 
 /** An article that arrived `ago` milliseconds before NOW. */
-const at = (ago, namespace = "Dépêches") => ({
+const at = (ago, namespace = "Dispatches") => ({
   record_id: `r${++n}`,
   version_id: `v${n}`,
   namespace,
@@ -180,7 +180,7 @@ test("an invalid article date still counts its source but no time bucket", () =>
     arrived: 3,
   });
   assert.deepEqual(stats.sources, [
-    { namespace: "Dépêches", count: 2 },
+    { namespace: "Dispatches", count: 2 },
     { namespace: "Sites", count: 1 },
   ]);
   assert.equal(stats.bars.reduce((sum, bar) => sum + bar.count, 0), 2);

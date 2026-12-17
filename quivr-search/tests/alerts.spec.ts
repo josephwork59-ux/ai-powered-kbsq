@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 // The facade takes mutations from its own origin only, like the app sends them.
 const sameOrigin = (page: Page) => ({ Origin: new URL(page.url()).origin });
 
-/** Adds a text through the facade, as the "Ajouter du texte" dialog does, and waits until it is searchable. */
+/** Adds a text through the facade, as the "Add text" dialog does, and waits until it is searchable. */
 async function addText(page: Page, text: string, enriched = false) {
   const { corpus_id } = await (await page.request.get("/app/session")).json();
   const key = `alert-${run}-${Math.random().toString(36).slice(2)}`;
@@ -55,12 +55,12 @@ const alertRow = (page: Page, name: string) =>
     .getByRole("row")
     .filter({ hasText: name });
 
-test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pause, se modifie et se supprime", async ({
+test("a keyword alert shows what it found, then is paused, edited and deleted", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/?view=alerts");
-  await addText(page, `Orage de grêle sur la côte ${run}, avant la création de l’alerte.`);
+  await addText(page, `Hail storm on the coast ${run}, before the alert was created.`);
   // The form opens in a panel from the page's button.
   await page.getByRole("button", { name: "New alert" }).click();
   await expect(
@@ -71,25 +71,25 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
   // typed; a mistake is explained before saving.
   await page.getByRole("button", { name: "Write an advanced query" }).click();
   const query = page.getByLabel("Advanced query");
-  await query.fill("orage AND");
+  await query.fill("storm AND");
   await expect(page.locator("#alert-query-preview")).toHaveAttribute(
     "data-state",
     "invalid",
   );
-  await query.fill(`${run} AND introuvable`);
-  await expect(page.locator(".alert-preview-title")).toHaveText(/^Aucun sur les \d+ derniers$/);
-  await query.fill(`${run} AND (orage OR grêle) NOT football`);
+  await query.fill(`${run} AND unfindable`);
+  await expect(page.locator(".alert-preview-title")).toHaveText(/^None of the last \d+$/);
+  await query.fill(`${run} AND (storm OR hail) NOT football`);
   const preview = page.locator("#alert-query-preview");
   await expect(preview).toHaveAttribute("data-state", "valid");
   await expect(preview.locator(".keyword")).toHaveText([
     run,
-    "orage",
-    "grêle",
+    "storm",
+    "hail",
     "football",
   ]);
-  await expect(page.locator(".alert-preview-title")).toHaveText(/^1 article sur les \d+ derniers$/);
-  await expect(page.getByRole("list", { name: "Articles that would have been caught" })).toContainText(`Orage de grêle sur la côte ${run}`);
-  const name = `Orages ${run}`;
+  await expect(page.locator(".alert-preview-title")).toHaveText(/^1 article of the last \d+$/);
+  await expect(page.getByRole("list", { name: "Articles that would have been caught" })).toContainText(`Hail storm on the coast ${run}`);
+  const name = `Storms ${run}`;
   await page.getByLabel("Alert name").fill(name);
   await page.screenshot({
     path: info.outputPath("alerts-compose.png"),
@@ -103,10 +103,10 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
 
   // Only articles arriving after the alert count: a text without the words,
   // then one with them, then an RSS source with one article of each kind.
-  await addText(page, `Le marché aux fleurs du port ${run} rouvre samedi.`);
+  await addText(page, `The port flower market ${run} reopens on Saturday.`);
   await addText(
     page,
-    `Orage de grêle sur le port ${run} : les quais restent fermés jusqu’à demain.`,
+    `Hail storm over the port ${run}: the quays stay closed until tomorrow.`,
   );
   const { corpus_id } = await (await page.request.get("/app/session")).json();
   const source = await page.request.post("/v0/connectors", {
@@ -114,7 +114,7 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
     data: {
       idempotency_key: `alerts-feed-${run}`,
       corpus_id,
-      source_namespace: `vigie-${run}`,
+      source_namespace: `lookout-${run}`,
       kind: "rss",
       config: { url: `${FEEDS}/feeds/alerts.xml?run=${run}` },
     },
@@ -129,19 +129,19 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
   const caught = page.getByRole("list", { name: "Articles found" });
   const typed = caught
     .locator(".caught")
-    .filter({ hasText: `Orage de grêle sur le port ${run}` });
+    .filter({ hasText: `Hail storm over the port ${run}` });
   const fed = caught
     .locator(".caught")
-    .filter({ hasText: `Grêle et orage sur le vignoble ${run}` });
+    .filter({ hasText: `Hail and storm over the vineyard ${run}` });
   await expect(typed.locator(".caught-source")).toContainText(
     "Added manually",
   );
   await expect(typed.getByRole("list", { name: "Words found" })).toContainText(
-    "orage dans le texte",
+    "storm in the text",
   );
-  await expect(fed.locator(".caught-source")).toContainText(`vigie-${run}`);
+  await expect(fed.locator(".caught-source")).toContainText(`lookout-${run}`);
   await expect(fed.getByRole("list", { name: "Words found" })).toContainText(
-    "orage dans le titre et le texte",
+    "storm in the title and the text",
   );
   await expect(caught.locator(".caught")).toHaveCount(2);
   await expect(caught).not.toContainText("flower market");
@@ -154,18 +154,18 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
   // page, with why the alert caught it.
   await fed.getByRole("button").first().click();
   const reader = page.getByRole("complementary", {
-    name: new RegExp(`Grêle et orage sur le vignoble ${run}`),
+    name: new RegExp(`Hail and storm over the vineyard ${run}`),
   });
-  await expect(reader).toContainText("couché les vignes");
+  await expect(reader).toContainText("flattened the vines");
   await expect(
     reader.getByRole("list", { name: "Why this article" }),
-  ).toContainText(`Caught by your alert “${name} »`);
+  ).toContainText(`Caught by your alert “${name}”`);
   await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(reader).toHaveCount(0);
   await page
     .getByRole("navigation", { name: "Sections" })
-    .getByRole("link", { name: /^Fil/ })
+    .getByRole("link", { name: /^Feed/ })
     .click();
 
   // In the feed, the caught articles carry the alert; the others do not.
@@ -175,23 +175,23 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
       .getByRole("listitem")
       .filter({ hasText: text })
       .getByRole("list", { name: "Alerts triggered" });
-  await expect(marked(`Orage de grêle sur le port ${run}`)).toHaveText(name);
-  await expect(marked(`Grêle et orage sur le vignoble ${run}`)).toHaveText(
+  await expect(marked(`Hail storm over the port ${run}`)).toHaveText(name);
+  await expect(marked(`Hail and storm over the vineyard ${run}`)).toHaveText(
     name,
   );
   await expect(
     feed
       .getByRole("listitem")
-      .filter({ hasText: `Le marché aux fleurs du port ${run}` }),
+      .filter({ hasText: `The port flower market ${run}` }),
   ).toBeVisible();
-  await expect(marked(`Le marché aux fleurs du port ${run}`)).toHaveCount(0);
+  await expect(marked(`The port flower market ${run}`)).toHaveCount(0);
   await page.screenshot({
     path: info.outputPath("alerts-feed.png"),
     fullPage: true,
   });
   await page
     .getByRole("navigation", { name: "Sections" })
-    .getByRole("link", { name: /^Alertes/ })
+    .getByRole("link", { name: /^Alerts/ })
     .click();
   await row.getByRole("button", { name, exact: true }).click();
   await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible();
@@ -208,14 +208,14 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
   // The alert fits the guided form, so it opens there.
   await actions.getByRole("button", { name: "Edit" }).click();
   const edit = page.getByRole("form", { name: "Edit the alert" });
-  await expect(edit.getByLabel("At least one of these words")).toHaveValue("orage grêle");
-  await edit.getByLabel("All of these words").fill(`${run} tempête`);
+  await expect(edit.getByLabel("At least one of these words")).toHaveValue("storm hail");
+  await edit.getByLabel("All of these words").fill(`${run} tempest`);
   await edit.getByLabel("At least one of these words").fill("");
   await edit.getByLabel("None of these words").fill("");
   await edit.getByRole("button", { name: "Save" }).click();
   await expect(page.locator(".alert-sheet .sheet-rule .kw")).toHaveText([
     run,
-    "tempête",
+    "tempest",
   ]);
   await expect(caught.locator(".caught")).toHaveCount(2);
 
@@ -233,12 +233,12 @@ test("une alerte par mots-clés montre ce qu’elle a trouvé, puis se met en pa
   await expect(alertRow(page, name)).toHaveCount(0);
 });
 
-test("une alerte décrite en langage courant trouve un article formulé autrement, avec son score", async ({
+test("an alert described in plain words finds an article worded differently, with its score", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/?view=alerts");
-  await addText(page, `Les dockers cessent le travail au port ${run}, avant la création de l’alerte : un débrayage bloque les navires.`, true);
+  await addText(page, `Dockers stop work at the port ${run}, before the alert was created: a walkout blocks the ships.`, true);
   await page.getByRole("button", { name: "New alert" }).click();
   await page
     .getByRole("group", { name: "Alert type" })
@@ -249,10 +249,10 @@ test("une alerte décrite en langage courant trouve un article formulé autremen
   );
   await page
     .getByLabel("Describe the topic in a sentence")
-    .fill("Des grèves dans les ports");
+    .fill("Strikes in the ports");
   await page.getByRole("button", { name: "Test on the latest articles" }).click();
   await expect(page.getByRole("list", { name: "Articles that would have been caught" })).toContainText(
-    `Les dockers cessent le travail au port ${run}, avant la création`,
+    `Dockers stop work at the port ${run}, before the alert was created`,
   );
   const name = `Ports ${run}`;
   await page.getByLabel("Alert name").fill(name);
@@ -264,25 +264,25 @@ test("une alerte décrite en langage courant trouve un article formulé autremen
   const row = alertRow(page, name);
   // The new alert is selected: its sheet says what it looks for.
   await expect(page.locator(".alert-sheet .rule-quote")).toHaveText(
-    "« Des grèves dans les ports »",
+    "“Strikes in the ports”",
   );
 
   // No shared keyword: the classifier judges the meaning of each new article.
-  await addText(page, `Le marché aux fleurs ${run} rouvre samedi.`);
+  await addText(page, `The flower market ${run} reopens on Saturday.`);
   await addText(
     page,
-    `Les dockers cessent le travail au port ${run} : un débrayage bloque les navires.`,
+    `Dockers stop work at the port ${run}: a walkout blocks the ships.`,
   );
   await row.getByRole("button", { name, exact: true }).click();
   await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible();
   const caught = page.getByRole("list", { name: "Articles found" });
   const item = caught
     .locator(".caught")
-    .filter({ hasText: `Les dockers cessent le travail au port ${run}` });
-  await expect(item.getByTestId("caught-score")).toHaveText("Score 0,92");
+    .filter({ hasText: `Dockers stop work at the port ${run}` });
+  await expect(item.getByTestId("caught-score")).toHaveText("Score 0.92");
   // What the score means, and the alert's threshold, on hover or focus.
   await expect(item.getByRole("tooltip")).toContainText("Very relevant");
-  await expect(item.getByRole("tooltip")).toContainText("dépasse 0,50");
+  await expect(item.getByRole("tooltip")).toContainText("above 0.50");
   await expect(caught).not.toContainText(`flower market ${run}`);
   await page.screenshot({
     path: info.outputPath("alerts-described-detail.png"),
@@ -295,10 +295,10 @@ test("une alerte décrite en langage courant trouve un article formulé autremen
   const edit = page.getByRole("form", { name: "Edit the alert" });
   await edit
     .getByLabel("Describe the topic in a sentence")
-    .fill("Des inondations après de fortes pluies");
+    .fill("Floods after heavy rain");
   await edit.getByRole("button", { name: "Save" }).click();
   await expect(page.locator(".alert-sheet .rule-quote")).toHaveText(
-    "« Des inondations après de fortes pluies »",
+    "“Floods after heavy rain”",
   );
   await actions
     .getByRole("button", { name: `More actions for ${name}` })
@@ -311,7 +311,7 @@ test("une alerte décrite en langage courant trouve un article formulé autremen
   await expect(alertRow(page, name)).toHaveCount(0);
 });
 
-test("sans classifieur, la page ne propose que les mots-clés et dit pourquoi", async ({
+test("without a classifier, the page offers only keywords and says why", async ({
   page,
 }) => {
   // The deployment's answer as a facade without APP_DESCRIBED_ALERTS gives it.
@@ -329,7 +329,7 @@ test("sans classifieur, la page ne propose que les mots-clés et dit pourquoi", 
     0,
   );
   await expect(page.locator(".alert-kind-off")).toContainText(
-    "ne sont pas activées sur ce déploiement",
+    "are not enabled on this deployment",
   );
   // The app reads the list twice on load; the second fetch may still be in flight.
   await page.unrouteAll({ behavior: "ignoreErrors" });

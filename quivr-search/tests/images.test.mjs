@@ -943,7 +943,7 @@ test("POST /app/images/search fans out across mixed text-only and multimodal cor
     },
   });
 
-  // 1. First Text->Image search across "Tous" fans out, returns Photos hits, excludes legacy.
+  // 1. First Text->Image search across "All" fans out, returns Photos hits, excludes legacy.
   const textRes = await images.search({ query: "harbor", limit: 10 });
   assert.equal(textRes.data.mode, "text_to_image");
   assert.equal(textRes.data.items.length, 1);
@@ -952,7 +952,7 @@ test("POST /app/images/search fans out across mixed text-only and multimodal cor
     { corpus_id: "legacy", fields: ["modality"] },
   ]);
 
-  // 2. Subsequent Image->Image search across "Tous" hits only ["photos"] directly (1 upstream call).
+  // 2. Subsequent Image->Image search across "All" hits only ["photos"] directly (1 upstream call).
   const beforeImgCalls = calls.length;
   const imgRes = await images.search({ query_blob_id: "blob_seed", limit: 10 });
   assert.equal(calls.length, beforeImgCalls + 1);

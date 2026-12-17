@@ -11,7 +11,7 @@ const HOUR = 3600000;
 const DAY = 24 * HOUR;
 let n = 0;
 /** An article that arrived `ago` milliseconds before NOW. */
-const at = (ago: number, namespace = "Dépêches"): FeedItem => ({
+const at = (ago: number, namespace = "Dispatches"): FeedItem => ({
   record_id: `r${++n}`,
   version_id: `v${n}`,
   namespace,
@@ -31,7 +31,7 @@ const run = (
   total = caught.length,
 ) => alertStats({ createdAt, caught, ...index, now: NOW, total });
 
-test("une alerte récente se lit heure par heure, depuis sa création", () => {
+test("a recent alert reads hour by hour, since it was created", () => {
   const caught = [at(1 * HOUR), at(2 * HOUR), at(2.5 * HOUR)];
   const s = run(new Date(NOW - 5 * HOUR).toISOString(), caught, { oldest: NOW - 4 * HOUR, arrived: 5 });
   expect(s.mode).toBe("hours");
@@ -44,7 +44,7 @@ test("une alerte récente se lit heure par heure, depuis sa création", () => {
   expect(s.share).toBeCloseTo(3 / 5);
 });
 
-test("une alerte sans date se mesure depuis le plus ancien article indexé, pas depuis sa première prise", () => {
+test("an alert without a date is measured from the oldest indexed article, not from its first catch", () => {
   const caught = [at(1 * HOUR)];
   const s = run(undefined, caught, { oldest: NOW - 30 * HOUR, arrived: 3 }, 9);
   expect(s.dated).toBe(false);
@@ -55,7 +55,7 @@ test("une alerte sans date se mesure depuis le plus ancien article indexé, pas 
   expect(s.share).toBeCloseTo(1 / 3);
 });
 
-test("la croissance ne compare deux semaines que si l’index les couvre", () => {
+test("growth compares two weeks only when the index covers them", () => {
   const created = new Date(NOW - 20 * DAY).toISOString();
   const caught = [at(1 * DAY), at(2 * DAY), at(9 * DAY)];
   // An index of a few hours: nothing before is known, so no growth.
@@ -70,7 +70,7 @@ test("la croissance ne compare deux semaines que si l’index les couvre", () =>
   expect(s.average).toHaveLength(21);
 });
 
-test("une baisse et une semaine vide se lisent comme telles", () => {
+test("a drop and an empty week read as such", () => {
   const created = new Date(NOW - 30 * DAY).toISOString();
   const caught = [at(8 * DAY), at(9 * DAY), at(10 * DAY), at(1 * DAY)];
   const s = run(created, caught, { oldest: NOW - 25 * DAY, arrived: 5 });
@@ -79,7 +79,7 @@ test("une baisse et une semaine vide se lisent comme telles", () => {
   expect(quiet.growth).toEqual({ week: 0, before: 1, change: -100 });
 });
 
-test("sans rien attrapé, aucune fréquence ni part n’est inventée", () => {
+test("with nothing caught, no rate or share is invented", () => {
   const s = run(new Date(NOW - 3 * DAY).toISOString(), [], { oldest: NOW - HOUR, arrived: 1 });
   expect(s.perDay).toBeNull();
   expect(s.share).toBe(0);
@@ -87,7 +87,7 @@ test("sans rien attrapé, aucune fréquence ni part n’est inventée", () => {
   expect(run(undefined, [], { oldest: null, arrived: 0 }).since).toBeNull();
 });
 
-test("la phrase repère une série de jours et le moment où les articles arrivent", () => {
+test("the sentence spots a run of days and the time articles arrive", () => {
   const bar = (count: number) => ({ key: "", label: `j${count}`, count, recent: true });
   expect(streakStart([bar(0), bar(1), bar(2), bar(3)])?.label).toBe("j1");
   // Today may still be empty: the run ends yesterday.

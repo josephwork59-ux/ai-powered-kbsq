@@ -97,7 +97,7 @@ export function ConnectorsView({
   bar: Bar;
   /** The feed's latest articles: their arrival counts again. */
   feedItems: FeedItem[];
-  /** A source to open on arrival (from the feed's "Renouveler"). */
+  /** A source to open on arrival (from the feed's "Renew"). */
   initialSelected: string | null;
   onChanged: () => void;
   onAdd: () => void;
@@ -127,7 +127,7 @@ export function ConnectorsView({
   // The retry poll in flight, aborted when the page goes or a newer retry starts.
   const retryController = useRef<AbortController | null>(null);
   useEffect(() => () => retryController.current?.abort(), []);
-  // The card is gone: keyboard focus lands on the list (or on "Ajouter une
+  // The card is gone: keyboard focus lands on the list (or on "Add a
   // source" without one), once the settings it was removed from have closed
   // and handed the focus back.
   const [removals, setRemovals] = useState(0);
@@ -504,7 +504,7 @@ export function ConnectorsView({
       )}
       {status === "ready" && catalog && (
         <section className="sources-page" aria-labelledby="sources-title" ref={sourcesPage}>
-          {/* The counts and "Ajouter une source" sit in the top bar. */}
+          {/* The counts and "Add a source" sit in the top bar. */}
           <h2 id="sources-title" className="visually-hidden">
             Your sources
           </h2>

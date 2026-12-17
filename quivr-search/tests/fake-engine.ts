@@ -77,23 +77,23 @@ const article = (
 
 export function workspace() {
   const articles: Article[] = [
-    article("storm", "Dépêches exemple", 2, "Orages : la grêle frappe les vergers de la vallée", "Un violent épisode orageux a traversé la vallée en fin d’après-midi. Des grêlons ont été signalés autour du village, où plusieurs vergers ont perdu leur récolte.\n\nLa préfecture a activé sa cellule de crise.", ["meteo", "intemperies", "agriculture"]),
-    article("cell", "Météo locale", 5, "Cellule orageuse active au nord de la ville, grêle observée", "Cellule orageuse très active au nord de la ville, grêle observée depuis 20 h 40. Rafales estimées à 90 km/h.", ["meteo", "intemperies"]),
-    article("note", "web-app", 9, "Compte rendu de la réunion du matin", "Compte rendu de la réunion du matin\nPriorités du jour : suivi des intempéries, point sur les transports.", ["redaction"], { link: undefined }),
-    article("tram", "Revue technique", 14, "Les conducteurs de tramway cessent le travail", "Les conducteurs du réseau de tramway ont cessé le travail ce matin. Les lignes sont interrompues jusqu’à nouvel ordre.", ["transports", "social"], { updated_at: minutes(4), previous: { version_id: "ver_tram_0", title: "Les conducteurs de tramway menacent de cesser le travail", body: "Les conducteurs du réseau de tramway menacent de cesser le travail demain. Les lignes restent ouvertes." } }),
-    article("match", "Dépêches exemple", 25, "Football : le match du soir reporté en raison des orages", "La rencontre prévue ce soir a été reportée après la chute de grêle sur la pelouse.", ["sport", "meteo"]),
-    article("flood", "Dépêches exemple", 70, "Inondations : la mairie ouvre un gymnase", "Après les pluies de la nuit, la mairie a ouvert un gymnase pour accueillir les personnes évacuées.", ["meteo", "intemperies"]),
-    article("battery", "Revue technique", 130, "Batteries : une usine pilote annoncée", "Une jeune entreprise annonce une ligne pilote de batteries sodium-ion, moins dépendantes du lithium.", ["industrie", "energie"]),
-    article("water", "Dépêches exemple", 200, "Sécheresse : des restrictions d’eau dans plusieurs départements", "Malgré les orages récents, plusieurs départements restent soumis à des restrictions d’eau.", ["meteo", "environnement"]),
+    article("storm", "Example dispatches", 2, "Storms: hail hits the valley orchards", "A violent storm crossed the valley in the late afternoon. Ice stones were reported around the village, where several orchards lost their harvest.\n\nThe prefecture has activated its crisis unit.", ["weather", "bad-weather", "farming"]),
+    article("cell", "Local weather", 5, "Active storm cell north of the city, hail observed", "Very active storm cell north of the city, hail observed since 8:40 pm. Gusts estimated at 90 km/h.", ["weather", "bad-weather"]),
+    article("note", "web-app", 9, "Minutes of the morning meeting", "Minutes of the morning meeting\nPriorities of the day: follow-up of the bad weather, update on transport.", ["newsroom"], { link: undefined }),
+    article("tram", "Technical review", 14, "Tram drivers have stopped work", "The tram network drivers stopped work this morning. The lines are suspended until further notice.", ["transport", "social"], { updated_at: minutes(4), previous: { version_id: "ver_tram_0", title: "Tram drivers threaten to stop work", body: "The tram network drivers threaten to stop work tomorrow. The lines stay open." } }),
+    article("match", "Example dispatches", 25, "Football: tonight's game postponed because of storms", "The game planned for tonight was postponed after hail fell on the pitch.", ["sport", "weather"]),
+    article("flood", "Example dispatches", 70, "Floods: the town hall opens a gymnasium", "After the overnight rain, the town hall opened a gymnasium to shelter evacuated people.", ["weather", "bad-weather"]),
+    article("battery", "Technical review", 130, "Batteries: a pilot plant announced", "A young company announces a pilot line of sodium-ion batteries, less dependent on lithium.", ["industry", "energy"]),
+    article("water", "Example dispatches", 200, "Drought: water restrictions in several departments", "Despite the recent storms, several departments remain under water restrictions.", ["weather", "environment"]),
   ];
   const incoming: Article[] = [
-    article("hail", "Météo locale", 0, "Grêlons de quatre centimètres signalés sur la plaine", "Des grêlons de quatre centimètres ont été signalés sur la plaine après le passage de l’orage.", ["meteo", "intemperies"]),
-    article("bus", "Revue technique", 0, "Les bus remplacent le tramway sur deux lignes", "Des bus remplacent le tramway sur deux lignes pendant l’arrêt de travail des conducteurs.", ["transports", "social"]),
+    article("hail", "Local weather", 0, "Four-centimetre ice stones reported on the plain", "Four-centimetre ice stones were reported on the plain after the storm passed.", ["weather", "bad-weather"]),
+    article("bus", "Technical review", 0, "Buses replace the tram on two lines", "Buses replace the tram on two lines during the drivers' stoppage.", ["transport", "social"]),
   ];
   const alerts = [
     {
       alert_id: "alert_storm",
-      name: "Orages et grêle",
+      name: "Storms and hail",
       enabled: true,
       created_at: minutes(20 * 24 * 60),
       kind: "keywords",
@@ -101,37 +101,37 @@ export function workspace() {
         kind: "keywords",
         match: {
           all: [
-            { any: [{ term: "orage" }, { term: "grêle" }] },
+            { any: [{ term: "storm" }, { term: "hail" }] },
             { not: { term: "football" } },
           ],
         },
       },
-      caught: { rec_storm: ["orage", "grêle"], rec_cell: ["grêle"] } as Record<string, string[]>,
+      caught: { rec_storm: ["storm", "hail"], rec_cell: ["hail"] } as Record<string, string[]>,
       scores: {} as Record<string, number>,
     },
     {
       alert_id: "alert_transport",
-      name: "Grèves dans les transports",
+      name: "Transport strikes",
       enabled: true,
       kind: "described",
       expression: {
         kind: "described",
-        description: "Les grèves dans les transports publics",
+        description: "Strikes in public transport",
       },
       caught: { rec_tram: [] } as Record<string, string[]>,
       scores: { rec_tram: 0.91 } as Record<string, number>,
     },
     {
       alert_id: "alert_port",
-      name: "Ports et quais",
+      name: "Ports and quays",
       enabled: false,
       kind: "keywords",
       expression: {
         kind: "keywords",
         match: {
           all: [
-            { any: [{ term: "port" }, { term: "quai" }] },
-            { term: "grève" },
+            { any: [{ term: "port" }, { term: "quay" }] },
+            { term: "strike" },
             { not: { any: [{ term: "football" }, { term: "rugby" }] } },
           ],
         },
@@ -160,36 +160,36 @@ export function workspace() {
     ...extra,
   });
   const connectors = [
-    connector("con_wire", "Dépêches exemple", "https://news.example.org/feed.xml", { state: "active", last_success_at: minutes(1), last_item_at: minutes(2) }),
-    connector("con_tech", "Revue technique", "https://tech.example.com/rss", { state: "active", last_success_at: minutes(3), last_item_at: minutes(14) }),
-    connector("con_weather", "Météo locale", "https://weather.example.net/feed", { state: "active", last_success_at: minutes(40), last_item_at: minutes(5), last_error: { code: "timeout", at: minutes(10) } }),
+    connector("con_wire", "Example dispatches", "https://news.example.org/feed.xml", { state: "active", last_success_at: minutes(1), last_item_at: minutes(2) }),
+    connector("con_tech", "Technical review", "https://tech.example.com/rss", { state: "active", last_success_at: minutes(3), last_item_at: minutes(14) }),
+    connector("con_weather", "Local weather", "https://weather.example.net/feed", { state: "active", last_success_at: minutes(40), last_item_at: minutes(5), last_error: { code: "timeout", at: minutes(10) } }),
   ];
   // Older than the feed's snapshot: reached by picking their day.
   const archive: Article[] = [
-    article("port", "Dépêches exemple", 0, "Le port rouvre après trois jours de fermeture", "Le trafic reprend au port après trois jours de fermeture.", ["transports"], { received_at: daysAgo(3, 18) }),
-    article("bridge", "Revue technique", 0, "Un pont suspendu inspecté par drone", "Des drones ont inspecté le pont suspendu pendant la nuit.", ["industrie"], { received_at: daysAgo(3, 12) }),
-    article("market", "Dépêches exemple", 0, "Le marché couvert rouvre ses portes", "Après travaux, le marché couvert rouvre ce matin.", ["commerce"], { received_at: daysAgo(3, 8) }),
-    article("archive", "Dépêches exemple", 0, "Les archives municipales numérisées", "Les archives municipales sont désormais consultables en ligne.", ["culture"], { received_at: daysAgo(5, 10) }),
+    article("port", "Example dispatches", 0, "The port reopens after three days of closure", "Traffic resumes at the port after three days of closure.", ["transport"], { received_at: daysAgo(3, 18) }),
+    article("bridge", "Technical review", 0, "A suspension bridge inspected by drone", "Drones inspected the suspension bridge during the night.", ["industry"], { received_at: daysAgo(3, 12) }),
+    article("market", "Example dispatches", 0, "The covered market reopens its doors", "After works, the covered market reopens this morning.", ["commerce"], { received_at: daysAgo(3, 8) }),
+    article("archive", "Example dispatches", 0, "The municipal archives digitised", "The municipal archives can now be consulted online.", ["culture"], { received_at: daysAgo(5, 10) }),
   ];
   // A second corpus the app reads, with a field of its own (desk), for the
   // Explorer and the feed's corpus picker.
   const wire = (id: string, age: number, title: string, body: string, metadata: Record<string, unknown>, desk: string, extra: Partial<Article> = {}) =>
-    article(id, "Agence exemple", age, title, body, [], { corpus_id: "wires", metadata, own: { desk }, link: undefined, ...extra });
+    article(id, "Example agency", age, title, body, [], { corpus_id: "wires", metadata, own: { desk }, link: undefined, ...extra });
   const wires: Article[] = [
     wire("wport", 30, "Port reopens after three-day closure", "Traffic resumed at the port on Monday after a three-day closure.", { language: "en", subjects: ["transport"], published_at: daysAgo(0, 6) }, "economy", { previous: { version_id: "ver_wport_0", title: "Port remains closed for a third day", body: "Traffic is still halted at the port for a third day." } }),
-    wire("wgrain", 90, "Récolte de blé : les prix reculent", "Les prix du blé reculent après une récolte abondante.", { language: "fr", subjects: ["agriculture"], published_at: daysAgo(1, 9) }, "economy"),
+    wire("wgrain", 90, "Wheat harvest: prices fall back", "Wheat prices fall back after a plentiful harvest.", { language: "fr", subjects: ["farming"], published_at: daysAgo(1, 9) }, "economy"),
     // Read last, though it dates from yesterday: the Explorer lists by date.
     wire("wcup", 10, "Cup final moved to Sunday", "The cup final has been moved to Sunday because of the storms.", { language: "en", subjects: ["sport"], published_at: daysAgo(1, 7) }, "sport"),
-    wire("wvote", 260, "Le conseil vote le budget", "Le conseil a voté le budget de l’année prochaine.", { language: "fr", subjects: ["politique"], published_at: daysAgo(2, 11) }, "politics"),
+    wire("wvote", 260, "The council votes the budget", "The council voted next year's budget.", { language: "fr", subjects: ["politics"], published_at: daysAgo(2, 11) }, "politics"),
   ];
   const wireIncoming: Article[] = [
-    wire("wflash", 0, "Flash : le tunnel rouvre à la circulation", "Le tunnel rouvre à la circulation ce soir.", { language: "fr", subjects: ["transport"] }, "economy"),
+    wire("wflash", 0, "Flash: the tunnel reopens to traffic", "The tunnel reopens to traffic tonight.", { language: "fr", subjects: ["transport"] }, "economy"),
   ];
   // Synthetic image fixture for Explorer image thumbnail, EXIF/IPTC preview, and modality specs.
   const photos: Article[] = [
     article(
       "photo",
-      "Banque photo exemple",
+      "Example photo library",
       15,
       "Harbor at dawn",
       "Fishing boats moored beside the northern pier.",
@@ -232,7 +232,7 @@ export function workspace() {
     ),
     article(
       "photo_court",
-      "Banque photo exemple",
+      "Example photo library",
       12,
       "Basketball court at dusk",
       "Outdoor basketball match illuminated under evening floodlights.",
@@ -271,11 +271,11 @@ export function workspace() {
     ),
     article(
       "photo_tram",
-      "Banque photo exemple",
+      "Example photo library",
       20,
       "Morning tram crossing the bridge",
       "Electric tram gliding over the river bridge in soft fog.",
-      ["transport", "tram", "ville"],
+      ["transport", "tram", "city"],
       {
         corpus_id: "wires",
         metadata: {
@@ -317,7 +317,7 @@ export function workspace() {
     { corpus_id: "home", name: "My documents", home: true, common, own: [] },
     {
       corpus_id: "wires",
-      name: "Dépêches d’agence",
+      name: "Agency dispatches",
       home: false,
       common,
       own: [{ name: "desk", type: "string", source_pointer: "/extensions/wire.item/data/desk" }],
@@ -356,10 +356,10 @@ const words = (text: string) =>
   fold(text).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2);
 // Crude synonyms for a meaning-based search.
 const MEANINGS: Record<string, string[]> = {
-  tempete: ["meteo", "intemperies"],
-  orage: ["meteo", "intemperies"],
-  intemperies: ["meteo", "intemperies"],
-  greve: ["social", "transports"],
+  tempest: ["weather", "bad-weather"],
+  storm: ["weather", "bad-weather"],
+  "bad-weather": ["weather", "bad-weather"],
+  strike: ["social", "transport"],
 };
 
 // A stand-in for the alerts plugin in previews: a keyword tree over the
@@ -527,7 +527,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
     };
   };
   // The corpora a facade request picks (?corpora=), the home corpus by
-  // default; "*" ("Tous") is every corpus, as the facade resolves it.
+  // default; "*" ("All") is every corpus, as the facade resolves it.
   const pickedOf = (url: URL) => {
     const asked = url.searchParams.get("corpora");
     return asked === "*" ? ws.corpora.map((c) => c.corpus_id) : (asked || "home").split(",");
@@ -560,7 +560,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
   await page.route("**/app/feed/stream", (route) =>
     route.continue({ url: streamURL }),
   );
-  await page.route(/\/(home|v0)\//, async (route) => {
+  await page.route(/\/(app|v0)\//, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const path = url.pathname;
@@ -735,7 +735,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
       if (!a?.media || a.version_id !== partContent[2] || a.media.part_key !== partContent[3])
         return json(route, { message: "Content not found." }, 404);
       if (variant === "preview" && explorer.failPreview)
-        return json(route, { message: "Aperçu indisponible." }, 404);
+        return json(route, { message: "Preview unavailable." }, 404);
       if (!["thumbnail", "preview", "original"].includes(variant))
         return json(route, { message: "Invalid content variant." }, 422);
       return route.fulfill({
@@ -1072,7 +1072,7 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
         items: [
           {
             kind: "rss",
-            title: "Flux RSS ou Atom",
+            title: "RSS or Atom feed",
             config_schema: { type: "object", properties: { url: { type: "string" } } },
             credential: "none",
             default_interval_seconds: 900,
@@ -1137,17 +1137,17 @@ export async function fakeEngine(page: Page, ws = workspace()): Promise<Engine> 
     if (path === "/app/feeds/suggestions")
       return json(route, {
         items: [
-          { title: "Fil exemple — International", url: "https://world.example.org/rss.xml" },
-          { title: "Journal exemple — Sciences", url: "https://science.example.com/feed" },
+          { title: "Example feed — International", url: "https://world.example.org/rss.xml" },
+          { title: "Example journal — Sciences", url: "https://science.example.com/feed" },
         ],
       });
     if (path === "/app/feeds/discover") {
       const host = new URL(body.url).hostname;
       return json(route, {
-        feeds: [{ url: `https://${host}/rss.xml`, title: `${host} — À la une` }],
+        feeds: [{ url: `https://${host}/rss.xml`, title: `${host} — Top stories` }],
       });
     }
-    return json(route, { message: `Route non simulée : ${method} ${path}` }, 404);
+    return json(route, { message: `Route not simulated: ${method} ${path}` }, 404);
   });
 
   return {

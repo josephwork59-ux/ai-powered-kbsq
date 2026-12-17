@@ -301,16 +301,16 @@ test("a failed upload clears the image once, and a late preview cannot resurrect
   h.render(baseProps());
 
   const search = h.latest.searchFile(h.file());
-  h.fetches[0].respond({ message: "L’envoi a échoué." }, 500);
+  h.fetches[0].respond({ message: "The upload failed." }, 500);
   await flush();
   assert.equal(h.latest.visual, null);
-  assert.equal(h.latest.error, "L’envoi a échoué.");
+  assert.equal(h.latest.error, "The upload failed.");
   assert.equal(h.latest.uploading, false);
 
   h.reads[0].read.finish("data:image/png;base64,LATE");
   await flush();
   assert.equal(h.latest.visual, null, "the late preview must not restore a failed image");
-  assert.equal(h.latest.error, "L’envoi a échoué.");
+  assert.equal(h.latest.error, "The upload failed.");
   await search;
 });
 
@@ -322,7 +322,7 @@ test("401 stops the search without showing an upload error", async () => {
   const search = h.latest.searchFile(h.file());
   h.reads[0].read.finish("data:image/png;base64,AAAA");
   await flush();
-  h.fetches[0].respond({ message: "session expirée" }, 401);
+  h.fetches[0].respond({ message: "session expired" }, 401);
   await flush();
 
   assert.equal(unauthorized, 1);

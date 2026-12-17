@@ -283,7 +283,7 @@ export function inferAudioType(file: { name: string; type: string }): string {
 
 /** Why a file cannot be imported, or "" when it can. */
 export function audioFileProblem(file: { name: string; type: string; size: number }): string {
-  if (!inferAudioType(file)) return `Format not supported. Choose a file ${AUDIO_FORMATS_LABEL}.`;
+  if (!inferAudioType(file)) return `Format not supported. Choose an ${AUDIO_FORMATS_LABEL} file.`;
   if (file.size === 0) return "This file is empty.";
   if (file.size > MAX_AUDIO_BYTES) return "This file is larger than the 25 MB limit.";
   return "";

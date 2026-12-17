@@ -415,9 +415,9 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       const seedCard = gallery.locator(".photo-card").filter({ hasText: "Seed harbor photo" });
       await expect(seedCard).toBeVisible();
 
-      // Trigger Round 1 visual search via "Similaires" -> POST /app/images/search.
+      // Trigger Round 1 visual search via "Similar" -> POST /app/images/search.
       await seedCard.hover();
-      await seedCard.getByRole("button", { name: "Trouver des images similaires à Seed harbor photo" }).click();
+      await seedCard.getByRole("button", { name: "Find images similar to Seed harbor photo" }).click();
 
       const cards = gallery.locator(".photo-card");
       await expect(cards).toHaveCount(4);
@@ -467,7 +467,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       expect(searchBodies.some((b) => b.query_blob_id === "blob_seed" && b.include_media === true)).toBe(true);
 
       // 5. ImageLightbox also falls back cleanly from a 404 direct thumbnail to the BFF proxy when preview 404s.
-      await missingCard.getByRole("button", { name: "Ouvrir l’image : Missing presigned photo" }).click();
+      await missingCard.getByRole("button", { name: "Open the image: Missing presigned photo" }).click();
       const lightbox = page.locator("dialog.img-lightbox");
       await expect(lightbox).toBeVisible();
       const lightboxThumb = lightbox.locator(".img-lightbox-media img").first();
@@ -491,7 +491,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       proxyHits.length = 0;
 
       await directCard.hover();
-      await directCard.getByRole("button", { name: "Trouver des images similaires à Direct presigned photo" }).click();
+      await directCard.getByRole("button", { name: "Find images similar to Direct presigned photo" }).click();
 
       await expect(cards).toHaveCount(2);
       const refreshedCard = cards.filter({ hasText: "Expired presigned photo" });
@@ -625,7 +625,7 @@ test.describe("Direct presigned thumbnails with strict CSP img-src allowlist", (
       const card = gallery.locator(".photo-card").filter({ hasText: "Default CSP photo" });
       await expect(card).toBeVisible();
       await card.hover();
-      await card.getByRole("button", { name: "Trouver des images similaires à Default CSP photo" }).click();
+      await card.getByRole("button", { name: "Find images similar to Default CSP photo" }).click();
 
       await expect(card.locator("img")).toHaveAttribute(
         "src",

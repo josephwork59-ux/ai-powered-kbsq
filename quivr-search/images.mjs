@@ -878,7 +878,7 @@ export function createImages({
           },
         };
       } else if (ids.length > 1) {
-        // One huge or pre-0.23 corpus must never poison fast image corpora on "Tous".
+        // One huge or pre-0.23 corpus must never poison fast image corpora on "All".
         const perCorpus = await Promise.all(
           ids.map(async (id) => ({
             id,
@@ -1092,7 +1092,7 @@ export function createImages({
         return res;
       }
 
-      // Across mixed "Tous" selections (text-only + multimodal corpora), probe
+      // Across mixed "All" selections (text-only + multimodal corpora), probe
       // per corpus when a combined modality search is rejected so multimodal
       // corpora still return visual hits without failing on pre-0.23 corpora.
       async function runPrimarySearch() {

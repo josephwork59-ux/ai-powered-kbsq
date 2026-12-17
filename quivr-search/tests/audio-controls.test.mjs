@@ -64,10 +64,10 @@ test("clampSeek keeps a seek inside the recording, short of its very end", () =>
 });
 
 const turns = [
-  { start_ms: 0, end_ms: 4_000, text: "Bonjour.", speaker: "speaker_0" },
+  { start_ms: 0, end_ms: 4_000, text: "Hello.", speaker: "speaker_0" },
   { start_ms: 4_000, end_ms: 8_000, text: "Suite.", speaker: "speaker_0" },
-  { start_ms: 8_000, end_ms: 12_000, text: "Réponse.", speaker: "speaker_1" },
-  { start_ms: 12_000, end_ms: 16_000, text: "Sans voix." },
+  { start_ms: 8_000, end_ms: 12_000, text: "Answer.", speaker: "speaker_1" },
+  { start_ms: 12_000, end_ms: 16_000, text: "No voice." },
   { start_ms: 16_000, end_ms: 20_000, text: "Retour.", speaker: "speaker_0" },
 ];
 const speakers = ["speaker_0", "speaker_1"];

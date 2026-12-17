@@ -85,7 +85,7 @@ test("Explorer discovers distinct profiles by name and alias and preserves the e
 });
 
 // The Explorer's address (THE-1204): what a shared or reloaded link restores.
-test("l’adresse de l’Explorer se relit à l’identique, et une date impossible n’est pas une période", () => {
+test("the Explorer's address reads back identically, and an impossible date is not a period", () => {
   const address = "q=port&f=metadata.language%3Afr&f=desk%3Asport&range=2026-10-03..2026-10-05&window=2026-09..2026-10&sort=recent&selected=rec_1";
   const state = readState(new URLSearchParams(address));
   assert.deepEqual(state, {
@@ -314,8 +314,8 @@ test("streamExplore parses chunked SSE stages, falls back to fetchExplore when u
     });
 
   // 1. Multi-chunk SSE with split UTF-8, CRLF, keepalive comments, fast -> deep -> done.
-  const fastPayload = JSON.stringify({ items: [{ record_id: "r1", title: "Café rapide" }], timing: { fuse: 12 } });
-  const deepPayload = JSON.stringify({ items: [{ record_id: "r2", title: "Résultat affiné" }], timing: { rerank: 210 } });
+  const fastPayload = JSON.stringify({ items: [{ record_id: "r1", title: "Quick coffee" }], timing: { fuse: 12 } });
+  const deepPayload = JSON.stringify({ items: [{ record_id: "r2", title: "Refined result" }], timing: { rerank: 210 } });
   const fastBytes = encoder.encode(`: keepalive\r\nevent: fast\r\ndata: ${fastPayload}\r\n\r\n`);
   const splitAt = fastBytes.indexOf(0xc3) + 1; // Split right in the middle of the 2-byte UTF-8 "é".
   const calls = [];
@@ -342,8 +342,8 @@ test("streamExplore parses chunked SSE stages, falls back to fetchExplore when u
   assert.equal(new URL(calls[0].url, "http://local").pathname, "/app/explore/stream");
   assert.equal(calls[0].accept, "text/event-stream");
   assert.deepEqual(stages, [
-    { stage: "fast", ids: ["r1"], title: "Café rapide" },
-    { stage: "deep", ids: ["r2"], title: "Résultat affiné" },
+    { stage: "fast", ids: ["r1"], title: "Quick coffee" },
+    { stage: "deep", ids: ["r2"], title: "Refined result" },
   ]);
   assert.deepEqual(final.items.map((i) => i.record_id), ["r2"]);
 
@@ -414,7 +414,7 @@ test("streamExplore parses chunked SSE stages, falls back to fetchExplore when u
   // 5. event: error with no prior stage rejects with APIError.
   t.mock.method(globalThis, "fetch", async () =>
     new Response(
-      streamFrom([`event: error\ndata: ${JSON.stringify({ status: 503, code: "app_unavailable", message: "Indisponible", retryable: true })}\n\n`]),
+      streamFrom([`event: error\ndata: ${JSON.stringify({ status: 503, code: "app_unavailable", message: "Unavailable", retryable: true })}\n\n`]),
       { status: 200, headers: { "Content-Type": "text/event-stream" } },
     ),
   );
@@ -468,7 +468,7 @@ test("reconcileExplorePage and preserveStageLead eliminate redundant churn when 
     title: `Headline ${id}`,
     excerpt: `Excerpt ${id}`,
     published_at: "2026-05-02T09:00:00Z",
-    metadata: { "metadata.language": ["fr"], "metadata.subjects": ["economie", "port"] },
+    metadata: { "metadata.language": ["fr"], "metadata.subjects": ["economy", "port"] },
     version: 1,
     score: 0.03,
     ...overrides,

@@ -15,8 +15,8 @@ const PATTERN_CACHE_MAX = 64;
 const patternCache = new Map<string, RegExp | null>();
 
 /**
- * Construit une expression insensible aux accents : les termes de la requête
- * sont normalisés, le texte affiché ne l’est pas.
+ * Builds an accent-insensitive expression: the query's terms are normalised,
+ * the displayed text is not.
  */
 function buildPattern(terms: string[]): RegExp | null {
   if (terms.length === 0) return null;

@@ -9,7 +9,7 @@ import type { KeywordExpression, KeywordNode } from "./notation";
 import { SOURCE_FIELD, cleanWords } from "./alertForm";
 
 export interface BuilderForm {
-  /** Tous ces mots. */
+  /** All ces mots. */
   all: string;
   /** Cette phrase exacte. */
   phrase: string;

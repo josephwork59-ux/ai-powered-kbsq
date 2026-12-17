@@ -1,4 +1,4 @@
-// The Admin tab's facade routes, faked for the Goulots and Plugins specs
+// The Admin tab's facade routes, faked for the Bottlenecks and Plugins specs
 // (THE-797): the live snapshot, the engine's rollups by window, the active
 // plugins and the app's connectors. A test stops or restarts a plugin, or
 // slows a step, and the next read answers accordingly. Synthetic, neutral
@@ -215,8 +215,8 @@ export async function fakeAdmin(page: Page): Promise<AdminFake> {
     },
   });
   const connectors = [
-    connector("con_world", "Dépêches exemple"),
-    connector("con_tech", "Revue technique", {
+    connector("con_world", "Example dispatches"),
+    connector("con_tech", "Technical review", {
       last_success_at: minutesAgo(4),
       usage: {
         day: new Date().toISOString().slice(0, 10),
@@ -224,7 +224,7 @@ export async function fakeAdmin(page: Page): Promise<AdminFake> {
         previous_day_items_read: 90,
       },
     }),
-    connector("con_weather", "Météo locale", {
+    connector("con_weather", "Local weather", {
       last_success_at: minutesAgo(50),
       last_error: { code: "source_unavailable", at: minutesAgo(3) },
       usage: {

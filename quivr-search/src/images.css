@@ -56,7 +56,7 @@
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-/* What a photo says on hover or focus: its corpus, its score, "Similaires". */
+/* What a photo says on hover or focus: its corpus, its score, "Similar". */
 .photo-overlay {
   position: absolute;
   inset: 0 0 auto;

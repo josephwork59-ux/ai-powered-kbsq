@@ -18,7 +18,7 @@ test.afterEach(async () => {
   await engine.close();
 });
 
-test("le total, aujourd’hui et chaque jour, un jour vide compté zéro", async ({
+test("the total, today and each day, an empty day counted as zero", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -26,18 +26,18 @@ test("le total, aujourd’hui et chaque jour, un jour vide compté zéro", async
   await page.getByRole("tab", { name: "Stored" }).click();
   const panel = page.getByRole("region", { name: "Stored documents" });
   await expect(panel.locator(".usage-figure").nth(0)).toHaveText(
-    /^136\sdocuments en base depuis le .+, retirés compris$/,
+    /^136\sdocuments stored since .+, withdrawn included$/,
   );
   await expect(panel.locator(".usage-figure").nth(1)).toContainText(
-    /^12\saujourd’hui/,
+    /^12\stoday/,
   );
   await expect(panel.locator(".usage-figure").nth(2)).toContainText(
-    /^2\sjours sans document\savant aujourd’hui, sur 20\sjours$/,
+    /^2\sdays without documents\sbefore today, out of 20\sdays$/,
   );
   expect(admin.reads).toContain("/app/admin/history?tz=Europe%2FParis");
-  await expect(panel).toContainText("fuseau Europe/Paris");
+  await expect(panel).toContainText("time zone Europe/Paris");
   await expect(panel).toContainText(
-    /Le total compte aussi 3\sdocuments sans version actuelle/,
+    /The total also includes 3\sdocuments with no current version/,
   );
 
   // An empty day keeps its column, and reads zero on hover and in the table.
@@ -51,7 +51,7 @@ test("le total, aujourd’hui et chaque jour, un jour vide compté zéro", async
   await expect(panel.locator(".usage-tip")).toContainText(/12\sdocuments$/);
   await page.screenshot({ path: info.outputPath("history-light.png") });
 
-  await panel.getByText(/^Détail par jour \(21\sjours\)$/).click();
+  await panel.getByText(/^Details by day \(21\sdays\)$/).click();
   const rows = panel.getByRole("table").getByRole("row");
   await expect(rows).toHaveCount(22);
   await expect(rows.nth(1).getByRole("cell")).toHaveText("12");

@@ -80,7 +80,7 @@ export const scopeOf = (picked: string[], home: string) =>
 const list = (items: string[]) =>
   items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : items[0] || "";
 
-/** The corpora's names, for a sentence: « A », « A » et « B »… */
+/** The corpora's names, for a sentence: “A”, “A” and “B”… */
 export function corpusNames(ids: string[], corpora: Corpus[]) {
   return list(ids.map((id) => `“${corpora.find((c) => c.corpus_id === id)?.name || id}”`));
 }

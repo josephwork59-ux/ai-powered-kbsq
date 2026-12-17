@@ -10,7 +10,7 @@ const budgets = {
 };
 const page = { lcp_ms: 900, cls: 0.02, js_kb: 100 };
 const report = (over = {}) => ({
-  pages: { Fil: page },
+  pages: { Feed: page },
   inp_ms: 150,
   endpoints: { "GET /app/feed": { status: 200, p95_ms: 40 } },
   ...over,
@@ -26,7 +26,7 @@ test("numbers within every budget break none, a limit reached included", () => {
   assert.deepEqual(breaches(report(), budgets, { local: true }), []);
   // Budgets are "at most", as Core Web Vitals rate 2.5 s, 200 ms or 0.1 as good.
   const atLimit = report({
-    pages: { Fil: { lcp_ms: 2000, cls: 0.1, js_kb: 130 } },
+    pages: { Feed: { lcp_ms: 2000, cls: 0.1, js_kb: 130 } },
     inp_ms: 200,
     endpoints: { "GET /app/feed": { status: 200, p95_ms: 150 } },
   });
@@ -35,14 +35,14 @@ test("numbers within every budget break none, a limit reached included", () => {
 
 test("each page, INP and endpoint limit is checked; endpoint times only on the local stack", () => {
   const slow = report({
-    pages: { Fil: { lcp_ms: 2500, cls: 0.2, js_kb: 140 } },
+    pages: { Feed: { lcp_ms: 2500, cls: 0.2, js_kb: 140 } },
     inp_ms: 250,
     endpoints: { "GET /app/feed": { status: 200, p95_ms: 400 } },
   });
   assert.deepEqual(breaches(slow, budgets, { local: true }), [
-    "Fil: LCP 2500 ms > 2000",
-    "Fil: CLS 0.2 > 0.1",
-    "Fil: JavaScript 140 KB > 130",
+    "Feed: LCP 2500 ms > 2000",
+    "Feed: CLS 0.2 > 0.1",
+    "Feed: JavaScript 140 KB > 130",
     "INP 250 ms > 200",
     "GET /app/feed: p95 400 ms > 150",
   ]);

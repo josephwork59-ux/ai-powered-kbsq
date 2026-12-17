@@ -109,7 +109,7 @@ export function shortTime(value: string, now = Date.now()) {
     : dayLabel(at);
 }
 
-/** "à l’instant", "il y a 12 min", "il y a 3 h", "le 12 sept." */
+/** "just now", "12 min ago", "3 h ago", "on 12 Sept" */
 export function longTime(value: string, now = Date.now()) {
   const at = Date.parse(value);
   const minutes = Math.floor((now - at) / 60000);

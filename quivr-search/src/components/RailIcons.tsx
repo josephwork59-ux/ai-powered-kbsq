@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 
 /**
- * Icônes de la barre latérale, reprises de Tabler Icons (MIT, tabler.io/icons) :
+ * Sidebar icons, taken from Tabler Icons (MIT, tabler.io/icons):
  * news, radar-2, antenna, chart-dots-3, search, plus, sun, moon, calendar,
  * chevron-down, chevron-up, chevrons-right, external-link, check, eye,
  * eye-off, blockquote, brain, pencil, dots, trending-up, trending-down,
- * activity, checks, stack-2, list-search et sparkles.
- * Dessinées au trait, elles prennent la couleur du texte.
+ * activity, checks, stack-2, list-search and sparkles.
+ * Drawn as strokes, they take the colour of the text.
  */
 function Icon({ size = 22, children }: { size?: number; children: ReactNode }) {
   return (
@@ -216,7 +216,7 @@ export const ActivityIcon = ({ size = 15 }: { size?: number }) => (
   </Icon>
 );
 
-/** "Tout marquer comme lu". */
+/** "All marquer comme lu". */
 export const ChecksIcon = ({ size = 16 }: { size?: number }) => (
   <Icon size={size}>
     <path d="M7 12l5 5l10 -10" />
@@ -243,10 +243,10 @@ export const ExplorerIcon = ({ size }: { size?: number }) => (
 );
 
 /**
- * Icônes d'interface du shell, reprises de Phosphor Icons (MIT, phosphoricons.com)
- * en un seul poids afin d'éviter de charger @phosphor-icons/react dans le bundle initial :
+ * Interface icons of the shell, taken from Phosphor Icons (MIT, phosphoricons.com)
+ * in a single weight, to avoid loading @phosphor-icons/react in the initial bundle:
  * arrow-right (regular), feather (fill), arrow-clockwise (regular),
- * info (regular) et warning-circle (regular).
+ * info (regular) and warning-circle (regular).
  */
 function PhosphorIcon({
   size = "1em",

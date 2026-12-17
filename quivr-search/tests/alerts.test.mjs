@@ -16,7 +16,7 @@ const KEY = "fixture-server-key";
 const OWNER = "quivr-web-app";
 
 const LONG =
-  "Le marché du samedi s’est tenu sur la place comme chaque semaine. ".repeat(
+  "The Saturday market was held on the square as it is every week. ".repeat(
     8,
   );
 
@@ -38,11 +38,11 @@ test("excerpt folds accents and ligatures before matching, like the plain terms 
 test("excerpt clips on word boundaries around the first matched term", () => {
   const words = Array.from(
     { length: 80 },
-    (_, i) => `mot${String(i).padStart(2, "0")}`,
+    (_, i) => `word${String(i).padStart(2, "0")}`,
   );
-  words[50] = "orage";
+  words[50] = "storm";
   const text = words.join(" ");
-  const out = excerpt(text, ["orage"]);
+  const out = excerpt(text, ["storm"]);
   assert.ok(out.startsWith("… "));
   assert.ok(out.endsWith(" …"));
   const body = out.slice(2, -2);
@@ -52,14 +52,14 @@ test("excerpt clips on word boundaries around the first matched term", () => {
   assert.ok(text[at + body.length] === " ", "ends on a word boundary");
   assert.ok(body.length <= 240);
   assert.ok(body.split(" ").every((word) => words.includes(word)));
-  assert.ok(body.split(" ").includes("orage"));
+  assert.ok(body.split(" ").includes("storm"));
 });
 
 test("a preview upstream deadline is a retryable timeout", async () => {
   const route = alertRoutes({
     records: createRecordReads(),
     upstream: async () => { throw new DOMException("deadline exceeded", "TimeoutError"); },
-    jsonBody: async () => ({ expression: { kind: "keywords", match: { term: "orage" } } }),
+    jsonBody: async () => ({ expression: { kind: "keywords", match: { term: "storm" } } }),
     evaluator: "alerts@0.3.0",
   });
   const result = await route({ method: "POST" }, "/app/alerts/preview", "home");
@@ -322,8 +322,8 @@ test("an alert is created without a destination in the home corpus with its eval
   const { core, call } = await start(t);
   const created = await call("/app/alerts", {
     idempotency_key: idem(),
-    name: "Orages",
-    expression: { kind: "keywords", match: { term: "orage" } },
+    name: "Storms",
+    expression: { kind: "keywords", match: { term: "storm" } },
     corpus_ids: ["private-corpus"],
   });
   assert.equal(created.status, 201);
@@ -370,8 +370,8 @@ test("without a configured evaluator, an alert pins the alerts plugin version th
   const { core, call } = await start(t, { QUIVR_APP_ALERTS_EVALUATOR: "" });
   const created = await call("/app/alerts", {
     idempotency_key: idem(),
-    name: "Orages",
-    expression: { kind: "keywords", match: { term: "orage" } },
+    name: "Storms",
+    expression: { kind: "keywords", match: { term: "storm" } },
   });
   assert.equal(created.status, 201);
   const [sub] = core.seen.filter(
@@ -382,10 +382,10 @@ test("without a configured evaluator, an alert pins the alerts plugin version th
 
 test("renaming an alert renames its Subscription and Saved Query without a new Version, and keeps what it caught", async (t) => {
   const { core, call } = await start(t);
-  const expression = { kind: "keywords", match: { term: "orage" } };
+  const expression = { kind: "keywords", match: { term: "storm" } };
   const created = await call("/app/alerts", {
     idempotency_key: idem(),
-    name: "Orages",
+    name: "Storms",
     expression,
   });
   const id = created.data.alert_id;
@@ -400,11 +400,11 @@ test("renaming an alert renames its Subscription and Saved Query without a new V
   const before = posts().length;
   const renamed = await call(`/app/alerts/${id}/edit`, {
     idempotency_key: idem(),
-    name: "  Orages et grêle ",
+    name: "  Storms and hail ",
     expression,
   });
   assert.equal(renamed.status, 200);
-  assert.equal(renamed.data.name, "Orages et grêle");
+  assert.equal(renamed.data.name, "Storms and hail");
   assert.equal(renamed.data.match_count, 1, "what it caught stays attached");
   assert.deepEqual(posts().slice(before), [
     `/v0/subscriptions/${id}/rename`,
@@ -413,18 +413,18 @@ test("renaming an alert renames its Subscription and Saved Query without a new V
   const listed = await call("/app/alerts");
   assert.deepEqual(
     listed.data.items.map((a) => a.name),
-    ["Orages et grêle"],
+    ["Storms and hail"],
   );
 
   // New words under the same name: a new Version, no rename.
   const after = posts().length;
   const edited = await call(`/app/alerts/${id}/edit`, {
     idempotency_key: idem(),
-    name: "Orages et grêle",
-    expression: { kind: "keywords", match: { term: "grêle" } },
+    name: "Storms and hail",
+    expression: { kind: "keywords", match: { term: "hail" } },
   });
   assert.equal(edited.status, 200);
-  assert.deepEqual(edited.data.expression.match, { term: "grêle" });
+  assert.deepEqual(edited.data.expression.match, { term: "hail" });
   assert.ok(posts().slice(after).every((url) => url.endsWith("/versions")));
   const versionPost = core.seen.find((r) => r.method === "POST" && r.url === `/v0/subscriptions/${id}/versions`);
   assert.ok(!Object.hasOwn(versionPost.body, "destination_id"));
@@ -467,7 +467,7 @@ test("alerts of another owner or another corpus are not the app's: reads and act
 
 test("an alert's page shows each caught article once, newest first, with the matched words and where they were found", async (t) => {
   const { core, call } = await start(t);
-  core.subscription("mine", OWNER, core.query("home", { term: "orage" }));
+  core.subscription("mine", OWNER, core.query("home", { term: "storm" }));
   const article = (id, title, body) =>
     core.records.set(id, {
       source: { corpus_id: "home", namespace: "web-app" },
@@ -483,14 +483,14 @@ test("an alert's page shows each caught article once, newest first, with the mat
       },
     });
   const filler =
-    "Le marché du samedi s’est tenu comme chaque semaine sur la place. ".repeat(
+    "The Saturday market was held as it is every week on the square. ".repeat(
       4,
     );
-  article("r1", "Un orage sur la côte", "Rien à signaler.");
+  article("r1", "A storm on the coast", "Nothing to report.");
   article(
     "r2",
-    "Bulletin du soir",
-    `${filler}Un violent Orage a éclaté vers minuit.`,
+    "Evening bulletin",
+    `${filler}A violent Storm broke out around midnight.`,
   );
   const caught = (match_id, record_id, terms) =>
     core.matches.push({
@@ -503,9 +503,9 @@ test("an alert's page shows each caught article once, newest first, with the mat
         details: { kind: "keywords", terms, fields: [] },
       },
     });
-  caught("m1", "r1", [{ term: "orage", part_keys: ["t"] }]);
-  caught("m2", "r2", [{ term: "orage", part_keys: ["b"] }]);
-  caught("m3", "r1", [{ term: "orage", part_keys: ["t", "b"] }]); // a newer Match of r1
+  caught("m1", "r1", [{ term: "storm", part_keys: ["t"] }]);
+  caught("m2", "r2", [{ term: "storm", part_keys: ["b"] }]);
+  caught("m3", "r1", [{ term: "storm", part_keys: ["t", "b"] }]); // a newer Match of r1
 
   const page = await call("/app/alerts/mine");
   assert.equal(page.status, 200);
@@ -520,17 +520,17 @@ test("an alert's page shows each caught article once, newest first, with the mat
   assert.deepEqual(
     page.data.matches.map((m) => [m.match_id, m.title, m.source]),
     [
-      ["m3", "Un orage sur la côte", "web-app"],
-      ["m2", "Bulletin du soir", "web-app"],
+      ["m3", "A storm on the coast", "web-app"],
+      ["m2", "Evening bulletin", "web-app"],
     ],
   );
   assert.deepEqual(page.data.matches[0].terms, [
-    { term: "orage", parts: ["title", "body"] },
+    { term: "storm", parts: ["title", "body"] },
   ]);
   // The excerpt starts near the matched word, not at the top of a long text.
   assert.match(
     page.data.matches[1].excerpt,
-    /^… .*Orage a éclaté vers minuit\.$/,
+    /^… .*Storm broke out around midnight\.$/,
   );
   assert.deepEqual((await call("/app/alerts")).data.matched, {
     r1: ["mine"],
@@ -540,7 +540,7 @@ test("an alert's page shows each caught article once, newest first, with the mat
   const revised = await call("/app/alerts/mine");
   assert.deepEqual(
     revised.data.matches.map((m) => [m.match_id, m.available, m.title, m.source]),
-    [["m3", false, "", ""], ["m2", true, "Bulletin du soir", "web-app"]],
+    [["m3", false, "", ""], ["m2", true, "Evening bulletin", "web-app"]],
   );
 });
 
@@ -553,7 +553,7 @@ test("a query the evaluator refuses is explained and leaves no saved search behi
   });
   const created = await call("/app/alerts", {
     idempotency_key: idem(),
-    name: "Refusée",
+    name: "Refused",
     expression: { kind: "keywords", match: { term: "" } },
   });
   assert.equal(created.status, 422);
@@ -581,7 +581,7 @@ test("a described alert reaches the core only where the deployment offers it, an
   const refused = await off.call("/app/alerts", {
     idempotency_key: idem(),
     name: "Ports",
-    expression: { kind: "described", description: "Des grèves dans les ports" },
+    expression: { kind: "described", description: "Strikes in the ports" },
   });
   assert.equal(refused.status, 400);
   assert.ok(
@@ -600,7 +600,7 @@ test("a described alert reaches the core only where the deployment offers it, an
   const badSources = await call("/app/alerts", {
     idempotency_key: idem(),
     name: "x",
-    expression: { kind: "described", description: "Des grèves", sources: [" "] },
+    expression: { kind: "described", description: "Strikes", sources: [" "] },
   });
   assert.equal(badSources.status, 400);
   const created = await call("/app/alerts", {
@@ -608,7 +608,7 @@ test("a described alert reaches the core only where the deployment offers it, an
     name: "Ports",
     expression: {
       kind: "described",
-      description: "  Des grèves dans les ports ",
+      description: "  Strikes in the ports ",
       threshold: 0.01,
       sources: ["wire", "wire", "feed-b"],
     },
@@ -619,7 +619,7 @@ test("a described alert reaches the core only where the deployment offers it, an
   const [saved] = core.seen.filter((r) => r.url === "/v0/saved-queries");
   assert.deepEqual(saved.body.definition.expression, {
     kind: "described",
-    description: "Des grèves dans les ports",
+    description: "Strikes in the ports",
     sources: ["wire", "feed-b"],
   });
   const [sub] = core.seen.filter(
@@ -639,7 +639,7 @@ test("a described alert reaches the core only where the deployment offers it, an
           {
             key: "b",
             role: "body",
-            content: { kind: "text", text: "Les dockers cessent le travail." },
+            content: { kind: "text", text: "Dockers stop work." },
           },
         ],
       },
@@ -658,10 +658,10 @@ test("a described alert reaches the core only where the deployment offers it, an
   });
   const page = await call(`/app/alerts/${id}`);
   assert.equal(page.status, 200);
-  assert.equal(page.data.expression.description, "Des grèves dans les ports");
+  assert.equal(page.data.expression.description, "Strikes in the ports");
   assert.deepEqual(
     page.data.matches.map((m) => [m.title, m.score, m.threshold, m.terms]),
-    [["Les dockers cessent le travail.", 0.92, 0.5, []]],
+    [["Dockers stop work.", 0.92, 0.5, []]],
   );
 });
 
@@ -675,7 +675,7 @@ test("a preview asks the core about the newest articles with the alert's own rul
         version_id: `${id}v`,
         manifest: {
           parts: [
-            { key: "t", role: "title", content: { kind: "text", text: `Orage ${id}` } },
+            { key: "t", role: "title", content: { kind: "text", text: `Storm ${id}` } },
           ],
         },
       },
@@ -692,19 +692,19 @@ test("a preview asks the core about the newest articles with the alert's own rul
         evaluator: {},
         explanation: "Matched",
         part_keys: ["t"],
-        details: { kind: "keywords", terms: [{ term: "orage", part_keys: ["t"] }], fields: [] },
+        details: { kind: "keywords", terms: [{ term: "storm", part_keys: ["t"] }], fields: [] },
       },
     })),
   });
-  const keywords = { kind: "keywords", match: { all: [{ term: "orage" }, { not: { term: "sport" } }] } };
+  const keywords = { kind: "keywords", match: { all: [{ term: "storm" }, { not: { term: "sport" } }] } };
   const shown = await call("/app/alerts/preview", { expression: keywords, corpus_ids: ["private"] });
   assert.equal(shown.status, 200);
   assert.deepEqual(
     [shown.data.evaluated, shown.data.matched, shown.data.items.map((i) => [i.title, i.source])],
-    [50, 4, [["Orage r1", "wire"], ["Orage r2", "wire"], ["Orage r3", "wire"]]],
+    [50, 4, [["Storm r1", "wire"], ["Storm r2", "wire"], ["Storm r3", "wire"]]],
   );
   await call("/app/alerts/preview", {
-    expression: { kind: "described", description: "Des orages violents" },
+    expression: { kind: "described", description: "Violent storms" },
   });
   const asked = core.seen.filter((r) => r.url === "/v0/subscription-previews");
   assert.deepEqual(
@@ -712,7 +712,7 @@ test("a preview asks the core about the newest articles with the alert's own rul
     [
       [["home"], keywords, "alerts", 50],
       // Each article of a described preview is a paid classifier call.
-      [["home"], { kind: "described", description: "Des orages violents" }, "alerts", 20],
+      [["home"], { kind: "described", description: "Violent storms" }, "alerts", 20],
     ],
   );
   assert.ok(
@@ -727,8 +727,8 @@ test("the list is read once while the home corpus has not changed, and again onc
   const { core, call } = await start(t);
   const created = await call("/app/alerts", {
     idempotency_key: idem(),
-    name: "Orages",
-    expression: { kind: "keywords", match: { term: "orage" } },
+    name: "Storms",
+    expression: { kind: "keywords", match: { term: "storm" } },
   });
   const id = created.data.alert_id;
   const reads = () =>

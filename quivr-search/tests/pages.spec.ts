@@ -17,7 +17,7 @@ const pages = [
   { tab: "Alerts", route: "**/app/alerts" },
 ];
 
-test("chaque page annonce sa panne de la même façon et s’en remet, sur mobile", async ({
+test("each page reports its failure the same way and recovers, on mobile", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 375, height: 812 });
@@ -27,17 +27,17 @@ test("chaque page annonce sa panne de la même façon et s’en remet, sur mobil
       r.fulfill({
         status: 500,
         contentType: "application/json",
-        body: JSON.stringify({ message: "Panne simulée." }),
+        body: JSON.stringify({ message: "Simulated failure." }),
       }),
     );
-    // A tab's name also carries its badge ("Alertes 3, …"). The feed is
+    // A tab's name also carries its badge ("Alerts 3, …"). The feed is
     // read when the app opens, so its failure shows on the first load.
     const link = nav.getByRole("link", { name: new RegExp(`^${tab}`) });
     if (tab === "Feed") await page.goto("/");
     else await link.click();
     await expect(link).toHaveAttribute("aria-current", "page");
     const alert = page.getByRole("alert");
-    await expect(alert).toContainText("Panne simulée.");
+    await expect(alert).toContainText("Simulated failure.");
     await page.screenshot({
       path: info.outputPath(`${tab.toLowerCase()}-error-mobile.png`),
       fullPage: true,
@@ -66,7 +66,7 @@ test("chaque page annonce sa panne de la même façon et s’en remet, sur mobil
 // The design's Geist font comes from the app itself: the facade's policy
 // allows no other font origin, and the text renders in it on a phone and on
 // a desktop screen.
-test("le texte s’affiche en Geist, servi par l’application", async ({
+test("the text is drawn in Geist, served by the application", async ({
   page,
   baseURL,
 }) => {

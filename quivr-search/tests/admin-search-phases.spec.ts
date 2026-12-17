@@ -14,11 +14,11 @@ test.afterEach(async () => {
   await engine.close();
 });
 
-test("chaque phase d’une recherche a son p50 et son p95", async ({ page }) => {
+test("each phase of a search has its p50 and its p95", async ({ page }) => {
   await page.goto("/?view=admin");
   await page.getByRole("tab", { name: "Search" }).click();
   const panel = page.getByRole("region", { name: "Phases of a search" });
-  await expect(panel).toContainText("Sur les 42 dernières recherches");
+  await expect(panel).toContainText("over the last 42 searches");
   // Each phase of the fixture, with its p50 and p95, in the engine's order.
   for (const [phase, p50, p95] of [
     ["Routing", "1 ms", "2 ms"],

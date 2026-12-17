@@ -27,7 +27,7 @@ const segment = (start_ms, end_ms, text) => ({ part_key: "body-1", start_rune: 0
 test("transcriptOf keeps well-formed segments in time order and leaves out the rest", () => {
   const transcript = transcriptOf(extension([
     segment(8000, 9500, "  Second   passage. "),
-    segment(0, 4000, "Bonjour."),
+    segment(0, 4000, "Hello."),
     segment(5000, 4000, "Ends before it starts."),
     segment(-1, 100, "Negative."),
     segment(10000, 11000, "   "),
@@ -37,7 +37,7 @@ test("transcriptOf keeps well-formed segments in time order and leaves out the r
     language: "fr",
     duration_ms: 296000,
     segments: [
-      { start_ms: 0, end_ms: 4000, text: "Bonjour." },
+      { start_ms: 0, end_ms: 4000, text: "Hello." },
       { start_ms: 8000, end_ms: 9500, text: "Second passage." },
     ],
   });
@@ -53,11 +53,11 @@ test("transcriptOf keeps who speaks, in the declared order, leaves out speakers 
   const said = (start_ms, speaker, text) => ({ ...segment(start_ms, start_ms + 900, text), ...(speaker === undefined ? {} : { speaker }) });
   const transcript = transcriptOf(extension(
     [
-      said(3000, "speaker_2", "Troisième."),
-      said(0, " speaker_0 ", "Ouverture."),
-      said(1000, "Marie  Dupont", "Une question."),
-      said(2000, "", "Sans nom."),
-      said(4000, 7, "Pas un nom."),
+      said(3000, "speaker_2", "Third."),
+      said(0, " speaker_0 ", "Opening."),
+      said(1000, "Marie  Dupont", "One question."),
+      said(2000, "", "No name."),
+      said(4000, 7, "Not a name."),
     ],
     { speakers: ["speaker_0", "speaker_1", "speaker_0", 3, "  "] },
   ));
@@ -69,9 +69,9 @@ test("transcriptOf keeps who speaks, in the declared order, leaves out speakers 
   );
   assert.equal("speaker" in transcript.segments[2], false);
   // Not diarized: no speakers key, segments exactly as before.
-  const plain = transcriptOf(extension([segment(0, 900, "Bonjour.")]));
-  assert.deepEqual(plain, { language: "fr", duration_ms: 296000, segments: [{ start_ms: 0, end_ms: 900, text: "Bonjour." }] });
-  assert.equal(transcriptOf(extension([segment(0, 900, "Bonjour.")], { speakers: [] })).speakers, undefined);
+  const plain = transcriptOf(extension([segment(0, 900, "Hello.")]));
+  assert.deepEqual(plain, { language: "fr", duration_ms: 296000, segments: [{ start_ms: 0, end_ms: 900, text: "Hello." }] });
+  assert.equal(transcriptOf(extension([segment(0, 900, "Hello.")], { speakers: [] })).speakers, undefined);
 });
 
 test("transcriptOf keeps presorted input in time order and rebuilds first-heard speakers after a shuffle", () => {
@@ -135,7 +135,7 @@ test("speakers read as people: raw IDs counted from one, names kept, colours sta
   const speakers = Array.from({ length: 10 }, (_, i) => `speaker_${i}`);
   assert.equal(SPEAKER_TONES, 8);
   assert.deepEqual(speakers.map((s) => speakerTone(speakers, s)), [0, 1, 2, 3, 4, 5, 6, 7, 0, 1]);
-  assert.equal(speakerTone(speakers, "inconnu"), 0);
+  assert.equal(speakerTone(speakers, "unknown"), 0);
 });
 
 test("activeSegment lights the last segment started, through a pause, and none before the first", () => {

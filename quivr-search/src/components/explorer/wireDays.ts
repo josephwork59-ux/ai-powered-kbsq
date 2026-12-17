@@ -19,14 +19,14 @@ const format = (at: Date, formatter: Intl.DateTimeFormat) => {
   return Number.isNaN(at.getTime()) ? "" : formatter.format(at);
 };
 
-/** "22 décembre", the year added outside the current one. */
+/** "22 December", the year added outside the current one. */
 export function dayLabel(iso: string) {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return "No date";
   return (sameYear(at) ? dayFormat : datedFormat).format(at);
 }
 
-/** "Lundi 22 décembre", for a day's header in the list. */
+/** "Monday 22 December", for a day's header in the list. */
 function dayHeading(at: Date) {
   if (Number.isNaN(at.getTime())) return "No date";
   const label = (sameYear(at) ? headingFormat : datedHeadingFormat).format(at);

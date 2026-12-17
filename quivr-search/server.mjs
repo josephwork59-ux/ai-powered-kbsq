@@ -250,7 +250,7 @@ const images = createImages({
 });
 // The plugins the engine runs, for the Admin tab's Plugins section (THE-797).
 const plugins = activePlugins({ upstream: (...args) => upstream(...args) });
-// The Admin tab (THE-796) follows the Fil's change stream of the home corpus.
+// The Admin tab (THE-796) follows the Feed's change stream of the home corpus.
 const adminFor = (corpus) =>
   (admin ||= {
     corpus,
@@ -1299,7 +1299,7 @@ async function handle(req, res) {
         await agent.stream(req, res, body, { readable: await readable(), predicatesOf: (raw) => predicatesOf(raw) });
         return;
       }
-      // The Veille page: a snapshot and a live stream of the corpora picked
+      // The Feed page: a snapshot and a live stream of the corpora picked
       // (?corpora=a,b; the home corpus by default).
       if (path === "/app/feed" && req.method === "GET") {
         await send(res, 200, await views.snapshot(await picked(url.searchParams)));
@@ -1634,7 +1634,7 @@ async function handle(req, res) {
 }
 // SIGTERM (a deploy or a scale-down): stop taking new connections and new turns,
 // let the turns in flight finish within APP_DRAIN_MS, then close what is left (the
-// long-lived Fil and Explorer streams reconnect to another instance) and exit.
+// long-lived Feed and Explorer streams reconnect to another instance) and exit.
 const DRAIN_MS = Number(process.env.APP_DRAIN_MS) > 0 ? Number(process.env.APP_DRAIN_MS) : 25_000;
 process.once("SIGTERM", async () => {
   draining = true;

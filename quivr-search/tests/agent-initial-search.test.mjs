@@ -19,10 +19,10 @@ const cited = (message) => parts(message, "data-citation").map((p) => p.data.quo
  */
 const rewriting = ({ body }) => {
   if (synthesis(body)) {
-    return body.messages.some((m) => JSON.stringify(m.content).includes(ANCHOR)) ? say(`Il a ouvert le 3 mars 2025 [${handleOf(body, ANCHOR)}].`) : say("ABSTENTION");
+    return body.messages.some((m) => JSON.stringify(m.content).includes(ANCHOR)) ? say(`It opened on 3 March 2025 [${handleOf(body, ANCHOR)}].`) : say("ABSTENTION");
   }
   // One rewrite of its own, whatever it has been shown so far.
-  return JSON.stringify(body.messages).includes("inauguration") ? say("Recherche terminée.") : callTool("search", { query: "inauguration passerelle du port", language: "fr", published_from: "2025-04-01" });
+  return JSON.stringify(body.messages).includes("inauguration") ? say("Search finished.") : callTool("search", { query: "harbour walkway inauguration", language: "fr", published_from: "2025-04-01" });
 };
 
 test("the question as written is searched first, so what a model's own filtered rewrite misses is still cited", async (t) => {
@@ -37,7 +37,7 @@ test("the question as written is searched first, so what a model's own filtered 
   // The same model, the same script: the first search carried the answer.
   assert.equal(parts(withInitial.message, "data-citation").length, 1);
   assert.ok(!parts(withInitial.message, "data-caveat").some((p) => p.data.kind === "abstention"));
-  assert.match(withInitial.message.parts.find((p) => p.type === "text").text, /3 mars 2025 \[\d+\]/u);
+  assert.match(withInitial.message.parts.find((p) => p.type === "text").text, /3 March 2025 \[\d+\]/u);
   // The model's own search, filters included, still ran as it wrote it, after the question's.
   const sent = searches(on.mcpCalls);
   assert.equal(sent.length, 2);
@@ -45,7 +45,7 @@ test("the question as written is searched first, so what a model's own filtered 
 });
 
 test("the first search is exactly the question over the whole scope and the request's restrictions, nothing added", async (t) => {
-  const { url, mcpCalls, modelRequests } = await startAgent(t, { script: () => say("Fin."), env: { APP_AGENT_INITIAL_SEARCH: "true" } });
+  const { url, mcpCalls, modelRequests } = await startAgent(t, { script: () => say("Done."), env: { APP_AGENT_INITIAL_SEARCH: "true" } });
   const restricted = [{ field: "metadata.published_at", gte: "2025-03-01T00:00:00Z", lte: "2025-03-31T23:59:59Z" }];
   await ask(url, QUESTION, { corpora: ["crp_a"], modalities: ["text"], predicates: restricted });
   await ask(url, QUESTION);
@@ -62,7 +62,7 @@ test("the first search is exactly the question over the whole scope and the requ
 
 test("the first search spends one search of the budget and shows as one: the model gets the rest, and nothing goes over", async (t) => {
   const { url, mcpCalls, logs } = await startAgent(t, {
-    script: ({ body }) => (synthesis(body) ? say("ABSTENTION") : toolResults(body) < 4 ? callTool("search", { query: `variante ${toolResults(body)}` }) : say("Fin.")),
+    script: ({ body }) => (synthesis(body) ? say("ABSTENTION") : toolResults(body) < 4 ? callTool("search", { query: `variant ${toolResults(body)}` }) : say("Done.")),
     env: { APP_AGENT_INITIAL_SEARCH: "true" },
   });
   const { message } = await ask(url, QUESTION);
@@ -70,17 +70,17 @@ test("the first search spends one search of the budget and shows as one: the mod
   // fast: 3 searches. The question's, then two of the model's; the third it asks for is refused before the engine.
   assert.equal(searches(mcpCalls).length, 3);
   assert.deepEqual(parts(message, "data-step").filter((p) => p.data.kind === "search").map((p) => [p.data.status, p.data.query]), [
-    ["done", QUESTION], ["done", "variante 1"], ["done", "variante 2"], ["error", "variante 3"],
+    ["done", QUESTION], ["done", "variant 1"], ["done", "variant 2"], ["error", "variant 3"],
   ]);
   assert.equal(logs[0].tool_calls, 3);
   assert.ok(parts(message, "data-caveat").some((p) => p.data.kind === "budget_exhausted"));
 });
 
 test("a follow-up is not searched by the server: its words lean on the conversation, which only the model reads", async (t) => {
-  const { url, mcpCalls, modelRequests } = await startAgent(t, { script: () => say("Fin."), env: { APP_AGENT_INITIAL_SEARCH: "true" } });
+  const { url, mcpCalls, modelRequests } = await startAgent(t, { script: () => say("Done."), env: { APP_AGENT_INITIAL_SEARCH: "true" } });
   const earlier = [
     { id: "u0", role: "user", parts: [{ type: "text", text: QUESTION }] },
-    { id: "a0", role: "assistant", parts: [{ type: "text", text: "Le 3 mars 2025." }] },
+    { id: "a0", role: "assistant", parts: [{ type: "text", text: "On 3 March 2025." }] },
   ];
   await ask(url, "And who opened it?", { history: earlier });
 
@@ -90,7 +90,7 @@ test("a follow-up is not searched by the server: its words lean on the conversat
 
 test("what the first search finds is verified like any other passage: a withdrawn record is never cited", async (t) => {
   const { url } = await startAgent(t, {
-    script: ({ body }) => (synthesis(body) ? say(`Il a ouvert [${handleOf(body, ANCHOR)}].`) : say("Fin.")),
+    script: ({ body }) => (synthesis(body) ? say(`It opened [${handleOf(body, ANCHOR)}].`) : say("Done.")),
     lookup: async (items) => items.map((item, index) => ({ index, record: { record_id: item.record_id, source: { corpus_id: "crp_a" }, withdrawn: true, current_version_id: item.version_id } })),
     env: { APP_AGENT_INITIAL_SEARCH: "true" },
   });

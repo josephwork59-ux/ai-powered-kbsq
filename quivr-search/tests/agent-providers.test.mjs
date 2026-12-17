@@ -31,18 +31,18 @@ const ADAPTERS = [
 const toolOutputs = (body) => body.messages.filter((m) => m.role === "tool").length;
 const research = ({ body }) =>
   !body.tools?.length
-    ? say(`Le pont a ouvert [${handleOf(body, "Le pont à haubans a ouvert")}]. Les riverains l’ont salué [${handleOf(body, "Les riverains")}].`)
+    ? say(`The viaduct opened [${handleOf(body, "The cable viaduct opened")}]. Residents welcomed it [${handleOf(body, "Residents")}].`)
     : toolOutputs(body) === 0
-      ? callTool("search", { query: "pont haubans ouverture" })
+      ? callTool("search", { query: "cable viaduct opening" })
       : toolOutputs(body) === 1
-        ? callTool("read_record", readOf(body, "Le pont à haubans a ouvert"))
-        : say("Fin.");
+        ? callTool("read_record", readOf(body, "The cable viaduct opened"))
+        : say("Done.");
 const codePoints = (text, start, end) => Array.from(text).slice(start, end).join("");
 
 for (const { name, model, path } of ADAPTERS) {
   test(`${name}: the deployment is called on its own path with the wire its API needs`, async (t) => {
     const { url, modelRequests } = await startAgent(t, { env: ENV, script: research });
-    await ask(url, "Quand le pont a-t-il ouvert ?", { model });
+    await ask(url, "When did the viaduct service begin?", { model });
     assert.equal(modelRequests.length, 4);
     for (const request of modelRequests) {
       assert.equal(request.url, path);
@@ -71,7 +71,7 @@ for (const { name, model, path } of ADAPTERS) {
 
   test(`${name}: a multi-step turn continues statelessly, cites exactly, and totals its usage`, async (t) => {
     const { url, modelRequests, logs } = await startAgent(t, { env: ENV, script: research });
-    const { message } = await ask(url, "Quand le pont a-t-il ouvert ?", { model });
+    const { message } = await ask(url, "When did the viaduct service begin?", { model });
 
     // Each tool output goes back under the id of the call that asked for it, in the next request.
     const step = (n) => modelRequests[n].body;
@@ -95,7 +95,7 @@ for (const { name, model, path } of ADAPTERS) {
 
     // The answer's citations are the ledger's, with exact code point offsets.
     const [opening, neighbour] = parts(message, "data-citation").map((p) => p.data);
-    assert.deepEqual([opening.start, opening.end, neighbour.start, neighbour.end], [24, 95, 97, 133]);
+    assert.deepEqual([opening.start, opening.end, neighbour.start, neighbour.end], [24, 95, 97, 134]);
     for (const c of [opening, neighbour]) assert.equal(codePoints(BRIDGE_TEXT, c.start, c.end), c.quote);
     // Four generation steps (search, read, end of research, answer) at 120 tokens each.
     assert.deepEqual(message.metadata.usage, { steps: 4, total_tokens: 480, input_tokens: 400, output_tokens: 80, usage_reported: true, tool_calls: 2 });
@@ -116,8 +116,8 @@ for (const { name, model, path } of ADAPTERS) {
   // What an answer publishes: claims a verified passage backs, and nothing else, however the model wrote it.
   const answering = (write) => ({ body }) =>
     !body.tools?.length
-      ? write(handleOf(body, "Le pont à haubans a ouvert"), handleOf(body, "Les riverains"))
-      : [callTool("search", { query: "pont haubans ouverture", corpus_ids: ["crp_a"] }), say("Fin.")][toolOutputs(body)];
+      ? write(handleOf(body, "The cable viaduct opened"), handleOf(body, "Residents"))
+      : [callTool("search", { query: "cable viaduct opening", corpus_ids: ["crp_a"] }), say("Done.")][toolOutputs(body)];
   const visible = (message) => parts(message, "text").map((p) => p.text).join("");
   const caveats = (message) => parts(message, "data-caveat").map((p) => p.data.kind).sort();
   const markersOf = (text) => [...new Set([...text.matchAll(/\[(\d+)\]/gu)].map((m) => Number(m[1])))].sort();
@@ -125,10 +125,10 @@ for (const { name, model, path } of ADAPTERS) {
   test(`${name}: a mixed answer keeps the supported claims and loses the unsupported one with its marker`, async (t) => {
     const { url } = await startAgent(t, {
       env: ENV,
-      script: answering((a, b) => say(`Le pont a ouvert le 3 mars [${a}]. Il a coûté 40 millions [9]. Les riverains l’ont salué [${b}].`)),
+      script: answering((a, b) => say(`The viaduct opened on 3 March [${a}]. It cost 40 million [9]. Residents welcomed it [${b}].`)),
     });
-    const { message, raw } = await ask(url, "Que sait-on du pont ?", { model, modalities: ["text"] });
-    assert.equal(visible(message), "Le pont a ouvert le 3 mars [1]. Les riverains l’ont salué [2].");
+    const { message, raw } = await ask(url, "Which facts exist on viaduct works?", { model, modalities: ["text"] });
+    assert.equal(visible(message), "The viaduct opened on 3 March [1]. Residents welcomed it [2].");
     assert.ok(!raw.includes("40 millions"), "the unsupported claim is nowhere in the stream");
     // The citations are exactly the markers of the text: both directions.
     assert.deepEqual(parts(message, "data-citation").map((p) => p.data.handle).sort(), markersOf(visible(message)));
@@ -139,17 +139,17 @@ for (const { name, model, path } of ADAPTERS) {
 
   // A marker backs only the sentence it ends: an uncited sentence is never published under the next one's citation.
   const claims = (a, b) => ({
-    between: `Le pont a ouvert le 3 mars [${a}]. Les travaux ont coûté 40 millions. Les riverains ont salué l’ouverture [${b}].`,
-    around: `Il fait très beau. Le pont a ouvert le 3 mars [${a}]. Les travaux ont coûté 40 millions. Les riverains ont salué l’ouverture [${b}]. Merci de votre attention.`,
+    between: `The viaduct opened on 3 March [${a}]. The works cost 40 million. Residents welcomed the grand opening [${b}].`,
+    around: `The weather is very fine. The viaduct opened on 3 March [${a}]. The works cost 40 million. Residents welcomed the grand opening [${b}]. Thank you for reading.`,
   });
-  const GROUNDED = "Le pont a ouvert le 3 mars [1]. Les riverains ont salué l’ouverture [2]";
+  const GROUNDED = "The viaduct opened on 3 March [1]. Residents welcomed the grand opening [2]";
 
   test(`${name}: a complete answer loses every uncited sentence, before, between and after the cited ones`, async (t) => {
     for (const [where, count, shape] of [["between", 1, "between"], ["before, between and after", 3, "around"]]) {
       const { url } = await startAgent(t, { env: ENV, script: answering((a, b) => say(claims(a, b)[shape])) });
-      const { message, raw } = await ask(url, "Que sait-on du pont ?", { model, modalities: ["text"] });
+      const { message, raw } = await ask(url, "Which facts exist on viaduct works?", { model, modalities: ["text"] });
       assert.equal(visible(message), `${GROUNDED}.`, where);
-      for (const lost of ["40 millions", "très beau", "Merci"]) assert.ok(!raw.includes(lost), `${where}: ${lost}`);
+      for (const lost of ["40 millions", "very fine", "Thank you"]) assert.ok(!raw.includes(lost), `${where}: ${lost}`);
       assert.deepEqual(parts(message, "data-citation").map((p) => p.data.handle).sort(), markersOf(visible(message)), where);
       assert.equal(parts(message, "data-caveat").find((p) => p.data.kind === "unsupported_removed").data.count, count, `${where}: one per claim removed`);
     }
@@ -157,9 +157,9 @@ for (const { name, model, path } of ADAPTERS) {
 
   test(`${name}: an interrupted answer keeps the cited claims and none of the uncited ones, and says what was left out`, async (t) => {
     // Cut right after the later marker (held back), and after more text (settled, tail dropped).
-    for (const [where, rest] of [["right after the later marker", []], ["after more text", [" Puis les travaux ont coûté 40 millions."]]]) {
+    for (const [where, rest] of [["right after the later marker", []], ["after more text", [" Then the works cost 40 million."]]]) {
       const { url } = await startAgent(t, { env: ENV, script: answering((a, b) => ({ cutAfter: [claims(a, b).between.slice(0, -1), ...rest] })) });
-      const { message, chunks, raw } = await ask(url, "Que sait-on du pont ?", { model, modalities: ["text"] });
+      const { message, chunks, raw } = await ask(url, "Which facts exist on viaduct works?", { model, modalities: ["text"] });
       assert.equal(visible(message), GROUNDED, where);
       assert.ok(!raw.includes("40 millions"), where);
       assert.deepEqual(parts(message, "data-citation").map((p) => p.data.handle).sort(), [1, 2], where);
@@ -172,14 +172,14 @@ for (const { name, model, path } of ADAPTERS) {
   test(`${name}: an answer that is only markers backs nothing and is the fixed refusal, complete or interrupted`, async (t) => {
     for (const reply of ["[1]", "[1][2]", "[1]. [2]"]) {
       const { url } = await startAgent(t, { env: ENV, script: answering((a, b) => say(reply.replace("[1]", `[${a}]`).replace("[2]", `[${b}]`))) });
-      const { message } = await ask(url, "Que sait-on du pont ?", { model, modalities: ["text"] });
+      const { message } = await ask(url, "Which facts exist on viaduct works?", { model, modalities: ["text"] });
       assert.equal(visible(message), ABSTENTION_TEXT, reply);
       assert.equal(parts(message, "data-citation").length, 0, reply);
       assert.deepEqual(caveats(message), ["abstention"], "no claim was removed, so no claim count is reported");
     }
     // Interrupted after a bare marker: nothing was published, so no text and no citation, only the failure.
     const { url } = await startAgent(t, { env: ENV, script: answering((a) => ({ cutAfter: [`[${a}]`] })) });
-    const { message, chunks } = await ask(url, "Que sait-on du pont ?", { model, modalities: ["text"] });
+    const { message, chunks } = await ask(url, "Which facts exist on viaduct works?", { model, modalities: ["text"] });
     assert.equal(visible(message), "");
     assert.equal(parts(message, "data-citation").length, 0);
     assert.ok(chunks.some((c) => c.type === "error") && !chunks.some((c) => c.type === "text-start"));
@@ -187,28 +187,28 @@ for (const { name, model, path } of ADAPTERS) {
 
   // The same rules on text the way models write it: emphasis around a sentence, and numbered lists.
   const markdown = (a, b) => ({
-    bold: `Le pont a ouvert le 3 mars [${a}]. **Les travaux ont coûté 40 millions.** Les riverains ont salué l’ouverture [${b}].`,
-    italic: `Le pont a ouvert le 3 mars [${a}]. _Les travaux ont coûté 40 millions._ Les riverains ont salué l’ouverture [${b}].`,
-    quoted: `Le pont a ouvert le 3 mars [${a}]. « Les travaux ont coûté 40 millions. » Les riverains ont salué l’ouverture [${b}].`,
-    list: `1. Le pont a ouvert le 3 mars [${a}]\n2. Les travaux ont coûté 40 millions\n3. Les riverains ont salué l’ouverture [${b}]`,
+    bold: `The viaduct opened on 3 March [${a}]. **The works cost 40 million.** Residents welcomed the grand opening [${b}].`,
+    italic: `The viaduct opened on 3 March [${a}]. _The works cost 40 million._ Residents welcomed the grand opening [${b}].`,
+    quoted: `The viaduct opened on 3 March [${a}]. « The works cost 40 million. » Residents welcomed the grand opening [${b}].`,
+    list: `1. The viaduct opened on 3 March [${a}]\n2. The works cost 40 million\n3. Residents welcomed the grand opening [${b}]`,
     // An item that opens with an uncited sentence and ends with a cited one stays an item.
-    item: `1. Le pont a ouvert le 3 mars [${a}]\n2. **Les travaux ont coûté 40 millions.** Les riverains ont salué l’ouverture [${b}]`,
+    item: `1. The viaduct opened on 3 March [${a}]\n2. **The works cost 40 million.** Residents welcomed the grand opening [${b}]`,
   });
-  const ITEMS = "1. Le pont a ouvert le 3 mars [1]\n2. Les riverains ont salué l’ouverture [2]";
+  const ITEMS = "1. The viaduct opened on 3 March [1]\n2. Residents welcomed the grand opening [2]";
 
   test(`${name}: an uncited sentence in bold, italic or quotes is dropped like any other, complete or interrupted`, async (t) => {
     for (const shape of ["bold", "italic", "quoted"]) {
       const complete = await startAgent(t, { env: ENV, script: answering((a, b) => say(markdown(a, b)[shape])) });
-      const done = await ask(complete.url, "Que sait-on du pont ?", { model, modalities: ["text"] });
+      const done = await ask(complete.url, "Which facts exist on viaduct works?", { model, modalities: ["text"] });
       assert.equal(visible(done.message), `${GROUNDED}.`, shape);
       assert.ok(!done.raw.includes("40 millions"), `${shape}: complete`);
       assert.deepEqual(parts(done.message, "data-citation").map((p) => p.data.handle).sort(), markersOf(visible(done.message)), shape);
       assert.equal(parts(done.message, "data-caveat").find((p) => p.data.kind === "unsupported_removed").data.count, 1, shape);
 
       // Cut right after the later marker (held back), and after more text.
-      for (const [where, rest] of [["right after the later marker", []], ["after more text", [" **Puis ça a coûté 40 millions.**"]]]) {
+      for (const [where, rest] of [["right after the later marker", []], ["after more text", [" **Then it cost 40 million.**"]]]) {
         const interrupted = await startAgent(t, { env: ENV, script: answering((a, b) => ({ cutAfter: [markdown(a, b)[shape].slice(0, -1), ...rest] })) });
-        const cut = await ask(interrupted.url, "Que sait-on du pont ?", { model, modalities: ["text"] });
+        const cut = await ask(interrupted.url, "Which facts exist on viaduct works?", { model, modalities: ["text"] });
         assert.equal(visible(cut.message), GROUNDED, `${shape}: ${where}`);
         assert.ok(!cut.raw.includes("40 millions"), `${shape}: ${where}`);
         assert.deepEqual(parts(cut.message, "data-citation").map((p) => p.data.handle).sort(), [1, 2], `${shape}: ${where}`);
@@ -220,17 +220,17 @@ for (const { name, model, path } of ADAPTERS) {
 
   test(`${name}: an item that loses its first sentence keeps its number and its line, complete or interrupted`, async (t) => {
     const complete = await startAgent(t, { env: ENV, script: answering((a, b) => say(markdown(a, b).item)) });
-    const done = await ask(complete.url, "Que sait-on du pont ?", { model, modalities: ["text"] });
+    const done = await ask(complete.url, "Which facts exist on viaduct works?", { model, modalities: ["text"] });
     assert.equal(visible(done.message), ITEMS);
     assert.ok(!done.raw.includes("40 millions"));
     assert.deepEqual(parts(done.message, "data-citation").map((p) => p.data.handle).sort(), [1, 2]);
     assert.equal(parts(done.message, "data-caveat").find((p) => p.data.kind === "unsupported_removed").data.count, 1);
     // Cut right after the later marker (held back), and after more text (the next item, uncited).
-    for (const [where, rest] of [["right after the later marker", []], ["after more text", ["\n3. **Merci de votre attention.**"]]]) {
+    for (const [where, rest] of [["right after the later marker", []], ["after more text", ["\n3. **Thank you for reading.**"]]]) {
       const interrupted = await startAgent(t, { env: ENV, script: answering((a, b) => ({ cutAfter: [markdown(a, b).item, ...rest] })) });
-      const cut = await ask(interrupted.url, "Que sait-on du pont ?", { model, modalities: ["text"] });
+      const cut = await ask(interrupted.url, "Which facts exist on viaduct works?", { model, modalities: ["text"] });
       assert.equal(visible(cut.message), ITEMS, where);
-      assert.ok(!cut.raw.includes("40 millions") && !cut.raw.includes("Merci"), where);
+      assert.ok(!cut.raw.includes("40 millions") && !cut.raw.includes("Thank you"), where);
       assert.deepEqual(parts(cut.message, "data-citation").map((p) => p.data.handle).sort(), [1, 2], where);
       assert.ok(citedWithText(cut.chunks), where);
       assert.equal(parts(cut.message, "data-caveat").find((p) => p.data.kind === "unsupported_removed").data.count, 1 + rest.length, where);
@@ -241,7 +241,7 @@ for (const { name, model, path } of ADAPTERS) {
     // Complete: the fixed refusal, no citation, and no claim was removed so no count.
     for (const reply of ["1. [1]\n2. [2]", "1) [1]\n2) [2]", "- [1]\n- [2]"]) {
       const { url } = await startAgent(t, { env: ENV, script: answering((a, b) => say(reply.replace("[1]", `[${a}]`).replace("[2]", `[${b}]`))) });
-      const { message } = await ask(url, "Que sait-on du pont ?", { model, modalities: ["text"] });
+      const { message } = await ask(url, "Which facts exist on viaduct works?", { model, modalities: ["text"] });
       assert.equal(visible(message), ABSTENTION_TEXT, JSON.stringify(reply));
       assert.equal(parts(message, "data-citation").length, 0, JSON.stringify(reply));
       assert.deepEqual(caveats(message), ["abstention"], JSON.stringify(reply));
@@ -249,24 +249,24 @@ for (const { name, model, path } of ADAPTERS) {
     // Interrupted, in the item's marker, after it, or after the first item: nothing was published, only the failure.
     for (const cut of ["1. [1]\n2. [2", "1. [1]\n2. [2]", "1. [1]\n2."]) {
       const { url } = await startAgent(t, { env: ENV, script: answering((a, b) => ({ cutAfter: [cut.replace("[1]", `[${a}]`).replace("[2", `[${b}`)] })) });
-      const { message, chunks } = await ask(url, "Que sait-on du pont ?", { model, modalities: ["text"] });
+      const { message, chunks } = await ask(url, "Which facts exist on viaduct works?", { model, modalities: ["text"] });
       assert.equal(visible(message), "", JSON.stringify(cut));
       assert.equal(parts(message, "data-citation").length, 0, JSON.stringify(cut));
       assert.ok(chunks.some((c) => c.type === "error") && !chunks.some((c) => c.type === "text-start"), JSON.stringify(cut));
     }
     // Real content in a numbered list: the cited items stay numbered, the uncited one goes and is counted.
     const { url } = await startAgent(t, { env: ENV, script: answering((a, b) => say(markdown(a, b).list)) });
-    const done = await ask(url, "Que sait-on du pont ?", { model, modalities: ["text"] });
-    assert.equal(visible(done.message), "1. Le pont a ouvert le 3 mars [1]\n3. Les riverains ont salué l’ouverture [2]");
+    const done = await ask(url, "Which facts exist on viaduct works?", { model, modalities: ["text"] });
+    assert.equal(visible(done.message), "1. The viaduct opened on 3 March [1]\n3. Residents welcomed the grand opening [2]");
     assert.ok(!done.raw.includes("40 millions"));
     assert.deepEqual(parts(done.message, "data-citation").map((p) => p.data.handle).sort(), [1, 2]);
     assert.equal(parts(done.message, "data-caveat").find((p) => p.data.kind === "unsupported_removed").data.count, 1);
     // Interrupted with content in the list: both cited items, their citations, then the failure; the uncited item never.
-    for (const [where, rest] of [["right after the later marker", []], ["after another item", ["\n4. Merci de votre attention"]]]) {
+    for (const [where, rest] of [["right after the later marker", []], ["after another item", ["\n4. Thank you for reading"]]]) {
       const interrupted = await startAgent(t, { env: ENV, script: answering((a, b) => ({ cutAfter: [markdown(a, b).list, ...rest] })) });
-      const cut = await ask(interrupted.url, "Que sait-on du pont ?", { model, modalities: ["text"] });
-      assert.equal(visible(cut.message), "1. Le pont a ouvert le 3 mars [1]\n3. Les riverains ont salué l’ouverture [2]", where);
-      assert.ok(!cut.raw.includes("40 millions") && !cut.raw.includes("Merci"), where);
+      const cut = await ask(interrupted.url, "Which facts exist on viaduct works?", { model, modalities: ["text"] });
+      assert.equal(visible(cut.message), "1. The viaduct opened on 3 March [1]\n3. Residents welcomed the grand opening [2]", where);
+      assert.ok(!cut.raw.includes("40 millions") && !cut.raw.includes("Thank you"), where);
       assert.deepEqual(parts(cut.message, "data-citation").map((p) => p.data.handle).sort(), [1, 2], where);
       assert.ok(citedWithText(cut.chunks), where);
       assert.equal(parts(cut.message, "data-caveat").find((p) => p.data.kind === "unsupported_removed").data.count, 1 + rest.length, where);
@@ -274,11 +274,11 @@ for (const { name, model, path } of ADAPTERS) {
   });
 
   test(`${name}: an answer none of whose claims is backed is the fixed refusal, never the claim`, async (t) => {
-    for (const reply of ["Le pont a ouvert en juillet [9].", "Le pont a ouvert en juillet."]) {
+    for (const reply of ["The viaduct opened in July [9].", "The viaduct opened in July."]) {
       const { url } = await startAgent(t, { env: ENV, script: answering(() => say(reply)) });
-      const { message, raw } = await ask(url, "Quand le pont a-t-il ouvert ?", { model, modalities: ["text"] });
+      const { message, raw } = await ask(url, "When did the viaduct service begin?", { model, modalities: ["text"] });
       assert.equal(visible(message), ABSTENTION_TEXT, reply);
-      assert.ok(!raw.includes("juillet"));
+      assert.ok(!raw.includes("July"));
       assert.equal(parts(message, "data-citation").length, 0);
       assert.deepEqual(caveats(message), ["abstention", "unsupported_removed"]);
     }
@@ -286,14 +286,14 @@ for (const { name, model, path } of ADAPTERS) {
 
   test(`${name}: a provider failure after a verified claim leaves text and citations that agree, then reports the failure`, async (t) => {
     // Cut right after the marker (the claim is still held back) and after more text (the claim has been settled).
-    for (const [where, rest] of [["right after the marker", []], ["after more text", [" puis il a coûté très cher"]]]) {
+    for (const [where, rest] of [["right after the marker", []], ["after more text", [" then it cost a great deal"]]]) {
       const { url, logs } = await startAgent(t, {
         env: ENV,
-        script: answering((a) => ({ cutAfter: [`Le pont a ouvert le 3 mars [${a}]`, ...rest] })),
+        script: answering((a) => ({ cutAfter: [`The viaduct opened on 3 March [${a}]`, ...rest] })),
       });
-      const { message, chunks, raw } = await ask(url, "Quand le pont a-t-il ouvert ?", { model, modalities: ["text"] });
-      assert.equal(visible(message), "Le pont a ouvert le 3 mars [1]", where);
-      assert.ok(!raw.includes("coûté"), where);
+      const { message, chunks, raw } = await ask(url, "When did the viaduct service begin?", { model, modalities: ["text"] });
+      assert.equal(visible(message), "The viaduct opened on 3 March [1]", where);
+      assert.ok(!raw.includes("cost"), where);
       assert.deepEqual(parts(message, "data-citation").map((p) => p.data.handle), [1], where);
       // The citation follows the text that carries its marker, and only then does the failure come.
       assert.ok(citedWithText(chunks), `${where}: ${chunks.map((c) => c.type).join()}`);
@@ -305,17 +305,17 @@ for (const { name, model, path } of ADAPTERS) {
   test(`${name}: a marker that only a removed tag carried does not count, so no citation is published for it`, async (t) => {
     const { url } = await startAgent(t, {
       env: ENV,
-      script: answering((a) => say(`<span title="[${a}]">Le pont a ouvert le 3 mars</span>.`)),
+      script: answering((a) => say(`<span title="[${a}]">The viaduct opened on 3 March</span>.`)),
     });
-    const { message, raw } = await ask(url, "Quand le pont a-t-il ouvert ?", { model, modalities: ["text"] });
+    const { message, raw } = await ask(url, "When did the viaduct service begin?", { model, modalities: ["text"] });
     assert.equal(visible(message), ABSTENTION_TEXT);
-    assert.ok(!raw.includes("<span") && !raw.includes("Le pont a ouvert le 3 mars"));
+    assert.ok(!raw.includes("<span") && !raw.includes("The viaduct opened on 3 March"));
     assert.equal(parts(message, "data-citation").length, 0);
   });
 
   test(`${name}: no reasoning, encrypted reasoning, key or provider text reaches a browser or a log`, async (t) => {
     const { url, logs } = await startAgent(t, { env: ENV, script: research });
-    const { chunks, raw } = await ask(url, "Quand le pont a-t-il ouvert ?", { model });
+    const { chunks, raw } = await ask(url, "When did the viaduct service begin?", { model });
     const everything = raw + JSON.stringify(logs);
     for (const secret of [REASONING_CANARY, ENCRYPTED_REASONING, STUB_MODEL_KEY, STUB_KEY, "rs_stub", "resp_stub", "call_0_0"])
       assert.ok(!everything.includes(secret), `leaked ${secret}`);
@@ -327,10 +327,10 @@ for (const { name, model, path } of ADAPTERS) {
     const reached = new Promise((resolve) => (arrived = resolve));
     const { url, modelRequests, logs } = await startAgent(t, {
       env: ENV,
-      script: () => ({ ...callTool("search", { query: "pont" }), hold: reached.then(() => new Promise(() => {})) }),
+      script: () => ({ ...callTool("search", { query: "viaduct" }), hold: reached.then(() => new Promise(() => {})) }),
     });
     const leave = new AbortController();
-    const asked = ask(url, "Quoi ?", { model, signal: leave.signal }).catch(() => undefined);
+    const asked = ask(url, "What?", { model, signal: leave.signal }).catch(() => undefined);
     const deadline = AbortSignal.timeout(5000);
     while (!modelRequests.length) {
       if (deadline.aborted) assert.fail("the provider was never called");
@@ -354,16 +354,16 @@ test("a deployment that cannot call tools on Chat Completions fails as the live 
   const echo = "PROVIDER-ECHO-CANARY-3318";
   const errors = t.mock.method(console, "error", () => undefined);
   const { url, logs } = await startAgent(t, {
-    script: ({ body }) => (body.tools?.length ? { fail: { status: 400, message: `tools are not supported: ${echo}` } } : say("Rien.")),
+    script: ({ body }) => (body.tools?.length ? { fail: { status: 400, message: `tools are not supported: ${echo}` } } : say("Nothing.")),
   });
-  const { message, raw } = await ask(url, "Quoi ?", { model: "model-b" }).catch((error) => ({ message: undefined, raw: String(error) }));
+  const { message, raw } = await ask(url, "What?", { model: "model-b" }).catch((error) => ({ message: undefined, raw: String(error) }));
   assert.ok(!raw.includes(echo));
   assert.ok(!(message ? JSON.stringify(message) : "").includes(echo));
   assert.equal(logs.length, 1);
   assert.deepEqual([logs[0].outcome, logs[0].error_status], ["error", 400]);
   assert.ok(!JSON.stringify(logs).includes(echo));
   assert.ok(!JSON.stringify(errors.mock.calls.map((c) => c.arguments.map(String))).includes(echo), "the provider's text is not printed to the server console");
-  const sse = await (await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: "model-b", messages: [{ role: "user", parts: [{ type: "text", text: "Quoi ?" }] }] }) })).text();
+  const sse = await (await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: "model-b", messages: [{ role: "user", parts: [{ type: "text", text: "What?" }] }] }) })).text();
   assert.match(sse, /"type":"error","errorText":"The agent could not finish the search\. Try again in a moment\."/u);
   assert.ok(!sse.includes(echo));
 });
@@ -372,6 +372,6 @@ test("the session shows the allowlist only: which API a deployment uses is not p
   const { agent, url } = await startAgent(t, { env: ENV });
   assert.deepEqual(agent.sessionFields(), { agent_enabled: true, agent_models: ["model-a", "model-b"], agent_default_model: "model-a" });
   assert.ok(!JSON.stringify(agent.sessionFields()).includes("responses"));
-  const refused = await post(url, { model: "model-c", messages: [{ role: "user", parts: [{ type: "text", text: "Bonjour" }] }] });
+  const refused = await post(url, { model: "model-c", messages: [{ role: "user", parts: [{ type: "text", text: "Hello" }] }] });
   assert.equal(refused.status, 400);
 });

@@ -231,7 +231,7 @@ const PARTS: Record<string, string> = {
   caption: "a caption",
 };
 
-/** « orage » dans le titre et le texte */
+/** “storm” in the title and the text */
 export function whereFound(parts: string[]): string {
   const names = [...new Set(parts.map((p) => PARTS[p] || `“${p}”`))];
   if (!names.length) return "";
@@ -240,7 +240,7 @@ export function whereFound(parts: string[]): string {
     : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
-/** 0.97 → « 0,97 » */
+/** 0.97 → “0.97” */
 export const score = (value: number) =>
   value.toLocaleString("en-GB", {
     minimumFractionDigits: 2,

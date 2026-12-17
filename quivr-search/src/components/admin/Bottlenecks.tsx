@@ -1,4 +1,4 @@
-// Goulots (THE-797): where documents spend their time. The pipeline, one
+// Bottlenecks (THE-797): where documents spend their time. The pipeline, one
 // card per step in order, with its p50 and p95 on a scale shared by every
 // step, the documents waiting at it, and one sentence naming the step that
 // slows things down now, judged against that step's own usual time.
