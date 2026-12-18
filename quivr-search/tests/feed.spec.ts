@@ -202,11 +202,8 @@ test("an empty feed explains how to add a source or a text", async ({
     path: info.outputPath("feed-empty.png"),
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Add text" }).last().click();
-  await expect(
-    page.getByRole("dialog", { name: "Add text" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
+  // Texts are added from the Sources tab, where the button below leads.
+  await expect(page.getByRole("button", { name: "Add text" })).toHaveCount(0);
   await page.getByRole("button", { name: "Add a source" }).click();
   await expect(
     page.getByRole("heading", { name: "Sources", level: 1 }),

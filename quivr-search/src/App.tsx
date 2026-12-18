@@ -882,7 +882,6 @@ function Dashboard({
               onSourcesOpen={() => void sources.reload()}
               reading={reading}
               scroller={scroller}
-              onAdd={() => setAdding(true)}
               onAlerts={() => {
                 setDoc(null);
                 setView("alerts");
@@ -958,7 +957,6 @@ function Dashboard({
                 setVersion(null);
                 open(record, target);
               }}
-              onAdd={() => setAdding(true)}
               onSources={() => {
                 setOpenSource(null);
                 setView("sources");

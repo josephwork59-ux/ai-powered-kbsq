@@ -12,7 +12,7 @@ import {
   type CSSProperties,
   type RefObject,
 } from "react";
-import { Broadcast, Coins, NotePencil, Plus } from "@phosphor-icons/react";
+import { Broadcast, Coins, Plus } from "@phosphor-icons/react";
 import { APIError, search, tokenize } from "../../lib/search";
 import { randomKey } from "../../lib/key";
 import { asPercent, elapsed, explain, paid, type Why } from "../../lib/deep";
@@ -123,7 +123,6 @@ export function FeedPage({
   onSourcesOpen,
   reading,
   scroller,
-  onAdd,
   onAlerts,
   onSources,
   notify,
@@ -159,7 +158,6 @@ export function FeedPage({
   onSourcesOpen: () => void;
   reading: ReturnType<typeof useReadState>;
   scroller: RefObject<HTMLDivElement | null>;
-  onAdd: () => void;
   onAlerts: () => void;
   onSources: (connectorId?: string) => void;
   notify: (text: string) => void;
@@ -1123,14 +1121,10 @@ export function FeedPage({
                     <Plus size={17} weight="bold" aria-hidden="true" />
                     Add a source
                   </button>
-                  <button className="button" onClick={onAdd}>
-                    <NotePencil size={17} aria-hidden="true" />
-                    Add text
-                  </button>
                 </>
               }
             >
-              Add a source, such as an RSS feed, or paste a text. Each new article appears here within seconds, without reloading the page.
+              Add a source, such as an RSS feed, or paste a text from the Sources tab. Each new article appears here within seconds, without reloading the page.
             </EmptyState>
           )}
           {query && (

@@ -95,7 +95,6 @@ export function AdminView({
   selected,
   onSelect,
   onOpen,
-  onAdd,
   onSources,
   onUnauthorized,
 }: {
@@ -106,7 +105,6 @@ export function AdminView({
   selected: string | null;
   onSelect: (version: string | null) => void;
   onOpen: (record: string, version: string) => void;
-  onAdd: () => void;
   onSources: () => void;
   onUnauthorized: () => void;
 }) {
@@ -272,7 +270,6 @@ export function AdminView({
                   selected={selected}
                   onSelect={onSelect}
                   onOpen={onOpen}
-                  onAdd={onAdd}
                   onSources={onSources}
                   onUnauthorized={onUnauthorized}
                 />
@@ -303,7 +300,6 @@ function FlowSection({
   selected,
   onSelect,
   onOpen,
-  onAdd,
   onSources,
   onUnauthorized,
 }: {
@@ -317,7 +313,6 @@ function FlowSection({
   selected: string | null;
   onSelect: (version: string | null) => void;
   onOpen: (record: string, version: string) => void;
-  onAdd: () => void;
   onSources: () => void;
   onUnauthorized: () => void;
 }) {
@@ -364,16 +359,13 @@ function FlowSection({
             title="No documents yet"
             actions={
               <>
-                <button type="button" className="button primary" onClick={onAdd}>
-                  Add text
-                </button>
-                <button type="button" className="button" onClick={onSources}>
+                <button type="button" className="button primary" onClick={onSources}>
                   Add a source
                 </button>
               </>
             }
           >
-            Each document appears here as soon as it is received, then moves forward step by step: read, split, searchable, vectors, alerts. Add a text to watch it go through.
+            Each document appears here as soon as it is received, then moves forward step by step: read, split, searchable, vectors, alerts. Add a text from the Sources tab to watch it go through.
           </EmptyState>
         ) : (
           <div className="flow-table">
