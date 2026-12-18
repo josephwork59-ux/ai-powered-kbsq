@@ -1,0 +1,43 @@
+{/* Generated from the plugin manifest and scripts/plugin_catalog.toml. Run make docs-site. */}
+
+export const plugin = {
+  "id": "office-text",
+  "version": "0.1.0",
+  "apiRange": ">=0.1.0 <0.2.0",
+  "contributions": [
+    "normalizer"
+  ],
+  "role": "Formats",
+  "maturity": "experimental",
+  "needs": "DOCX, PPTX or XLSX file",
+  "source": "https://github.com/The-Vibe-Company/quivr/tree/main/plugins/office-text",
+  "settings": [
+    {
+      "key": "include_source",
+      "type": "boolean",
+      "required": false
+    },
+    {
+      "key": "max_input_bytes",
+      "type": "integer",
+      "required": false
+    },
+    {
+      "key": "max_parts",
+      "type": "integer",
+      "required": false
+    },
+    {
+      "key": "max_text_bytes",
+      "type": "integer",
+      "required": false
+    },
+    {
+      "key": "max_unpacked_bytes",
+      "type": "integer",
+      "required": false
+    }
+  ],
+  "sources": [],
+  "secrets": []
+};

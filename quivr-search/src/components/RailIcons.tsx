@@ -87,6 +87,15 @@ export const PlusIcon = ({ size = 21 }: { size?: number }) => (
   </Icon>
 );
 
+export const FileUploadIcon = ({ size = 21 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+    <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" />
+    <path d="M12 11v6" />
+    <path d="M9.5 13.5l2.5 -2.5l2.5 2.5" />
+  </Icon>
+);
+
 export const SunIcon = ({ size = 20 }: { size?: number }) => (
   <Icon size={size}>
     <path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" />

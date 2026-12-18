@@ -211,12 +211,18 @@ const indexFor = (corpus) => {
   return catalogFor(corpus);
 };
 const readable = (options) => corpora.readable(options);
+const UPLOAD_ROUTES = {
+  "/app/uploads/image": "image",
+  "/app/uploads/audio": "audio",
+  "/app/uploads/document": "document",
+};
 const uploadMedia = createMediaUpload({
   upstream,
   written,
+  // Queries read any corpus the app reads; additions go to My documents or one of its folders.
   async authorizeCorpus(mode, requested, home) {
     const corpus = requested || home;
-    const allowed = mode === "query" ? (await readable()).includes(corpus) : corpus === home;
+    const allowed = mode === "query" ? (await readable()).includes(corpus) : await corpora.writable(corpus);
     if (!allowed) throw fail(403, "Corpus not allowed.");
     return corpus;
   },
@@ -1264,6 +1270,8 @@ async function handle(req, res) {
       path.startsWith("/app/sources/logo/") ||
       path === "/app/uploads/image" ||
       path === "/app/uploads/audio" ||
+      path === "/app/uploads/document" ||
+      path === "/app/folders" ||
       path === "/app/feed" ||
       path === "/app/feed/stream" ||
       path === "/app/feed/page" ||
@@ -1506,9 +1514,16 @@ async function handle(req, res) {
         response = await removeSource(req, id);
       else if (path === "/app/sources/rename" && req.method === "POST")
         response = await renameSource(req, id);
-      else if ((path === "/app/uploads/image" || path === "/app/uploads/audio") && req.method === "POST") {
+      else if (path === "/app/folders" && req.method === "GET") {
+        const items = await corpora.folders({ fresh: url.searchParams.get("fresh") === "1" });
+        response = { status: 200, data: { home: { corpus_id: id, name: HOME_NAME }, items } };
+      } else if (path === "/app/folders" && req.method === "POST") {
+        const body = await jsonBody(req);
+        const folder = await corpora.createFolder(body.path);
+        response = { status: folder.created ? 201 : 200, data: { corpus_id: folder.corpus_id, path: folder.path } };
+      } else if (UPLOAD_ROUTES[path] && req.method === "POST") {
         response = await uploadMedia(req, {
-          kind: path === "/app/uploads/audio" ? "audio" : "image",
+          kind: UPLOAD_ROUTES[path],
           params: url.searchParams,
           homeCorpus: id,
           signal: abortOnDisconnect(req, res).signal,
@@ -1571,10 +1586,11 @@ async function handle(req, res) {
               history.note(record[1], response.data.version_id, response.data.accepted_at);
           }
         } else if (receipt) {
+          // Receipts of what the app adds: to My documents or one of its folders.
           response = await upstream(path);
           if (
             response.status < 500 &&
-            (response.status !== 200 || response.data.source?.corpus_id !== id)
+            (response.status !== 200 || !(await corpora.writable(response.data.source?.corpus_id)))
           )
             throw fail(404, "Added text not found.");
         }

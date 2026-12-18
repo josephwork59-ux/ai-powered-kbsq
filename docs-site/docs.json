@@ -102,6 +102,7 @@
               "plugins/audio-transcribe",
               "plugins/image-metadata",
               "plugins/newsml-g2",
+              "plugins/office-text",
               "plugins/pdf-text"
             ]
           },

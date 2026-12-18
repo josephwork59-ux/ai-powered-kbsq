@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "office-text"
+version = "0.1.0"
+description = "Quivr normalizer: the text of DOCX, PPTX and XLSX files."
+requires-python = ">=3.12"
+license = "MIT"
+# The Quivr Plugin SDK is installed from the Quivr repository (see README.md).
+# Office Open XML is read with the standard library only (zipfile, xml.etree).
+dependencies = ["quivr-plugin-sdk>=0.1,<0.7"]
+
+[tool.setuptools]
+packages = ["office_text"]

@@ -19,6 +19,7 @@ import {
   ExplorerIcon,
   FeedIcon,
   MoonIcon,
+  FileUploadIcon,
   PlusIcon,
   SearchIcon,
   SourcesIcon,
@@ -75,6 +76,7 @@ const loaders = {
     return view;
   }),
   addText: reuseLoad(() => import("./components/AddText")),
+  uploadDocument: reuseLoad(() => import("./components/UploadDocument")),
   // The agent's chunk (the AI SDK, Streamdown, its styles) loads only when
   // the facade serves the agent, and never on the idle prefetch.
   agent: reuseLoad(() => import("./components/agent/AgentView")),
@@ -90,6 +92,7 @@ const ExplorerView = lazy(() =>
 );
 const AgentView = lazy(() => loaders.agent().then((m) => ({ default: m.AgentView })));
 const AddText = lazy(() => loaders.addText().then((m) => ({ default: m.AddText })));
+const UploadDocument = lazy(() => loaders.uploadDocument().then((m) => ({ default: m.UploadDocument })));
 // The feed's filter with nothing picked (FeedPage's ALL), kept here so the
 // shell does not load the Feed's code to reset it.
 const ALL: Filter = { read: "all", alerts: [], sources: [] };
@@ -398,6 +401,7 @@ function Dashboard({
   const [filter, setFilter] = useState<Filter>(ALL);
   const [paused, setPaused] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [importingDocuments, setImportingDocuments] = useState(false);
   const [toast, setToast] = useState<{ text: string; at: number } | null>(
     null,
   );
@@ -492,11 +496,14 @@ function Dashboard({
   }, [backgroundReady]);
   const listedFor = useRef<string | undefined>(undefined);
   const inExplorer = view === "explorer";
+  // Bumped when documents are imported, since a new folder is a new corpus.
+  const [corporaRevision, setCorporaRevision] = useState(0);
+  const corporaChanged = useCallback(() => setCorporaRevision((n) => n + 1), []);
   useEffect(() => {
     // Recheck the readable corpus set on return to Explorer. Known values
     // can paint while this metadata request runs.
     const fresh = listedFor.current === corpus;
-    if (fresh && !inExplorer) return;
+    if (fresh && !inExplorer && !corporaRevision) return;
     const controller = new AbortController();
     const applyCorpora = (items: Corpus[]) => {
       listedFor.current = corpus;
@@ -543,7 +550,7 @@ function Dashboard({
         setCorporaRead(true);
       });
     return () => controller.abort();
-  }, [corpus, inExplorer, onUnauthorized, openExplored]);
+  }, [corpus, inExplorer, onUnauthorized, openExplored, corporaRevision]);
   useEffect(() => {
     const controller = new AbortController();
     Promise.resolve().then(() => {
@@ -618,7 +625,7 @@ function Dashboard({
       const typing =
         ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
         target.isContentEditable;
-      if (adding || document.querySelector("dialog[open]")) return;
+      if (adding || importingDocuments || document.querySelector("dialog[open]")) return;
       if (
         (event.key === "/" && !typing) ||
         ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k")
@@ -636,7 +643,7 @@ function Dashboard({
     };
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
-  }, [adding]);
+  }, [adding, importingDocuments]);
 
   // Articles an alert caught that this browser has not read yet, dated by
   // the facade's index (every catch, not only the feed's latest articles).
@@ -755,6 +762,16 @@ function Dashboard({
               >
                 <PlusIcon />
                 <span className="visually-hidden">Add text</span>
+              </button>
+              <button
+                type="button"
+                className="rail-tool"
+                data-tip="Import documents"
+                onPointerEnter={() => prefetchTab("uploadDocument")}
+                onClick={() => setImportingDocuments(true)}
+              >
+                <FileUploadIcon />
+                <span className="visually-hidden">Import documents</span>
               </button>
               <button
                 type="button"
@@ -942,6 +959,7 @@ function Dashboard({
               onAskAgent={agentOn ? askAgent : undefined}
               recordAnchor={recordAnchor}
               notify={notify}
+              onCorporaChanged={corporaChanged}
               onUnauthorized={onUnauthorized}
             />
           ) : page === "agent" ? (
@@ -1010,6 +1028,27 @@ function Dashboard({
                 setAdding(false);
                 open(record, version);
               }}
+            />
+          </Suspense>
+        </TabBoundary>
+      )}
+      {importingDocuments && (
+        <TabBoundary>
+          <Suspense
+            fallback={
+              <div className="toast-region" role="status">
+                <p className="toast">Loading…</p>
+              </div>
+            }
+          >
+            <UploadDocument
+              corpus={corpus}
+              onClose={() => setImportingDocuments(false)}
+              onAdded={() => {
+                corporaChanged();
+                notify("Documents imported. They appear in Explorer once their text is read.");
+              }}
+              onUnauthorized={onUnauthorized}
             />
           </Suspense>
         </TabBoundary>

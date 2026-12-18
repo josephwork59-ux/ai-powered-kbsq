@@ -1,0 +1,62 @@
+---
+title: "Office text"
+description: "Extract the text of Word, PowerPoint and Excel files so it can be searched."
+---
+
+import PluginHeader from "/snippets/PluginHeader.mdx"
+import { PluginSettings } from "/snippets/PluginSettings.jsx"
+import { plugin } from "/snippets/plugins/office-text.mdx"
+
+<PluginHeader plugin={plugin} />
+
+Office text reads Word, PowerPoint and Excel files between file upload and search.
+
+## What it does
+
+A format plugin turns a file into searchable parts. Office text reads the words in a `.docx` document, a `.pptx` presentation or an `.xlsx` workbook, so you can find the file by a phrase from a section, a slide, its speaker notes or a sheet.
+
+## Before you start
+
+Save older `.doc`, `.ppt` and `.xls` files in the newer format first: they use a different file format that this plugin does not read. Remove the password from protected files.
+
+## Enable it
+
+No packaged stack pins Office text yet. [Pin the plugin](/operate/manage-plugins#pin-a-plugin) with a required route for each of these media types:
+
+- `application/vnd.openxmlformats-officedocument.wordprocessingml.document`
+- `application/vnd.openxmlformats-officedocument.presentationml.presentation`
+- `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
+
+Run it with `quivr plugin dev --port 9901 plugins/office-text`, or with `python3 -m office_text` once the plugin and the Python Plugin SDK are installed.
+
+## Use it
+
+### Find a phrase on a slide
+
+1. Follow [Upload a file](/guides/add-content#upload-a-file) with the [sample presentation](https://github.com/The-Vibe-Company/quivr/blob/main/plugins/office-text/fixtures/sample.pptx). Use the presentation media type in both the upload and the document submission.
+2. When the receipt for your submission reports `availability.searchable: true`, use [keyword search](/guides/search#choose-a-mode) (`mode: lexical`) to look for “winter timetable”, a phrase from the speaker notes.
+3. Check that the search result has `part_key: slide-2`. The number is the slide's place in the presentation.
+
+## Settings
+
+<PluginSettings plugin={plugin} />
+
+When you omit these settings, the plugin reads files up to 32 MiB with up to 128 MiB of content once decompressed, keeps up to 64 parts and 131,072 bytes of UTF-8 text, and adds a reference to the original file.
+
+## What it produces
+
+- A Word document gives `section-<n>` parts, cut before each heading and wherever a section passes about 8 KiB.
+- A presentation gives one `slide-<n>` part per slide with text, followed by its speaker notes.
+- A workbook gives one `sheet-<n>` part per sheet with values: the sheet name, then one line per row with cells separated by tabs.
+- A `title` part holds the file's title from its properties, when it has one.
+
+## Limits and troubleshooting
+
+- Headers, footers, footnotes, comments, charts, embedded objects and pictures are not read, and there is no OCR.
+- Parts beyond the cap join the last part (`parts_merged`), and text beyond the byte cap is dropped (`text_truncated`).
+- A file without text keeps only its source reference with a `no_text` warning. With `include_source: false`, the same file fails.
+- A password-protected file fails with `encrypted_file`; a damaged file, or one whose content is not the declared format, fails with `corrupt_file`. [Upload a corrected file](/guides/add-content#upload-a-file) as a new version of the same document.
+
+## Related plugins
+
+[PDF text](/plugins/pdf-text) reads PDF pages. [Image metadata](/plugins/image-metadata) reads captions already embedded in photos.

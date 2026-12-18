@@ -1,0 +1,7 @@
+{
+  "description": "A small XLSX file built by scripts/make_fixtures.py.",
+  "input": {
+    "path": "sample.xlsx",
+    "media_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  }
+}

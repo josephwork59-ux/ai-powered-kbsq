@@ -119,6 +119,7 @@ excluded = [
 "plugins/newsroom-retrieve/README.md" = { audience = "plugin-author", kind = "concept", summary = "editorial hybrid retrieval and open-source cross-encoder reranking plugin" }
 "plugins/object-storage-archive/README.md" = { audience = "plugin-author", kind = "concept", summary = "stream immutable object-storage archives through upload grants" }
 "plugins/object-storage-prefix/README.md" = { audience = "plugin-author", kind = "concept", summary = "stream individual objects under an S3-compatible prefix with resumable checkpoints" }
+"plugins/office-text/README.md" = { audience = "plugin-author", kind = "guide", summary = "the DOCX, PPTX and XLSX normalizer, one Part per section, slide or sheet" }
 "plugins/pdf-text/README.md" = { audience = "plugin-author", kind = "guide", summary = "the reference PDF normalizer, one Part per page" }
 "plugins/push-source/README.md" = { audience = "plugin-author", kind = "guide", summary = "an offline instance-token push source and its certification" }
 "plugins/rss/README.md" = { audience = "plugin-author", kind = "guide", summary = "the first-party RSS and Atom connector plugin" }
@@ -176,12 +177,13 @@ excluded = [
 "plugins/core-retrieve/README.md" = 62
 "plugins/image-metadata/README.md" = 80
 "plugins/newsml-g2/README.md" = 122
+"plugins/office-text/README.md" = 80
 "plugins/pdf-text/README.md" = 120
 "plugins/push-source/README.md" = 21
 "plugins/rss/README.md" = 60
 "plugins/x-list/README.md" = 60
 "quivr-search/AGENTS.md" = 10
-"quivr-search/README.md" = 129
+"quivr-search/README.md" = 131
 "quivr-search/agent/README.md" = 47
 "scripts/eval-fixtures/research-agent/README.md" = 74
 "sdks/AGENTS.md" = 8

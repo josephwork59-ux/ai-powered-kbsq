@@ -1,9 +1,17 @@
+import { createHash } from "node:crypto";
+
 // The corpora the app reads (THE-1335): the home corpus, created by the
 // app itself for what is added through it, and the corpora QUIVR_APP_CORPORA names, found through the
 // engine by name or id. Nothing here outlives a reset of the engine's
 // databases: a home corpus that is gone is forgotten and created again, and
 // the names are revalidated on explicit refresh or when the cache expires.
 export const HOME_NAME = "My documents";
+// Subfolders of My documents are corpora of their own, named after their path:
+// "My documents / Finance / 2026". The app reads and writes them like the home corpus.
+export const FOLDER_SEPARATOR = " / ";
+const FOLDER_PREFIX = HOME_NAME + FOLDER_SEPARATOR;
+const MAX_FOLDER_DEPTH = 5;
+const MAX_FOLDER_SEGMENT = 64;
 const MAX_PAGES = 50;
 const CONFIGURED_TTL_MS = 60_000;
 const CHECK_MS = 30_000;
@@ -12,6 +20,31 @@ const RETRY_MS = 2_000;
 
 const failure = (status, message) => Object.assign(new Error(message), { status });
 
+/**
+ * The segments of a folder path typed by a person ("Finance / 2026" or
+ * "Finance/2026"), whitespace collapsed; a 400 failure says what is wrong.
+ */
+export function folderSegments(path) {
+  if (typeof path !== "string") throw failure(400, "Name the folder.");
+  const segments = path.split("/").map((segment) => segment.replace(/\s+/g, " ").trim());
+  if (!segments.some(Boolean)) throw failure(400, "Name the folder.");
+  if (segments.some((segment) => !segment)) throw failure(400, "A folder name cannot be empty.");
+  if (segments.length > MAX_FOLDER_DEPTH)
+    throw failure(400, `Folders go at most ${MAX_FOLDER_DEPTH} levels deep.`);
+  for (const segment of segments) {
+    if (segment.length > MAX_FOLDER_SEGMENT)
+      throw failure(400, `A folder name is at most ${MAX_FOLDER_SEGMENT} characters.`);
+    if (/[\x00-\x1f\x7f]/.test(segment)) throw failure(400, "A folder name cannot hold control characters.");
+    if (segment === "." || segment === "..") throw failure(400, "A folder cannot be named . or ..");
+  }
+  return segments;
+}
+
+/** The folder path of a corpus name ("Finance / 2026"), or "" when it is not a folder of My documents. */
+export function folderPath(name) {
+  return typeof name === "string" && name.startsWith(FOLDER_PREFIX) ? name.slice(FOLDER_PREFIX.length) : "";
+}
+
 export function homeCorpora({ upstream, configured = "", onDropped = () => {} }) {
   const entries = [...new Set(configured.split(",").map((entry) => entry.trim()).filter(Boolean))];
   let home;
@@ -19,6 +52,8 @@ export function homeCorpora({ upstream, configured = "", onDropped = () => {} })
   let checked;
   // The configured corpora found, and the lookup that refreshes them.
   let found = [];
+  // The folders of My documents found: { corpus_id, path }, sorted by path.
+  let folders = [];
   let expiresAt;
   let lookup;
 
@@ -36,8 +71,16 @@ export function homeCorpora({ upstream, configured = "", onDropped = () => {} })
       if (!cursor) break;
     }
     const matches = (entry) => listed.filter((c) => c.corpus_id === entry || c.name === entry);
+    const subfolders = listed
+      .map((c) => ({ corpus_id: c.corpus_id, path: folderPath(c.name) }))
+      .filter((folder) => folder.path)
+      .sort((a, b) => a.path.localeCompare(b.path));
     return {
-      ids: [...new Set(entries.flatMap((entry) => matches(entry).map((c) => c.corpus_id)))],
+      ids: [...new Set([
+        ...entries.flatMap((entry) => matches(entry).map((c) => c.corpus_id)),
+        ...subfolders.map((folder) => folder.corpus_id),
+      ])],
+      folders: subfolders,
       missing: entries.filter((entry) => !matches(entry).length),
     };
   }
@@ -54,6 +97,7 @@ export function homeCorpora({ upstream, configured = "", onDropped = () => {} })
         // A reset invalidates any lookup started against the old corpus list.
         if (lookup !== current) return refresh();
         expiresAt = Date.now() + CONFIGURED_TTL_MS;
+        folders = result.folders;
         replace(result.ids);
         return result;
       })
@@ -70,6 +114,7 @@ export function homeCorpora({ upstream, configured = "", onDropped = () => {} })
     home = undefined;
     checked = undefined;
     found = [];
+    folders = [];
     expiresAt = undefined;
     lookup = undefined;
     onDropped(dropped);
@@ -102,12 +147,19 @@ export function homeCorpora({ upstream, configured = "", onDropped = () => {} })
      */
     async readable({ fresh = false } = {}) {
       const id = await this.ready();
-      if (!entries.length) return [id];
       const resolved = expiresAt !== undefined;
+      // Without configured corpora, folders only add to the home corpus: an
+      // ordinary read never waits for them, nor fails when the engine does not
+      // list its corpora. The folders found so far are served while one lookup runs.
+      if (!entries.length && !fresh) {
+        if (!resolved || Date.now() >= expiresAt) void refresh().catch(() => {});
+        return [id, ...found.filter((other) => other !== id)];
+      }
       if (fresh || !resolved) {
         try {
           await refresh();
         } catch (error) {
+          if (!entries.length) return [id, ...found.filter((other) => other !== id)];
           if (!resolved) throw error;
           if (fresh && Date.now() >= expiresAt) replace([]);
         }
@@ -159,6 +211,50 @@ export function homeCorpora({ upstream, configured = "", onDropped = () => {} })
         if (there === null && age >= CHECK_MS) throw unavailable();
         return there ?? true;
       });
+    },
+    /** The folders of My documents, { corpus_id, path } sorted by path; `fresh` waits for a new list. */
+    async folders({ fresh = false } = {}) {
+      await this.readable({ fresh: fresh || expiresAt === undefined });
+      return folders;
+    },
+    /** Whether the app may add documents to this corpus: the home corpus or one of its folders. */
+    async writable(corpus) {
+      const id = await this.ready();
+      if (corpus === id) return true;
+      const known = (list) => list.some((folder) => folder.corpus_id === corpus);
+      return known(await this.folders()) || known(await this.folders({ fresh: true }));
+    },
+    /**
+     * Create a folder of My documents (idempotently, by its path, case
+     * ignored) and return it. Missing parent folders are created first, so
+     * every folder listed sits under one that is listed too.
+     */
+    async createFolder(path) {
+      await this.ready();
+      const segments = folderSegments(path);
+      const known = await this.folders({ fresh: true });
+      let made;
+      for (let depth = 1; depth <= segments.length; depth++) {
+        const wanted = segments.slice(0, depth).join(FOLDER_SEPARATOR);
+        const existing = known.find((folder) => folder.path.toLowerCase() === wanted.toLowerCase());
+        if (existing) {
+          made = { ...existing, created: false };
+          continue;
+        }
+        const name = HOME_NAME + FOLDER_SEPARATOR + wanted;
+        const response = await upstream("/v0/corpora", "POST", {
+          name,
+          idempotency_key: `quivr-web-folder.v1:${createHash("sha256").update(name).digest("hex").slice(0, 32)}`,
+        });
+        if (response.status !== 201) throw failure(response.status >= 500 ? 503 : 502, "The folder could not be created. Try again.");
+        made = { corpus_id: response.data.corpus_id, path: wanted, created: true };
+        known.push(made);
+      }
+      if (made.created) {
+        expiresAt = undefined;
+        await this.folders({ fresh: true }).catch(() => []);
+      }
+      return made;
     },
     /** The startup check: one line naming QUIVR_APP_CORPORA when an entry matches no corpus. */
     async check() {

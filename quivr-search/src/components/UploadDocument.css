@@ -1,0 +1,94 @@
+/* The document import dialog: the folder picker and the list of files sent. */
+.upload-documents .folder-picker {
+  margin-bottom: 18px;
+}
+.upload-documents .folder-picker .field-label {
+  margin-top: 0;
+}
+.folder-row,
+.folder-new {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.folder-new {
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.folder-row select,
+.folder-new input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+.folder-row select:focus-visible,
+.folder-new input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.folder-preview {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  font-size: var(--text-xs);
+}
+.upload-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  flex-shrink: 0;
+}
+.upload-dropzone[data-compact="true"] {
+  min-height: 0;
+  flex-direction: row;
+  padding: 12px 16px;
+}
+.upload-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.upload-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--subtle);
+}
+.upload-list .upload-audio-bar {
+  margin-top: 4px;
+}
+.upload-list-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--tint);
+  color: var(--accent);
+}
+.upload-list li[data-state="ready"] .upload-list-icon {
+  color: var(--success);
+}
+.upload-list li[data-state="failed"] .upload-list-icon,
+.upload-list li[data-state="blocked"] .upload-list-icon {
+  color: var(--error);
+}
+.upload-list li[data-state="failed"] .upload-preview-info {
+  color: var(--error);
+}

@@ -21,6 +21,7 @@ A source that comes enabled still needs an instance to tell Quivr what to collec
 | [Audio transcription](/plugins/audio-transcribe) | Formats | stable | An OpenAI-compatible transcription endpoint | No (Standalone Go plugin or manually started Railway worker binary) |
 | [Image metadata](/plugins/image-metadata) | Formats | stable | JPEG, PNG or WebP | Yes (Single Machine and Railway) |
 | [NewsML-G2](/plugins/newsml-g2) | Formats | stable | NewsML-G2 XML | Yes (Single Machine and Railway) |
+| [Office text](/plugins/office-text) | Formats | experimental | DOCX, PPTX or XLSX file | No (Pin it yourself; not yet in local dev or Railway) |
 | [PDF text](/plugins/pdf-text) | Formats | stable | PDF with selectable text | Yes (Single Machine and local dev, optional on Railway) |
 | [EmbeddingGemma 2](/plugins/multimodal-embed) | Embedding | stable | CPU for text, authenticated GPU endpoint for images | Yes (Single Machine (text), Railway when configured) |
 | [Legacy image ingestion](/plugins/crossmodal-image) | Embedding | superseded | Dedicated image routes | No (Manual pin) |
@@ -65,6 +66,9 @@ A source that comes enabled still needs an instance to tell Quivr what to collec
   </Card>
   <Card title="NewsML-G2" href="/plugins/newsml-g2">
     Read the text and metadata in IPTC NewsML-G2 news items and messages.
+  </Card>
+  <Card title="Office text" href="/plugins/office-text">
+    Extract the text of Word, PowerPoint and Excel files so it can be searched.
   </Card>
   <Card title="PDF text" href="/plugins/pdf-text">
     Extract selectable text from PDF pages so it can be searched.

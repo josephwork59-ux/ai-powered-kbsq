@@ -32,6 +32,7 @@ test -x "$work/venv/bin/python" || "$PYTHON" -m venv "$work/venv"
 editable_packages=(
   -e "$root/sdks/python"
   -e "$root/plugins/pdf-text"
+  -e "$root/plugins/office-text"
   -e "$root/plugins/newsml-g2"
   -e "$root/plugins/alerts"
   -e "$root/plugins/jev-rerank"
@@ -229,6 +230,17 @@ unit_pdf_text() {
   echo "quivr plugin test certified plugins/pdf-text: $work/pdf-text-contract-report.json"
 }
 
+unit_office_text() {
+  # plugins/office-text: unit tests (including fixture reproducibility) and
+  # Contract Runner certification of one fixture per routed media type.
+  cd "$root/plugins/office-text"
+  python3 -W error::ResourceWarning "$root/scripts/check.py" --unittest tests
+  "$quivr" plugin inspect . > "$work/office-text-inspect.log"
+  "$quivr" plugin test --fixture fixtures/sample-docx.json --fixture fixtures/sample-pptx.json --fixture fixtures/sample-xlsx.json --report "$work/office-text-contract-report.json" . > "$work/office-text-contract.log" 2>&1 || { cat "$work/office-text-contract.log"; exit 1; }
+  grep -q "^CERTIFIED" "$work/office-text-contract.log" || { cat "$work/office-text-contract.log"; exit 1; }
+  echo "quivr plugin test certified plugins/office-text: $work/office-text-contract-report.json"
+}
+
 unit_newsml_g2() {
   # NewsML-G2 owns field mapping/safety in its invocation tests; the Contract
   # Runner independently certifies both routed media types and deterministic replay.
@@ -314,6 +326,7 @@ schedule_units=(
   scaffold_demo
   scaffold_subscription
   pdf_text
+  office_text
   sdk_conformance
   scaffold_connector
   scaffold_push
@@ -331,6 +344,7 @@ replay_units=(
   push_source
   static_source
   pdf_text
+  office_text
   newsml_g2
   alerts
   jev_rerank

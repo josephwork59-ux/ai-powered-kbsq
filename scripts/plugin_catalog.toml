@@ -66,6 +66,15 @@ needs = "PDF with selectable text"
 enabled_by_default = true
 availability = "Single Machine and local dev, optional on Railway"
 
+[office-text]
+name = "Office text"
+role = "Formats"
+summary = "Extract the text of Word, PowerPoint and Excel files so it can be searched."
+maturity = "experimental"
+needs = "DOCX, PPTX or XLSX file"
+enabled_by_default = false
+availability = "Pin it yourself; not yet in local dev or Railway"
+
 [newsml-g2]
 name = "NewsML-G2"
 role = "Formats"

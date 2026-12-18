@@ -1,0 +1,70 @@
+# Quivr plugin manifest (Plugin API 0.1). Check it with: quivr plugin inspect .
+# Reference: contracts/plugins/v0/README.md in the Quivr repository.
+id: office-text
+version: 0.1.0
+description: Extracts the text of Word, PowerPoint and Excel files (DOCX, PPTX, XLSX).
+compatibility:
+  engine: ">=0.1.0 <0.3.0"
+  plugin_api: ">=0.1.0 <0.2.0"
+contributions:
+  normalizer:
+    media_types:
+      - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+      - application/vnd.openxmlformats-officedocument.presentationml.presentation
+      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+    timeout_ms: 60000
+    retry:
+      max_attempts: 3
+    limits:
+      # Up to 64 text Parts (optional title plus section, slide or sheet Parts) and one source Part (see README.md).
+      max_parts: 65
+configuration:
+  schema:
+    type: object
+    additionalProperties: false
+    properties:
+      max_input_bytes:
+        type: integer
+        minimum: 1024
+        maximum: 104857600
+        description: Largest file read, in bytes (default 33554432); larger inputs fail with file_too_large before parsing.
+      max_unpacked_bytes:
+        type: integer
+        minimum: 65536
+        maximum: 536870912
+        description: Largest total size of the XML read from inside the file once decompressed (default 134217728); more fails with file_too_large.
+      max_parts:
+        type: integer
+        minimum: 1
+        maximum: 64
+        description: Section, slide or sheet Parts beyond this number are merged into the last one (capped at 63 when a title Part is emitted).
+      max_text_bytes:
+        type: integer
+        minimum: 1024
+        maximum: 262144
+        description: UTF-8 bytes of title and body text kept in total (default 131072); extraction stops once reached.
+      include_source:
+        type: boolean
+        description: Add a `source` Blob Part that references the input file (default true).
+# Published on the Version as extensions."office-text.document".
+extensions:
+  office-text.document:
+    "1":
+      type: object
+      additionalProperties: false
+      required: [format, unit_count, text_units]
+      properties:
+        format:
+          type: string
+          enum: [docx, pptx, xlsx]
+          description: The kind of Office file read.
+        unit_count:
+          type: integer
+          minimum: 0
+          description: Sections, slides or sheets read; reading stops once max_text_bytes is full, so later ones are not counted.
+        text_units:
+          type: integer
+          minimum: 0
+          description: Units with text before any max_text_bytes stop.
+run:
+  command: [python3, -m, office_text]

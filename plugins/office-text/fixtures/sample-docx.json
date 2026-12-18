@@ -1,0 +1,7 @@
+{
+  "description": "A small DOCX file built by scripts/make_fixtures.py.",
+  "input": {
+    "path": "sample.docx",
+    "media_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  }
+}

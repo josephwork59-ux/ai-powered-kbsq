@@ -1,0 +1,7 @@
+{
+  "description": "A small PPTX file built by scripts/make_fixtures.py.",
+  "input": {
+    "path": "sample.pptx",
+    "media_type": "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+  }
+}

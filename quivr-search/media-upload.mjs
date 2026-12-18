@@ -31,6 +31,31 @@ function audioType(bytes) {
   return "";
 }
 
+const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+// The part each Office Open XML package must hold, named in the ZIP's directory.
+const OFFICE_MAIN_PARTS = [
+  [DOCX, "word/document.xml"],
+  [PPTX, "ppt/presentation.xml"],
+  [XLSX, "xl/workbook.xml"],
+];
+
+/**
+ * Documents the pdf-text and office-text normalizers read: a PDF by its
+ * header, an Office file by the main part its ZIP names. Names are stored
+ * uncompressed in a ZIP's headers, so a byte search finds them; an Office
+ * file whose ZIP names several main parts is refused rather than guessed.
+ */
+function documentType(bytes, whole) {
+  if (!bytes || bytes.length < 5) return "";
+  if (bytes.subarray(0, 5).toString("latin1") === "%PDF-") return "application/pdf";
+  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b || bytes[2] !== 0x03 || bytes[3] !== 0x04) return "";
+  const data = whole();
+  const found = OFFICE_MAIN_PARTS.filter(([, part]) => data.includes(part, 0, "latin1"));
+  return found.length === 1 ? found[0][0] : "";
+}
+
 // What each upload route accepts and how it names what it ingests.
 const UPLOAD_KINDS = {
   image: {
@@ -40,7 +65,7 @@ const UPLOAD_KINDS = {
       "image/webp": "webp",
     },
     maxBytes: 10 * 1024 * 1024,
-    detect: imageType,
+    detect: (bytes) => imageType(bytes),
     modes: new Set(["ingest", "query"]),
     prefix: "img",
     idempotency: "upload-image",
@@ -78,6 +103,29 @@ const UPLOAD_KINDS = {
     slow: "Checking the audio file took too long. Try again.",
     transferFailed: "The audio file transfer failed.",
     rejected: "The audio file was rejected during the check.",
+  },
+  document: {
+    extensions: {
+      "application/pdf": "pdf",
+      [DOCX]: "docx",
+      [PPTX]: "pptx",
+      [XLSX]: "xlsx",
+    },
+    // The same budget as audio: the file fits the server's 70 s request timeout.
+    maxBytes: 25 * 1024 * 1024,
+    detect: documentType,
+    modes: new Set(["ingest"]),
+    prefix: "doc",
+    idempotency: "upload-document",
+    deadlineMs: 60000,
+    transferMs: 45000,
+    unsupported: "Document format not supported (PDF, DOCX, PPTX or XLSX expected).",
+    tooLarge: "The document is larger than the 25 MB limit.",
+    empty: "Empty document.",
+    mismatch: "The file’s content does not match the declared document format.",
+    slow: "Checking the document took too long. Try again.",
+    transferFailed: "The document transfer failed.",
+    rejected: "The document was rejected during the check.",
   },
 };
 const UPLOAD_POLL_MAX = 25;
@@ -134,7 +182,9 @@ async function readMedia(req, spec) {
   if (!size) throw failure(400, spec.empty);
   const prefixSize = Math.min(size, SIGNATURE_BYTES);
   const prefix = chunks[0].length >= prefixSize ? chunks[0] : Buffer.concat(chunks, prefixSize);
-  if (spec.detect(prefix) !== type) throw failure(415, spec.mismatch);
+  let whole;
+  const all = () => (whole ??= chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, size));
+  if (spec.detect(prefix, all) !== type) throw failure(415, spec.mismatch);
 
   const hash = createHash("sha256");
   for (const chunk of chunks) hash.update(chunk);

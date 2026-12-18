@@ -214,18 +214,19 @@ test("search relays the chosen profile and shares profile reads until core refus
     body: JSON.stringify(body),
   });
   assert.equal(search.status, 200);
-  assert.deepEqual(JSON.parse(seen.at(-1).body), body);
+  // The folders of My documents are listed in the background, so the search is not always the last call.
+  assert.deepEqual(JSON.parse(seen.findLast((r) => r.url === "/v0/search").body), body);
   // The engine's phases reach the browser, with the facade's own core time
   // after them, and feed the Admin tab's per-phase numbers.
   assert.match(search.headers.get("server-timing"), /^routing;dur=1\.5, encode;dur=4, core;dur=[\d.]+;desc="\d+ calls?"$/);
-  const firstVersion = seen.length;
   const versionPath = "/v0/records/article/versions/revision";
+  const firstVersion = seen.length;
   for (let i = 0; i < 2; i++) {
     const version = await fetch(base + versionPath);
     assert.equal(version.status, 200);
     assert.deepEqual(await version.json(), { version_id: "revision" });
   }
-  assert.deepEqual(seen.slice(firstVersion).map((r) => r.url), [versionPath, versionPath]);
+  assert.deepEqual(seen.slice(firstVersion).map((r) => r.url).filter((url) => !url.startsWith("/v0/corpora?")), [versionPath, versionPath]);
   const phases = await fetch(base + "/app/admin/search-phases");
   assert.deepEqual(await phases.json(), {
     searches: 1,
@@ -3280,6 +3281,98 @@ test("part content proxy forwards one byte range of an original as 206 and audio
     });
   }
   assert.equal(records.length, 6);
+});
+
+// Documents: a PDF or an Office file goes through the same verified upload
+// session, into My documents or one of its folders (corpora named after their path).
+test("documents are sniffed and ingested into a folder of My documents that the app creates", async (t) => {
+  const corpora = [{ corpus_id: "home", name: "My documents" }, { corpus_id: "other", name: "Archive" }];
+  const created = [];
+  const records = [];
+  const core = http.createServer(async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : undefined;
+    const json = (status, data) => {
+      res.writeHead(status, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(data));
+    };
+    const url = new URL(req.url, "http://x");
+    if (req.method === "POST" && url.pathname === "/v0/corpora") {
+      created.push(body);
+      let corpus = corpora.find((c) => c.name === body.name);
+      if (!corpus) corpora.push((corpus = { corpus_id: `c${corpora.length}`, name: body.name }));
+      return json(201, { ...corpus, effective_retrieval: { fields: [] } });
+    }
+    if (req.method === "GET" && url.pathname === "/v0/corpora") return json(200, { items: corpora });
+    if (req.method === "GET" && url.pathname.startsWith("/v0/corpora/")) {
+      const corpus = corpora.find((c) => c.corpus_id === decodeURIComponent(url.pathname.slice(12)));
+      return corpus ? json(200, { ...corpus, effective_retrieval: { fields: [] } }) : json(404, { code: "not_found" });
+    }
+    if (req.method === "POST" && url.pathname === "/v0/uploads")
+      return json(201, { upload_id: "upl_1", state: "verified", blob_id: `blob_${body.media_type.split(".").pop()}` });
+    if (req.method === "POST" && url.pathname === "/v0/records") {
+      records.push(body);
+      return json(202, { receipt_id: `rcpt_${records.length}`, state: "pending", record_id: "rec_doc", processing: { state: "running" }, diagnostics: [] });
+    }
+    const receipt = url.pathname.match(/^\/v0\/ingestion-receipts\/rcpt_(\d+)$/);
+    if (receipt) {
+      const ingested = records[Number(receipt[1]) - 1];
+      return ingested ? json(200, { receipt_id: `rcpt_${receipt[1]}`, source: ingested.source, processing: { state: "idle" } }) : json(404, { code: "not_found" });
+    }
+    json(404, { code: "not_found", message: "missing" });
+  });
+  core.listen(0, "127.0.0.1");
+  await once(core, "listening");
+  t.after(() => {
+    core.closeAllConnections();
+    core.close();
+  });
+  const { base } = await spawnApp(t, core.address().port);
+  const post = (path, body, type = "application/json") =>
+    fetch(`${base}${path}`, { method: "POST", headers: { Origin: base, "Content-Type": type }, body });
+
+  // A folder path is typed with slashes; its corpus is named after it, once.
+  const folder = await post("/app/folders", JSON.stringify({ path: " Finance /  2026 " }));
+  assert.equal(folder.status, 201);
+  const made = await folder.json();
+  assert.equal(made.path, "Finance / 2026");
+  assert.deepEqual(created.map((c) => c.name).slice(-2), ["My documents / Finance", "My documents / Finance / 2026"]);
+  const again = await post("/app/folders", JSON.stringify({ path: "finance/2026" }));
+  assert.equal(again.status, 200);
+  assert.equal((await again.json()).corpus_id, made.corpus_id);
+  const bad = await post("/app/folders", JSON.stringify({ path: "Finance//2026" }));
+  assert.equal(bad.status, 400);
+  await bad.arrayBuffer();
+  const listed = await (await fetch(`${base}/app/folders`)).json();
+  assert.deepEqual(listed.items.map((folder) => folder.path), ["Finance", "Finance / 2026"]);
+
+  const zip = (part) => Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(26), Buffer.from(part), Buffer.alloc(64)]);
+  const docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  const xlsx = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  const upload = async (type, bytes, corpus = made.corpus_id) => {
+    const res = await post(`/app/uploads/document?filename=Plan%202026.docx&idempotency_key=doc-key-0001&corpus_id=${corpus}`, bytes, type);
+    await res.arrayBuffer();
+    return res.status;
+  };
+  assert.equal(await upload(docx, zip("word/document.xml")), 202);
+  assert.equal(records[0].source.corpus_id, made.corpus_id);
+  assert.equal(records[0].source.record_key, "doc/doc-key-0001/Plan-2026.docx");
+  assert.deepEqual(records[0].content, { kind: "blob", blob_id: "blob_document", media_type: docx });
+  assert.equal(await upload("application/pdf", Buffer.from("%PDF-1.7\n"), "home"), 202);
+  // The dialog follows each receipt, a folder's included.
+  for (const id of ["rcpt_1", "rcpt_2"]) {
+    const followed = await fetch(`${base}/v0/ingestion-receipts/${id}`);
+    assert.equal(followed.status, 200, id);
+    await followed.arrayBuffer();
+  }
+
+  // A workbook declared as a Word file, a ZIP naming no main part, and a corpus the app only reads are refused.
+  assert.equal(await upload(docx, zip("xl/workbook.xml")), 415);
+  assert.equal(await upload(xlsx, zip("docProps/core.xml")), 415);
+  assert.equal(await upload("application/msword", Buffer.from("old binary")), 415);
+  assert.equal(await upload(docx, zip("word/document.xml"), "other"), 403);
+  assert.equal(records.length, 2);
 });
 
 test("a preview request starts a fresh engine read while an abandoned read unwinds", () => {

@@ -232,7 +232,7 @@ class Selection(unittest.TestCase):
                     self.assertEqual(values[flag], 'true', flag)
                 batches = json.loads(values['image-batches'])['include']
                 sizes = [len(batch['images']) for batch in batches]
-                self.assertEqual(sorted(sizes), [6, 6, 6, 7])
+                self.assertEqual(sorted(sizes), [6, 6, 7, 7])
                 self.assertCountEqual([image for batch in batches for image in batch['images']], ci_select.catalog()[2])
                 for batch in batches:
                     self.assertEqual(batch['cached_inputs'], any(image['cached_inputs'] for image in batch['images']))
