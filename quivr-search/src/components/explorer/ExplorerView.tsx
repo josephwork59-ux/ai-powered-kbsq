@@ -64,7 +64,6 @@ const EVERY_CORPUS = ["*"];
 const AudioResults = lazy(() => import("../audio/AudioResults").then((m) => ({ default: m.AudioResults })));
 const AudioPlayer = lazy(() => import("../audio/AudioPlayer").then((m) => ({ default: m.AudioPlayer })));
 const UploadAudio = lazy(() => import("../UploadAudio").then((m) => ({ default: m.UploadAudio })));
-const UploadDocument = lazy(() => import("../UploadDocument").then((m) => ({ default: m.UploadDocument })));
 
 const PhotoGrid = memo(ImageGrid);
 
@@ -124,7 +123,6 @@ export function ExplorerView({
   initial,
   onState,
   notify,
-  onCorporaChanged,
   onUnauthorized,
   onAskAgent,
   recordAnchor,
@@ -149,8 +147,6 @@ export function ExplorerView({
   /** The view's own part of the address, on each change. */
   onState: (params: string) => void;
   notify: (text: string) => void;
-  /** A folder of My documents may have been created: list the corpora again. */
-  onCorporaChanged?: () => void;
   onUnauthorized: () => void;
   /** Hands the search and its filters to the Agent, when the facade serves it. */
   onAskAgent?: (handoff: AgentHandoff) => void;
@@ -169,7 +165,6 @@ export function ExplorerView({
   const [viewer, setViewer] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
   const [importingAudio, setImportingAudio] = useState(false);
-  const [importingDocuments, setImportingDocuments] = useState(false);
   // The recording open in the player, and where it starts.
   const [listening, setListening] = useState<{ item: ExploreItem; startMs: number } | null>(null);
   const navigation = useExplorerNavigation(record, onRecord);
@@ -521,11 +516,8 @@ export function ExplorerView({
   );
 
   const filtered = !!state.q || active > 0;
-  // Each mode imports what it shows: the Texts list takes documents, the mixed list keeps images.
-  const documentMode = !visual && modality === "text";
-  const importLabel = audioMode ? "Import an audio file" : documentMode ? "Import documents" : "Import an image";
-  const openImport = () =>
-    audioMode ? setImportingAudio(true) : documentMode ? setImportingDocuments(true) : setImporting(true);
+  const importLabel = audioMode ? "Import an audio file" : "Import an image";
+  const openImport = () => audioMode ? setImportingAudio(true) : setImporting(true);
   const empty = shown === 0 && (
     <EmptyResults mode={pageMode} filtered={filtered} imagesAbove={parallel && photos.length > 0}>
       {visual ? (
@@ -554,7 +546,7 @@ export function ExplorerView({
               Clear the search
             </button>
           )}
-          {(gallery || audioMode || documentMode) && !filtered && (
+          {(gallery || audioMode) && !filtered && (
             <button type="button" className="button" onClick={openImport}>
               <UploadSimple size={16} aria-hidden="true" />
               {importLabel}
@@ -952,30 +944,6 @@ export function ExplorerView({
             }}
             onOpen={(id) => {
               setImportingAudio(false);
-              openRecord(id);
-            }}
-            onUnauthorized={onUnauthorized}
-          />
-        </Suspense>
-      )}
-      {importingDocuments && (
-        <Suspense
-          fallback={
-            <div className="toast-region" role="status">
-              <p className="toast">Loading…</p>
-            </div>
-          }
-        >
-          <UploadDocument
-            corpus={corpus}
-            onClose={() => setImportingDocuments(false)}
-            onAdded={() => {
-              retryList();
-              onCorporaChanged?.();
-              notify("Documents imported. They appear in Explorer once their text is read.");
-            }}
-            onOpen={(id) => {
-              setImportingDocuments(false);
               openRecord(id);
             }}
             onUnauthorized={onUnauthorized}

@@ -948,7 +948,6 @@ function Dashboard({
               onAskAgent={agentOn ? askAgent : undefined}
               recordAnchor={recordAnchor}
               notify={notify}
-              onCorporaChanged={corporaChanged}
               onUnauthorized={onUnauthorized}
             />
           ) : page === "agent" ? (
