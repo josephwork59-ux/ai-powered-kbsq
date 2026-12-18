@@ -947,7 +947,6 @@ function Dashboard({
               onState={setExplorerParams}
               onAskAgent={agentOn ? askAgent : undefined}
               recordAnchor={recordAnchor}
-              notify={notify}
               onUnauthorized={onUnauthorized}
             />
           ) : page === "agent" ? (
@@ -985,6 +984,10 @@ function Dashboard({
               onChanged={() => void sources.reload()}
               onAdd={() => setAdding(true)}
               onImportDocuments={() => setImportingDocuments(true)}
+              onOpenRecord={(id) => {
+                openExplored(id);
+                setView("explorer");
+              }}
               onOpen={open}
               notify={notify}
               onUnauthorized={onUnauthorized}

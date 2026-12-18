@@ -107,6 +107,15 @@ export const ImageUploadIcon = ({ size = 21 }: { size?: number }) => (
   </Icon>
 );
 
+export const AudioUploadIcon = ({ size = 21 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M9 5a3 3 0 0 1 6 0v5a3 3 0 0 1 -6 0z" />
+    <path d="M5 10a7 7 0 0 0 14 0" />
+    <path d="M8 21h8" />
+    <path d="M12 17v4" />
+  </Icon>
+);
+
 export const SunIcon = ({ size = 20 }: { size?: number }) => (
   <Icon size={size}>
     <path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" />

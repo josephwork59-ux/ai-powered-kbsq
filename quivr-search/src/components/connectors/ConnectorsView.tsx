@@ -21,7 +21,7 @@ import { healthLabel } from "./HealthBadge";
 import { Dialog } from "../Dialog";
 import { NO_ARTICLES, groupSources, nameOf, type SourceStats } from "./SourceList";
 import { SourceList } from "./SourceCards";
-import { FileUploadIcon, ImageUploadIcon, PlusIcon } from "../RailIcons";
+import { AudioUploadIcon, FileUploadIcon, ImageUploadIcon, PlusIcon } from "../RailIcons";
 import { InBar, LoadingState, Notice, type Bar } from "../ui";
 import type { FeedItem } from "../../lib/feed";
 import { needsCheck } from "../../lib/format";
@@ -36,6 +36,9 @@ const RETRY_POLL = 2000;
 
 const UploadImage = lazy(() =>
   import("../UploadImage").then((m) => ({ default: m.UploadImage })),
+);
+const UploadAudio = lazy(() =>
+  import("../UploadAudio").then((m) => ({ default: m.UploadAudio })),
 );
 // The source dialogs are read only when opened, so the list's chunk stays small.
 const AddSource = lazy(() =>
@@ -90,6 +93,7 @@ export function ConnectorsView({
   onAdd,
   onImportDocuments,
   onOpen,
+  onOpenRecord,
   notify,
   onUnauthorized,
 }: {
@@ -105,6 +109,8 @@ export function ConnectorsView({
   /** Opens Import documents: PDF and Office files into My documents or a subfolder. */
   onImportDocuments?: () => void;
   onOpen?: (record: string, version: string) => void;
+  /** Opens a Record on its own page in the Explorer (an imported recording). */
+  onOpenRecord?: (record: string) => void;
   notify: (text: string) => void;
   onUnauthorized: () => void;
 }) {
@@ -116,6 +122,7 @@ export function ConnectorsView({
   const [selected, setSelected] = useState<string | null>(initialSelected);
   const [creating, setCreating] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingAudio, setUploadingAudio] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [now, setNow] = useState(Date.now());
   const [attempt, setAttempt] = useState(0);
@@ -622,6 +629,15 @@ export function ConnectorsView({
                     <span className="add-hint">JPEG, PNG or WebP photos</span>
                   </button>
                 </div>,
+                <div key="audio" className="add-card">
+                  <button type="button" className="add-cta" onClick={() => setUploadingAudio(true)}>
+                    <span className="add-plus" aria-hidden="true">
+                      <AudioUploadIcon size={22} />
+                    </span>
+                    <span className="add-label">Import an audio file</span>
+                    <span className="add-hint">MP3, WAV, M4A and other recordings</span>
+                  </button>
+                </div>,
               ]}
             />
           )}
@@ -731,6 +747,33 @@ export function ConnectorsView({
               setSelected(c.connector_id);
               onChanged();
             }}
+          />
+        </Suspense>
+      )}
+      {uploadingAudio && (
+        <Suspense
+          fallback={
+            <div className="toast-region" role="status">
+              <p className="toast">Loading…</p>
+            </div>
+          }
+        >
+          <UploadAudio
+            corpus={corpus}
+            onClose={() => setUploadingAudio(false)}
+            onAdded={() => {
+              onChanged();
+              notify("Audio file imported. It appears in Explorer once it is transcribed.");
+            }}
+            onOpen={
+              onOpenRecord
+                ? (record) => {
+                    setUploadingAudio(false);
+                    onOpenRecord(record);
+                  }
+                : undefined
+            }
+            onUnauthorized={onUnauthorized}
           />
         </Suspense>
       )}

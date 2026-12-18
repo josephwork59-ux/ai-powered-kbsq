@@ -1,5 +1,5 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Camera, ChartBar, UploadSimple, X } from "@phosphor-icons/react";
+import { Camera, ChartBar, X } from "@phosphor-icons/react";
 import {
   COMMON_TYPES,
   corpusNames,
@@ -61,7 +61,6 @@ const EVERY_CORPUS = ["*"];
 // Audio, loaded once its mode is picked: the recordings, the player, the import.
 const AudioResults = lazy(() => import("../audio/AudioResults").then((m) => ({ default: m.AudioResults })));
 const AudioPlayer = lazy(() => import("../audio/AudioPlayer").then((m) => ({ default: m.AudioPlayer })));
-const UploadAudio = lazy(() => import("../UploadAudio").then((m) => ({ default: m.UploadAudio })));
 
 const PhotoGrid = memo(ImageGrid);
 
@@ -120,7 +119,6 @@ export function ExplorerView({
   onReady,
   initial,
   onState,
-  notify,
   onUnauthorized,
   onAskAgent,
   recordAnchor,
@@ -144,7 +142,6 @@ export function ExplorerView({
   initial: string;
   /** The view's own part of the address, on each change. */
   onState: (params: string) => void;
-  notify: (text: string) => void;
   onUnauthorized: () => void;
   /** Hands the search and its filters to the Agent, when the facade serves it. */
   onAskAgent?: (handoff: AgentHandoff) => void;
@@ -161,7 +158,6 @@ export function ExplorerView({
   // The facets column, folded away on request on a desktop.
   const [facetsOpen, setFacetsOpen] = useState(true);
   const [viewer, setViewer] = useState<number | null>(null);
-  const [importingAudio, setImportingAudio] = useState(false);
   // The recording open in the player, and where it starts.
   const [listening, setListening] = useState<{ item: ExploreItem; startMs: number } | null>(null);
   const navigation = useExplorerNavigation(record, onRecord);
@@ -183,7 +179,7 @@ export function ExplorerView({
   );
   const image = useVisualQuery({
     corpus: single?.corpus_id || corpus,
-    disabled: importingAudio || viewer !== null,
+    disabled: viewer !== null,
     onStart: dropText,
     onUnauthorized,
   });
@@ -297,7 +293,7 @@ export function ExplorerView({
   });
   const {
     listKey, pageCurrent, page, lead, parallel, currentStrip,
-    status, refining, retryList, more, nextCursor, loadMore, found, foundStatus,
+    status, refining, more, nextCursor, loadMore, found, foundStatus,
   } = results;
   useEffect(() => {
     if (record || status !== "loading") onReady();
@@ -541,12 +537,6 @@ export function ExplorerView({
               Clear the search
             </button>
           )}
-          {audioMode && !filtered && (
-            <button type="button" className="button" onClick={() => setImportingAudio(true)}>
-              <UploadSimple size={16} aria-hidden="true" />
-              Import an audio file
-            </button>
-          )}
         </>
       )}
     </EmptyResults>
@@ -675,12 +665,6 @@ export function ExplorerView({
               >
                 <AgentIcon size={16} />
                 <span>Ask the agent</span>
-              </button>
-            )}
-            {audioMode && (
-              <button type="button" className="button explorer-import" onClick={() => setImportingAudio(true)}>
-                <UploadSimple size={16} aria-hidden="true" />
-                <span>Import an audio file</span>
               </button>
             )}
           </div>
@@ -918,29 +902,6 @@ export function ExplorerView({
             onClose={() => setListening(null)}
             onOpenRecord={(id) => {
               setListening(null);
-              openRecord(id);
-            }}
-            onUnauthorized={onUnauthorized}
-          />
-        </Suspense>
-      )}
-      {importingAudio && (
-        <Suspense
-          fallback={
-            <div className="toast-region" role="status">
-              <p className="toast">Loading…</p>
-            </div>
-          }
-        >
-          <UploadAudio
-            corpus={corpus}
-            onClose={() => setImportingAudio(false)}
-            onAdded={() => {
-              retryList();
-              notify("Audio file imported. It appears in Explorer once it is transcribed.");
-            }}
-            onOpen={(id) => {
-              setImportingAudio(false);
               openRecord(id);
             }}
             onUnauthorized={onUnauthorized}

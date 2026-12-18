@@ -23,7 +23,7 @@ function emptyMessage(mode: PageMode, filtered: boolean, imagesAbove: boolean): 
     }
     return [
       "No recordings yet.",
-      "Import an MP3, WAV, M4A, OGG, FLAC or WebM file: its transcript makes it searchable, passage by passage.",
+      "Import an MP3, WAV, M4A, OGG, FLAC or WebM file from the Sources tab: its transcript makes it searchable, passage by passage.",
     ];
   }
   if (imagesAbove) return ["No texts match these criteria.", "The images found are available above."];

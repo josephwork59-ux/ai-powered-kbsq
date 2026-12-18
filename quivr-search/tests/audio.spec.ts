@@ -240,7 +240,8 @@ test("the address ?view=audio opens the Explorer in Audio mode, with its recordi
   await expect(talk.getByRole("button", { name: /^Go to/ })).toHaveCount(0);
   await expect(talk.getByRole("button", { name: "Listen to “Port council, October meeting”" })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "2 recordings" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Import an audio file" })).toBeVisible();
+  // Recordings are imported from the Sources tab, not from here.
+  await expect(page.getByRole("button", { name: "Import an audio file" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Hide filters" })).toHaveCount(0);
   await page.screenshot({ path: `${SCRATCH}/audio-section.png` });
 });
@@ -447,11 +448,12 @@ test("the player says when the audio cannot be played, and when there is no tran
   await page.screenshot({ path: `${SCRATCH}/audio-player-error.png` });
 });
 
-test("without recordings, Audio mode invites an import; an empty search says so", async ({ page }) => {
+test("without recordings, Audio mode points to the Sources tab; an empty search says so", async ({ page }) => {
   listed = [];
   await page.goto("/?view=explorer&modality=audio");
   await expect(results(page).getByText("No recordings yet.")).toBeVisible();
-  await expect(results(page).getByRole("button", { name: "Import an audio file" })).toBeVisible();
+  await expect(results(page).getByText(/from the Sources tab/)).toBeVisible();
+  await expect(results(page).getByRole("button", { name: "Import an audio file" })).toHaveCount(0);
   await page.screenshot({ path: `${SCRATCH}/audio-empty.png` });
   await page.getByRole("searchbox", { name: "Search the documents" }).fill("unfindable");
   await expect(results(page).getByText("No passages match these criteria.")).toBeVisible();
@@ -490,8 +492,8 @@ test("the audio import refuses another format, shows the file, sends it, then fo
       },
     });
   });
-  await page.goto("/?view=explorer&modality=audio");
-  await page.getByRole("button", { name: "Import an audio file" }).first().click();
+  await page.goto("/?view=sources");
+  await page.getByRole("button", { name: /^Import an audio file/ }).click();
   const dialog = page.getByRole("dialog", { name: "Import an audio file" });
   await expect(dialog.getByText("MP3, WAV, M4A, OGG, FLAC or WebM · 25 MB maximum")).toBeVisible();
   await page.screenshot({ path: `${SCRATCH}/audio-upload.png` });
