@@ -21,7 +21,7 @@ import { healthLabel } from "./HealthBadge";
 import { Dialog } from "../Dialog";
 import { NO_ARTICLES, groupSources, nameOf, type SourceStats } from "./SourceList";
 import { SourceList } from "./SourceCards";
-import { PlusIcon } from "../RailIcons";
+import { FileUploadIcon, PlusIcon } from "../RailIcons";
 import { InBar, LoadingState, Notice, type Bar } from "../ui";
 import type { FeedItem } from "../../lib/feed";
 import { needsCheck } from "../../lib/format";
@@ -88,6 +88,7 @@ export function ConnectorsView({
   initialSelected,
   onChanged,
   onAdd,
+  onImportDocuments,
   onOpen,
   notify,
   onUnauthorized,
@@ -101,6 +102,8 @@ export function ConnectorsView({
   initialSelected: string | null;
   onChanged: () => void;
   onAdd: () => void;
+  /** Opens Import documents: PDF and Office files into My documents or a subfolder. */
+  onImportDocuments?: () => void;
   onOpen?: (record: string, version: string) => void;
   notify: (text: string) => void;
   onUnauthorized: () => void;
@@ -489,6 +492,14 @@ export function ConnectorsView({
               >
                 import an image
               </button>
+              {onImportDocuments && (
+                <>
+                  {" "}or{" "}
+                  <button type="button" className="link-button" onClick={onImportDocuments}>
+                    import documents
+                  </button>
+                </>
+              )}
               .
             </Notice>
           )}
@@ -549,6 +560,14 @@ export function ConnectorsView({
               >
                 import an image
               </button>
+              {onImportDocuments && (
+                <>
+                  {" "}or{" "}
+                  <button type="button" className="link-button" onClick={onImportDocuments}>
+                    import documents
+                  </button>
+                </>
+              )}
               .
             </p>
           ) : (
@@ -565,8 +584,8 @@ export function ConnectorsView({
               onRetry={onRetry}
               onResume={onResume}
               onRemove={onRemove}
-              extra={
-                <div className="add-card">
+              extra={[
+                <div key="source" className="add-card">
                   <button type="button" className="add-cta" onClick={openAdd}>
                     <span className="add-plus" aria-hidden="true">
                       <PlusIcon size={22} />
@@ -580,8 +599,21 @@ export function ConnectorsView({
                           : "A text added manually"}
                     </span>
                   </button>
-                </div>
-              }
+                </div>,
+                ...(onImportDocuments
+                  ? [
+                      <div key="documents" className="add-card">
+                        <button type="button" className="add-cta" onClick={onImportDocuments}>
+                          <span className="add-plus" aria-hidden="true">
+                            <FileUploadIcon size={22} />
+                          </span>
+                          <span className="add-label">Import documents</span>
+                          <span className="add-hint">PDF, Word, PowerPoint or Excel files</span>
+                        </button>
+                      </div>,
+                    ]
+                  : []),
+              ]}
             />
           )}
         </section>

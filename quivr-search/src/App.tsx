@@ -19,7 +19,6 @@ import {
   ExplorerIcon,
   FeedIcon,
   MoonIcon,
-  FileUploadIcon,
   PlusIcon,
   SearchIcon,
   SourcesIcon,
@@ -765,16 +764,6 @@ function Dashboard({
               </button>
               <button
                 type="button"
-                className="rail-tool"
-                data-tip="Import documents"
-                onPointerEnter={() => prefetchTab("uploadDocument")}
-                onClick={() => setImportingDocuments(true)}
-              >
-                <FileUploadIcon />
-                <span className="visually-hidden">Import documents</span>
-              </button>
-              <button
-                type="button"
                 className="rail-tool bar-live"
                 data-state={paused ? "paused" : feed.live ? "live" : "off"}
                 aria-pressed={!paused}
@@ -996,6 +985,7 @@ function Dashboard({
               initialSelected={openSource}
               onChanged={() => void sources.reload()}
               onAdd={() => setAdding(true)}
+              onImportDocuments={() => setImportingDocuments(true)}
               onOpen={open}
               notify={notify}
               onUnauthorized={onUnauthorized}

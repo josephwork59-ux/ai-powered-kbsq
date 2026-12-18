@@ -27,8 +27,8 @@ import {
 } from "./SourceList";
 
 /**
- * The sources as cards, one per Source Namespace, then `extra` (the card
- * that adds one).
+ * The sources as cards, one per Source Namespace, then the `extra` cards
+ * (the one that adds a source, then the one that imports documents).
  */
 export function SourceList({
   sources,
@@ -53,7 +53,7 @@ export function SourceList({
   whole: boolean;
   highlight: string | null;
   now: number;
-  extra?: ReactNode;
+  extra?: ReactNode[];
   onOpen: (id: string) => void;
   onRename: (c: Connector, name: string) => Promise<void>;
   onPause: (c: Connector) => Promise<void>;
@@ -79,7 +79,11 @@ export function SourceList({
           onRemove={onRemove}
         />
       ))}
-      {extra && <li className="source-card source-add">{extra}</li>}
+      {extra?.map((card, i) => (
+        <li key={i} className="source-card source-add">
+          {card}
+        </li>
+      ))}
     </ul>
   );
 }
