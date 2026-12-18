@@ -1180,18 +1180,7 @@ async function runBrowserPhase(opts, discovered) {
             }
           }
 
-          // Test "Importer une image" dialog open/close
-          await page.locator("button.explorer-import").click();
-          const uploadDialog = page.locator("dialog[open]");
-          await uploadDialog.waitFor({ state: "visible" });
-          const closeImport = uploadDialog.locator('button[aria-label="Close image import"]');
-          if ((await closeImport.count()) > 0) {
-            await closeImport.click();
-          } else {
-            await page.keyboard.press("Escape");
-          }
-          await uploadDialog.waitFor({ state: "detached", timeout: opts.timeoutMs });
-          notes.push("Import dialog open/close ok");
+          // Images are imported from the Sources tab (tests/images.spec.ts), not from here.
           return notes.join(", ");
         });
 
