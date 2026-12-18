@@ -1,4 +1,10 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+// "Add text" is a card on the Sources tab: the rail link keeps the page loaded.
+async function openAddText(page: Page) {
+  await page.getByRole("link", { name: /^Sources/ }).click();
+  await page.getByRole("button", { name: /^Add text/ }).click();
+}
 
 test("add some text, find it again and read the exact source", async ({
   page,
@@ -18,17 +24,12 @@ test("add some text, find it again and read the exact source", async ({
     await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Open My documents" }).click();
   }
-  await expect(
-    page.getByRole("button", { name: "Add text", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Sources/ })).toBeVisible();
   await page.screenshot({
     path: info.outputPath("desktop-home.png"),
     fullPage: true,
   });
-  await page
-    .getByRole("button", { name: "Add text", exact: true })
-    .first()
-    .click();
+  await openAddText(page);
   const dialog = page.getByRole("dialog", { name: "Add text" });
   await expect(
     dialog.getByRole("button", { name: "Add to My documents" }),

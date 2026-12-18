@@ -16,6 +16,12 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+// "Add text" is a card on the Sources tab: the rail link keeps the page loaded.
+async function openAddText(page: Page) {
+  await page.getByRole("link", { name: /^Sources/ }).click();
+  await page.getByRole("button", { name: /^Add text/ }).click();
+}
+
 // The old ?view=veille address still opens the feed.
 async function openFeed(page: Page) {
   await page.goto("/?view=veille");
@@ -48,10 +54,7 @@ test("a text added by hand, then an RSS article, arrive live, can be filtered an
   const items = list.locator(".row");
 
   // 1. A text added by hand appears at the top without reloading.
-  await page
-    .getByRole("button", { name: "Add text", exact: true })
-    .first()
-    .click();
+  await openAddText(page);
   const dialog = page.getByRole("dialog", { name: "Add text" });
   await dialog
     .getByLabel("Your text")
@@ -59,6 +62,7 @@ test("a text added by hand, then an RSS article, arrive live, can be filtered an
   await dialog.getByRole("button", { name: "Add to My documents" }).click();
   await expect(dialog.getByText("Text saved")).toBeVisible();
   await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: /^Feed/ }).click();
   await expect(items.first()).toContainText(handTitle);
   await expect(items.first()).toContainText("Added manually");
 
@@ -152,12 +156,13 @@ test("the Date filter counts and lists today from Quivr", async ({ page }, info)
   const before = await todayCount();
   await page.keyboard.press("Escape");
   const title = `Note of the day ${run}`;
-  await page.getByRole("button", { name: "Add text", exact: true }).first().click();
+  await openAddText(page);
   const dialog = page.getByRole("dialog", { name: "Add text" });
   await dialog.getByLabel("Your text").fill(`${title}\nA text dated by Quivr.`);
   await dialog.getByRole("button", { name: "Add to My documents" }).click();
   await expect(dialog.getByText("Text saved")).toBeVisible();
   await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: /^Feed/ }).click();
   const list = page.getByRole("list", { name: "Latest items" });
   await expect(list.getByText(title)).toBeVisible();
 

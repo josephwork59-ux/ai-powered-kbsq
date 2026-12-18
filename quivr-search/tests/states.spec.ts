@@ -1,13 +1,17 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+// "Add text" is a card on the Sources tab: the rail link keeps the page loaded.
+async function openAddText(page: Page) {
+  await page.getByRole("link", { name: /^Sources/ }).click();
+  await page.getByRole("button", { name: /^Add text/ }).click();
+}
 
 test.beforeEach(async ({ page }) => {
   await page.request.post("/app/login", {
     data: { password: process.env.QUIVR_APP_PASSWORD || "local-browser-app" },
   });
   await page.goto("/");
-  await expect(
-    page.getByRole("button", { name: "Add text", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Sources/ })).toBeVisible();
 });
 
 test("dark mobile, keyboard and draft", async ({
@@ -26,9 +30,7 @@ test("dark mobile, keyboard and draft", async ({
   ).toBe(true);
   await page.keyboard.press("/");
   await expect(page.getByRole("searchbox")).toBeFocused();
-  await page
-    .getByRole("button", { name: "Add text", exact: true })
-    .click();
+  await openAddText(page);
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Your text").fill("Draft to keep 🌟");
   await page.screenshot({
@@ -36,13 +38,10 @@ test("dark mobile, keyboard and draft", async ({
     fullPage: true,
   });
   await page.keyboard.press("Escape");
-  await expect(
-    page.getByRole("button", { name: "Add text", exact: true }),
-  ).toBeFocused();
+  await expect(page.getByRole("button", { name: /^Add text/ })).toBeFocused();
+  // The reload stays on the Sources tab, whose card reopens the draft.
   await page.reload();
-  await page
-    .getByRole("button", { name: "Add text", exact: true })
-    .click();
+  await page.getByRole("button", { name: /^Add text/ }).click();
   await expect(dialog.getByLabel("Your text")).toHaveValue(
     "Draft to keep 🌟",
   );
@@ -76,9 +75,7 @@ test("empty search, network failure and explicit recovery", async ({
 test("a submission whose answer is lost is replayed without a second addition", async ({
   page,
 }) => {
-  await page
-    .getByRole("button", { name: "Add text", exact: true })
-    .click();
+  await openAddText(page);
   await page
     .getByLabel("Your text")
     .fill("A lost network answer must not duplicate this text.");
@@ -108,9 +105,7 @@ test("unavailable draft storage does not block an addition", async ({
       throw new DOMException("Storage unavailable", "QuotaExceededError");
     };
   });
-  await page
-    .getByRole("button", { name: "Add text", exact: true })
-    .click();
+  await openAddText(page);
   await page
     .getByLabel("Your text")
     .fill("A browser without local storage can add this text.");
@@ -138,9 +133,7 @@ test("a blocked enrichment keeps keyword search without announcing a wait", asyn
       },
     }),
   );
-  await page
-    .getByRole("button", { name: "Add text", exact: true })
-    .click();
+  await openAddText(page);
   await page
     .getByLabel("Your text")
     .fill("Text whose search by meaning is blocked.");

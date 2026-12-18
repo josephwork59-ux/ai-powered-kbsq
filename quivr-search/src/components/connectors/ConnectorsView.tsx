@@ -21,7 +21,7 @@ import { healthLabel } from "./HealthBadge";
 import { Dialog } from "../Dialog";
 import { NO_ARTICLES, groupSources, nameOf, type SourceStats } from "./SourceList";
 import { SourceList } from "./SourceCards";
-import { AudioUploadIcon, FileUploadIcon, ImageUploadIcon, PlusIcon } from "../RailIcons";
+import { AudioUploadIcon, FileUploadIcon, ImageUploadIcon, PlusIcon, TextAddIcon } from "../RailIcons";
 import { InBar, LoadingState, Notice, type Bar } from "../ui";
 import type { FeedItem } from "../../lib/feed";
 import { needsCheck } from "../../lib/format";
@@ -605,6 +605,15 @@ export function ConnectorsView({
                           ? "A text or a connector of another type"
                           : "A text added manually"}
                     </span>
+                  </button>
+                </div>,
+                <div key="text" className="add-card">
+                  <button type="button" className="add-cta" onClick={onAdd}>
+                    <span className="add-plus" aria-hidden="true">
+                      <TextAddIcon size={22} />
+                    </span>
+                    <span className="add-label">Add text</span>
+                    <span className="add-hint">Paste a note, an article or a transcript</span>
                   </button>
                 </div>,
                 ...(onImportDocuments

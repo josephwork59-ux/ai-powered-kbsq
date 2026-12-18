@@ -19,7 +19,6 @@ import {
   ExplorerIcon,
   FeedIcon,
   MoonIcon,
-  PlusIcon,
   SearchIcon,
   SourcesIcon,
   SunIcon,
@@ -734,8 +733,8 @@ function Dashboard({
             </a>
           );
           if (target !== "admin") return tab;
-          // Admin sits at the bottom, under the two tools: adding a text
-          // (mostly for apps) and pausing arrivals.
+          // Admin sits at the bottom, under the two tools: the theme and
+          // pausing arrivals.
           return (
             <div key={target} className="rail-foot">
               <button
@@ -752,15 +751,6 @@ function Dashboard({
                 <span className="visually-hidden">
                   {theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
                 </span>
-              </button>
-              <button
-                type="button"
-                className="rail-tool"
-                data-tip="Add text"
-                onClick={() => setAdding(true)}
-              >
-                <PlusIcon />
-                <span className="visually-hidden">Add text</span>
               </button>
               <button
                 type="button"

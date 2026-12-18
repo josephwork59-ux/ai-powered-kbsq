@@ -1,4 +1,10 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+// "Add text" is a card on the Sources tab: the rail link keeps the page loaded.
+async function openAddText(page: Page) {
+  await page.getByRole("link", { name: /^Sources/ }).click();
+  await page.getByRole("button", { name: /^Add text/ }).click();
+}
 
 // The Admin tab against the real core (make verify-demo): a text added by
 // hand shows up in the live flow, advances until it is searchable and opens its
@@ -22,10 +28,7 @@ test("an added text goes through the live flow until searchable, then opens its 
   ).toBeVisible();
   await expect(page.locator(".admin-live")).toHaveText("Live");
 
-  await page
-    .getByRole("button", { name: "Add text", exact: true })
-    .first()
-    .click();
+  await openAddText(page);
   const dialog = page.getByRole("dialog", { name: "Add text" });
   await dialog
     .getByLabel("Your text")
@@ -33,8 +36,9 @@ test("an added text goes through the live flow until searchable, then opens its 
   await dialog.getByRole("button", { name: "Add to My documents" }).click();
   await expect(dialog.getByText("Text saved")).toBeVisible();
   await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: /^Admin/ }).click();
 
-  // The row arrives without a reload and fills in step by step.
+  // Back on Admin without a reload, the row is listed and fills in step by step.
   const row = page
     .getByRole("list", { name: "Latest documents" })
     .getByRole("button")
