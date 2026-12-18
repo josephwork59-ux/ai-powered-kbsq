@@ -711,12 +711,11 @@ test("Sources: the address of a site finds its feed, a suggestion is added in on
   page,
 }) => {
   await page.goto("/?view=sources");
-  // Adding opens a dialog, from the header's button or the "+" card.
-  // The page's count and its main action sit in the top bar.
+  // Adding opens a dialog from the "+" card; the top bar holds only the count.
   const banner = page.getByRole("banner");
   await expect(banner.locator(".head-count")).toHaveText("3 sources");
-  await expect(banner.getByRole("button", { name: "Add a source", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Add a source", exact: true }).click();
+  await expect(banner.getByRole("button", { name: "Add a source" })).toHaveCount(0);
+  await page.getByRole("button", { name: /^Add a source A site/ }).click();
   const adding = page.getByRole("dialog", { name: "Add a source" });
   const address = adding.getByLabel("Site address");
   await expect(address).toBeFocused();
@@ -743,7 +742,7 @@ test("Sources: the address of a site finds its feed, a suggestion is added in on
 
   await page.getByRole("button", { name: "Add Example feed — International" }).click();
   await expect(adding).toHaveCount(0);
-  await page.getByRole("button", { name: "Add a source", exact: true }).click();
+  await page.getByRole("button", { name: /^Add a source A site/ }).click();
   await expect(page.getByRole("button", { name: "Example feed — International (already followed)" })).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(adding).toHaveCount(0);
@@ -902,9 +901,14 @@ for (const [name, size] of [
     await page.getByRole("searchbox", { name: "Search the feed" }).fill("storm");
     await expect(page.getByRole("heading", { name: /articles for “storm”/ })).toBeVisible();
     await page.screenshot({ path: info.outputPath(`${name}-search.png`) });
-    for (const [tab, action] of [["Alerts", "New alert"], ["Sources", "Add a source"]]) {
+    for (const tab of ["Alerts", "Sources"]) {
       await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: new RegExp(`^${tab}`) }).click();
-      await expect(page.getByRole("banner").getByRole("button", { name: action, exact: true })).toBeVisible();
+      // Alerts keeps its action in the top bar; Sources adds from its cards.
+      await expect(
+        tab === "Alerts"
+          ? page.getByRole("banner").getByRole("button", { name: "New alert", exact: true })
+          : page.getByRole("button", { name: /^Add a source / }),
+      ).toBeVisible();
       for (const scheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme: scheme });
         expect(await noOverflow(page), `${name} ${tab} ${scheme}`).toBe(true);

@@ -133,7 +133,6 @@ export function ConnectorsView({
   const openAdd = useCallback(() => setAdding(true), []);
   const states = useRef(new Map<string, string>());
   const sourcesPage = useRef<HTMLElement>(null);
-  const addButton = useRef<HTMLButtonElement>(null);
   // The retry poll in flight, aborted when the page goes or a newer retry starts.
   const retryController = useRef<AbortController | null>(null);
   useEffect(() => () => retryController.current?.abort(), []);
@@ -142,7 +141,7 @@ export function ConnectorsView({
   // and handed the focus back.
   const [removals, setRemovals] = useState(0);
   useEffect(() => {
-    if (removals) (sourcesPage.current?.querySelector<HTMLElement>(".source-cards") ?? addButton.current)?.focus();
+    if (removals) sourcesPage.current?.querySelector<HTMLElement>(".source-cards")?.focus();
   }, [removals]);
 
   const failed = useCallback(
@@ -522,7 +521,7 @@ export function ConnectorsView({
       )}
       {status === "ready" && catalog && (
         <section className="sources-page" aria-labelledby="sources-title" ref={sourcesPage}>
-          {/* The counts and "Add a source" sit in the top bar. */}
+          {/* The counts sit in the top bar; adding is done from the cards. */}
           <h2 id="sources-title" className="visually-hidden">
             Your sources
           </h2>
@@ -539,117 +538,84 @@ export function ConnectorsView({
               </span>
             )}
           </InBar>
-          <InBar to={bar.actions}>
-            {catalog.items.length > 0 ? (
-              <button type="button" className="button alerts-new" ref={addButton} onClick={openAdd}>
-                <PlusIcon size={16} />
-                <span className="bar-action-label">Add a source</span>
-              </button>
-            ) : (
-              <button type="button" className="button alerts-new" onClick={() => setUploadingImage(true)}>
-                <PlusIcon size={16} />
-                <span className="bar-action-label">Import an image</span>
-              </button>
-            )}
-          </InBar>
           {error && (
             <Notice title="The sources could not be refreshed." onRetry={() => setAttempt((n) => n + 1)}>
               {error} The sources shown are from the last successful read.
             </Notice>
           )}
-          {sources.length === 0 && !catalog.items.length ? (
-            <p className="list-empty">
-              No source type is available on this deployment. You can still{" "}
-              <button
-                type="button"
-                className="link-button"
-                onClick={() => setUploadingImage(true)}
-              >
-                import an image
-              </button>
-              {onImportDocuments && (
-                <>
-                  {" "}or{" "}
-                  <button type="button" className="link-button" onClick={onImportDocuments}>
-                    import documents
-                  </button>
-                </>
-              )}
-              .
-            </p>
-          ) : (
-            <SourceList
-              sources={sources}
-              kindOf={kindOf}
-              stats={stats}
-              whole={whole}
-              highlight={highlight}
-              now={now}
-              onOpen={setSelected}
-              onRename={onRename}
-              onPause={onPause}
-              onRetry={onRetry}
-              onResume={onResume}
-              onRemove={onRemove}
-              extra={[
-                <div key="source" className="add-card">
-                  <button type="button" className="add-cta" onClick={openAdd}>
-                    <span className="add-plus" aria-hidden="true">
-                      <PlusIcon size={22} />
-                    </span>
-                    <span className="add-label">Add a source</span>
-                    <span className="add-hint">
-                      {catalog.items.some((k) => k.kind === "rss")
-                        ? "A site, a newspaper or an RSS feed"
-                        : catalog.items.length
-                          ? "A text or a connector of another type"
-                          : "A text added manually"}
-                    </span>
-                  </button>
-                </div>,
-                <div key="text" className="add-card">
-                  <button type="button" className="add-cta" onClick={onAdd}>
-                    <span className="add-plus" aria-hidden="true">
-                      <TextAddIcon size={22} />
-                    </span>
-                    <span className="add-label">Add text</span>
-                    <span className="add-hint">Paste a note, an article or a transcript</span>
-                  </button>
-                </div>,
-                ...(onImportDocuments
-                  ? [
-                      <div key="documents" className="add-card">
-                        <button type="button" className="add-cta" onClick={onImportDocuments}>
-                          <span className="add-plus" aria-hidden="true">
-                            <FileUploadIcon size={22} />
-                          </span>
-                          <span className="add-label">Import documents</span>
-                          <span className="add-hint">PDF, Word, PowerPoint or Excel files</span>
-                        </button>
-                      </div>,
-                    ]
-                  : []),
-                <div key="image" className="add-card">
-                  <button type="button" className="add-cta" onClick={() => setUploadingImage(true)}>
-                    <span className="add-plus" aria-hidden="true">
-                      <ImageUploadIcon size={22} />
-                    </span>
-                    <span className="add-label">Import an image</span>
-                    <span className="add-hint">JPEG, PNG or WebP photos</span>
-                  </button>
-                </div>,
-                <div key="audio" className="add-card">
-                  <button type="button" className="add-cta" onClick={() => setUploadingAudio(true)}>
-                    <span className="add-plus" aria-hidden="true">
-                      <AudioUploadIcon size={22} />
-                    </span>
-                    <span className="add-label">Import an audio file</span>
-                    <span className="add-hint">MP3, WAV, M4A and other recordings</span>
-                  </button>
-                </div>,
-              ]}
-            />
-          )}
+          <SourceList
+            sources={sources}
+            kindOf={kindOf}
+            stats={stats}
+            whole={whole}
+            highlight={highlight}
+            now={now}
+            onOpen={setSelected}
+            onRename={onRename}
+            onPause={onPause}
+            onRetry={onRetry}
+            onResume={onResume}
+            onRemove={onRemove}
+            extra={[
+              ...(catalog.items.length
+                ? [
+                    <div key="source" className="add-card">
+                      <button type="button" className="add-cta" onClick={openAdd}>
+                        <span className="add-plus" aria-hidden="true">
+                          <PlusIcon size={22} />
+                        </span>
+                        <span className="add-label">Add a source</span>
+                        <span className="add-hint">
+                          {catalog.items.some((k) => k.kind === "rss")
+                            ? "A site, a newspaper or an RSS feed"
+                            : "A text or a connector of another type"}
+                        </span>
+                      </button>
+                    </div>,
+                  ]
+                : []),
+              <div key="text" className="add-card">
+                <button type="button" className="add-cta" onClick={onAdd}>
+                  <span className="add-plus" aria-hidden="true">
+                    <TextAddIcon size={22} />
+                  </span>
+                  <span className="add-label">Add text</span>
+                  <span className="add-hint">Paste a note, an article or a transcript</span>
+                </button>
+              </div>,
+              ...(onImportDocuments
+                ? [
+                    <div key="documents" className="add-card">
+                      <button type="button" className="add-cta" onClick={onImportDocuments}>
+                        <span className="add-plus" aria-hidden="true">
+                          <FileUploadIcon size={22} />
+                        </span>
+                        <span className="add-label">Import documents</span>
+                        <span className="add-hint">PDF, Word, PowerPoint or Excel files</span>
+                      </button>
+                    </div>,
+                  ]
+                : []),
+              <div key="image" className="add-card">
+                <button type="button" className="add-cta" onClick={() => setUploadingImage(true)}>
+                  <span className="add-plus" aria-hidden="true">
+                    <ImageUploadIcon size={22} />
+                  </span>
+                  <span className="add-label">Import an image</span>
+                  <span className="add-hint">JPEG, PNG or WebP photos</span>
+                </button>
+              </div>,
+              <div key="audio" className="add-card">
+                <button type="button" className="add-cta" onClick={() => setUploadingAudio(true)}>
+                  <span className="add-plus" aria-hidden="true">
+                    <AudioUploadIcon size={22} />
+                  </span>
+                  <span className="add-label">Import an audio file</span>
+                  <span className="add-hint">MP3, WAV, M4A and other recordings</span>
+                </button>
+              </div>,
+            ]}
+          />
         </section>
       )}
       {adding && catalog && (

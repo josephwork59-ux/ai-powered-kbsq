@@ -21,7 +21,7 @@ async function openSources(page: Page) {
   await expect(
     page.getByRole("heading", { name: "Sources", level: 1 }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Add a source", exact: true }).click();
+  await page.getByRole("button", { name: /^Add a source / }).click();
   await expect(addressField(page)).toBeFocused();
 }
 

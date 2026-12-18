@@ -266,14 +266,6 @@
     transform: rotate(360deg);
   }
 }
-.list-empty {
-  padding: 60px 24px;
-  margin: 0;
-  text-align: center;
-  color: var(--ink-faint);
-  font-size: 13.5px;
-  line-height: 1.6;
-}
 .form-intro h2 {
   margin: 0 0 4px;
   font-size: 18px;

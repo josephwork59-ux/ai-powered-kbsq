@@ -17,7 +17,7 @@ async function openConnectors(page: Page, { add = true } = {}) {
   ).toBeVisible();
   if (!add) return;
   // Other kinds are offered from the dialog that adds a source.
-  await page.getByRole("button", { name: "Add a source", exact: true }).click();
+  await page.getByRole("button", { name: /^Add a source / }).click();
   await expect(page.getByRole("button", { name: "Add a connector" })).toBeVisible();
 }
 

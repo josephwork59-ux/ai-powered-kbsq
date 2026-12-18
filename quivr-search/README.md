@@ -28,8 +28,8 @@ Search covers the corpora the Feed spans. It is lexical, or hybrid with **Simila
 ### Sources
 
 The **Sources** tab (`?view=sources`) collects news sites into the home corpus (see
-[From the web interface](#sources)). **Add a source**, at the top right (a **+** on a phone) or on the
-last card, opens a dialog:
+[From the web interface](#sources)). **Add a source**, the first card after your sources, opens a
+dialog (the card is left out when the deployment offers no source type):
 
 1. Paste a site address or a feed address. Once you pause typing (or press Enter), the
    server fetches it, recognises a feed or finds the feeds the page advertises
