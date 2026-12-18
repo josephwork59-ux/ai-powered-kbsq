@@ -521,8 +521,8 @@ export function ExplorerView({
   );
 
   const filtered = !!state.q || active > 0;
-  // Each mode imports what it shows: texts and the mixed list take documents.
-  const documentMode = pageMode === "text";
+  // Each mode imports what it shows: the Texts list takes documents, the mixed list keeps images.
+  const documentMode = !visual && modality === "text";
   const importLabel = audioMode ? "Import an audio file" : documentMode ? "Import documents" : "Import an image";
   const openImport = () =>
     audioMode ? setImportingAudio(true) : documentMode ? setImportingDocuments(true) : setImporting(true);
