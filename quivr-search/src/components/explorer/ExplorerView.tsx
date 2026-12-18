@@ -27,7 +27,6 @@ import {
   type Modality,
   type Range,
 } from "../../lib/explore";
-import { recentExplore } from "../../lib/recordCache";
 import type { SearchProfile } from "../../types";
 import type { AgentHandoff, CitationAnchor } from "../../lib/agent";
 import { AgentIcon } from "../RailIcons";
@@ -57,7 +56,6 @@ const Timeline = lazy(() => import("./Timeline").then((m) => ({ default: m.Timel
 const ImageLightbox = lazy(() =>
   import("../images/ImageLightbox").then((m) => ({ default: m.ImageLightbox })),
 );
-const UploadImage = lazy(() => import("../UploadImage").then((m) => ({ default: m.UploadImage })));
 // "All", as the facade reads it: every corpus the app reads (explore.mjs).
 const EVERY_CORPUS = ["*"];
 // Audio, loaded once its mode is picked: the recordings, the player, the import.
@@ -163,7 +161,6 @@ export function ExplorerView({
   // The facets column, folded away on request on a desktop.
   const [facetsOpen, setFacetsOpen] = useState(true);
   const [viewer, setViewer] = useState<number | null>(null);
-  const [importing, setImporting] = useState(false);
   const [importingAudio, setImportingAudio] = useState(false);
   // The recording open in the player, and where it starts.
   const [listening, setListening] = useState<{ item: ExploreItem; startMs: number } | null>(null);
@@ -186,7 +183,7 @@ export function ExplorerView({
   );
   const image = useVisualQuery({
     corpus: single?.corpus_id || corpus,
-    disabled: importing || viewer !== null,
+    disabled: importingAudio || viewer !== null,
     onStart: dropText,
     onUnauthorized,
   });
@@ -516,8 +513,6 @@ export function ExplorerView({
   );
 
   const filtered = !!state.q || active > 0;
-  const importLabel = audioMode ? "Import an audio file" : "Import an image";
-  const openImport = () => audioMode ? setImportingAudio(true) : setImporting(true);
   const empty = shown === 0 && (
     <EmptyResults mode={pageMode} filtered={filtered} imagesAbove={parallel && photos.length > 0}>
       {visual ? (
@@ -546,10 +541,10 @@ export function ExplorerView({
               Clear the search
             </button>
           )}
-          {(gallery || audioMode) && !filtered && (
-            <button type="button" className="button" onClick={openImport}>
+          {audioMode && !filtered && (
+            <button type="button" className="button" onClick={() => setImportingAudio(true)}>
               <UploadSimple size={16} aria-hidden="true" />
-              {importLabel}
+              Import an audio file
             </button>
           )}
         </>
@@ -682,10 +677,12 @@ export function ExplorerView({
                 <span>Ask the agent</span>
               </button>
             )}
-            <button type="button" className="button explorer-import" onClick={openImport}>
-              <UploadSimple size={16} aria-hidden="true" />
-              <span>{importLabel}</span>
-            </button>
+            {audioMode && (
+              <button type="button" className="button explorer-import" onClick={() => setImportingAudio(true)}>
+                <UploadSimple size={16} aria-hidden="true" />
+                <span>Import an audio file</span>
+              </button>
+            )}
           </div>
           {image.error && (
             <p className="explorer-note" data-tone="error" role="alert">
@@ -944,30 +941,6 @@ export function ExplorerView({
             }}
             onOpen={(id) => {
               setImportingAudio(false);
-              openRecord(id);
-            }}
-            onUnauthorized={onUnauthorized}
-          />
-        </Suspense>
-      )}
-      {importing && (
-        <Suspense
-          fallback={
-            <div className="toast-region" role="status">
-              <p className="toast">Loading…</p>
-            </div>
-          }
-        >
-          <UploadImage
-            corpus={corpus}
-            onClose={() => setImporting(false)}
-            onAdded={() => {
-              if (visual) recentExplore.clear();
-              else retryList();
-              notify("Image imported. It appears in Explorer once it is indexed.");
-            }}
-            onOpen={(id) => {
-              setImporting(false);
               openRecord(id);
             }}
             onUnauthorized={onUnauthorized}

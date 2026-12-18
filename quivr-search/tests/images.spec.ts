@@ -342,12 +342,15 @@ test("search by image starts from the picker or a drop, shows as a thumbnail and
   expect(await csp(page)).toEqual([]);
 });
 
-test("“Import an image” opens the import form", async ({ page }) => {
+test("“Import an image” on the Sources tab opens the import form, and the Explorer no longer offers it", async ({ page }) => {
   await page.goto("/?view=explorer");
-  await page.getByRole("button", { name: "Import an image" }).click();
+  await expect(page.getByRole("heading", { name: "Explorer", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import an image" })).toHaveCount(0);
+  await page.goto("/?view=sources");
+  await page.getByRole("button", { name: /^Import an image/ }).click();
   const dialog = page.getByRole("dialog", { name: "Import an image" });
   await expect(dialog).toBeVisible();
-  // Dropping an image into the import dialog selects it for import without triggering Explorer's visual search.
+  // Dropping an image into the import dialog selects it for import.
   await page.evaluate((b64) => {
     const bin = atob(b64);
     const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
@@ -358,23 +361,6 @@ test("“Import an image” opens the import form", async ({ page }) => {
     dropzone.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
   }, TINY_PNG.toString("base64"));
   await expect(dialog).toContainText("import-drop.png");
-  await expect(visualPill(page)).toHaveCount(0);
-  // An accidental file drop outside the dropzone while a modal is open still prevents browser navigation
-  // without starting a background visual search.
-  const prevented = await page.evaluate((b64) => {
-    const bin = atob(b64);
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    const dt = new DataTransfer();
-    dt.items.add(new File([bytes], "outside-drop.png", { type: "image/png" }));
-    const main = document.querySelector("main")!;
-    const over = new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt });
-    const drop = new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt });
-    main.dispatchEvent(over);
-    main.dispatchEvent(drop);
-    return { over: over.defaultPrevented, drop: drop.defaultPrevented };
-  }, TINY_PNG.toString("base64"));
-  expect(prevented).toEqual({ over: true, drop: true });
-  await expect(visualPill(page)).toHaveCount(0);
   expect(engine.imageSearches).toEqual([]);
   await page.getByRole("button", { name: "Close image import" }).click();
   await expect(dialog).toHaveCount(0);
@@ -389,8 +375,6 @@ test("the gallery fits without horizontal overflow at 1440, 900 and 390 px, in l
     await page.setViewportSize(viewport);
     await page.goto("/?view=explorer&modality=image");
     await expect(cards(page)).toHaveCount(3);
-    // The import button keeps its accessible name even when collapsed to an icon on mobile.
-    await expect(page.getByRole("button", { name: "Import an image" })).toBeVisible();
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);

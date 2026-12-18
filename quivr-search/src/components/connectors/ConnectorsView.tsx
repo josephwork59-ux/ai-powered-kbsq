@@ -21,7 +21,7 @@ import { healthLabel } from "./HealthBadge";
 import { Dialog } from "../Dialog";
 import { NO_ARTICLES, groupSources, nameOf, type SourceStats } from "./SourceList";
 import { SourceList } from "./SourceCards";
-import { FileUploadIcon, PlusIcon } from "../RailIcons";
+import { FileUploadIcon, ImageUploadIcon, PlusIcon } from "../RailIcons";
 import { InBar, LoadingState, Notice, type Bar } from "../ui";
 import type { FeedItem } from "../../lib/feed";
 import { needsCheck } from "../../lib/format";
@@ -613,6 +613,15 @@ export function ConnectorsView({
                       </div>,
                     ]
                   : []),
+                <div key="image" className="add-card">
+                  <button type="button" className="add-cta" onClick={() => setUploadingImage(true)}>
+                    <span className="add-plus" aria-hidden="true">
+                      <ImageUploadIcon size={22} />
+                    </span>
+                    <span className="add-label">Import an image</span>
+                    <span className="add-hint">JPEG, PNG or WebP photos</span>
+                  </button>
+                </div>,
               ]}
             />
           )}
@@ -736,7 +745,10 @@ export function ConnectorsView({
           <UploadImage
             corpus={corpus}
             onClose={() => setUploadingImage(false)}
-            onAdded={onChanged}
+            onAdded={() => {
+              onChanged();
+              notify("Image imported. It appears in Explorer once it is indexed.");
+            }}
             onOpen={
               onOpen
                 ? (record, version) => {

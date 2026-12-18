@@ -34,7 +34,7 @@ function emptyMessage(mode: PageMode, filtered: boolean, imagesAbove: boolean): 
     ];
   }
   if (mode === "image") {
-    return ["No images yet.", "Import a JPEG, PNG or WebP image or connect an image folder."];
+    return ["No images yet.", "Import a JPEG, PNG or WebP image from the Sources tab, or connect an image folder."];
   }
   return ["No documents yet.", "This corpus’s documents will appear here as soon as they arrive."];
 }
