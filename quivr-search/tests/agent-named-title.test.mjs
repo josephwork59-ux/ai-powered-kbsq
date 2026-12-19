@@ -55,7 +55,7 @@ test("two quoted spans cost two searches, and the words alone one more, only whe
 
   const deep = await startAgent(t, { script: filtering, env });
   const full = await ask(deep.url, two, { mode: "deep" });
-  assert.deepEqual(searchSteps(full.message).map(([q]) => q), ["Ferry Safety Charter", "Lifebuoy Inspection Log", two, two, "ferry lifebuoy rule"]);
+  assert.deepEqual(searchSteps(full.message).map(([q]) => q), ["Ferry Safety Charter", "Lifebuoy Inspection Log", "Between Ferry Safety Charter Lifebuoy Inspection Log said lifebuoys", two, "ferry lifebuoy rule"]);
   assert.equal(deep.logs[0].tool_calls, 5);
 });
 
@@ -97,7 +97,7 @@ test("a quoted phrase that is also a document's title is reported as what the en
 test("a question with no quoted span looks up no title: only the question itself is searched", async (t) => {
   const { url, mcpCalls } = await startAgent(t, { script: () => say("Done."), env });
   await ask(url, "What was said about lifebuoys in the document?");
-  assert.deepEqual([...new Set(searches(mcpCalls).map((a) => a.query))], ["What was said about lifebuoys in the document?"]);
+  assert.deepEqual([...new Set(searches(mcpCalls).map((a) => a.query))], ["said lifebuoys document", "What was said about lifebuoys in the document?"]);
 });
 
 test("the document found by its title is verified like any other: a withdrawn record is not cited", async (t) => {

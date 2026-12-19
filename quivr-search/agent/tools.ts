@@ -17,6 +17,7 @@ import { metadataField, normalizePredicates, tighter } from "./predicates.ts";
 import { corporaOf } from "./verify.ts";
 import { filterLabels, MAX_SCOPE_REFUSALS, STEP_ERRORS, type Turn } from "./turn.ts";
 import { asArray, asInt, asObject, asString, type Json } from "./util.ts";
+import { wordQuery } from "./word-query.ts";
 
 /** What a tool returns to the model loop: text, already framed and fenced. */
 interface ModelText {
@@ -340,7 +341,7 @@ export async function runSearch(turn: Turn, input: SearchInput, title?: string, 
 /** What the harness says of a search it runs, from what its step shows: the query, the filters, the count seen. */
 function searchLines(turn: Turn, query: string, filters: string[], title: string | undefined, opening: "question" | "words" | undefined): string[] {
   if (title !== undefined) return [`I’m looking for the document titled “${title}”.`, "I’m looking for a document cited by its title."];
-  if (opening === "words") return ["I’m first looking for the question’s exact words."];
+  if (opening === "words") return ["I’m first looking for the question’s own words."];
   if (opening) return ["I’m searching for the question as it was asked."];
   const seen = turn.seen.size;
   const why = seen ? ` to add to the ${seen} document${seen === 1 ? "" : "s"} already seen` : "";
@@ -376,8 +377,8 @@ const QUERY_CODE_POINTS = 500;
  * spends one of the mode's searches like any other, and what it finds is verified like the rest.
  *
  * The engine returns a document once, with one passage. In a file that holds several similar tables, that passage can
- * be the wrong one and hide the line that answers. So the question's words are also searched alone, for a few
- * passages, when that leaves the model a search of its own.
+ * be the wrong one and hide the line that answers. So the question's telling words are also searched alone (see
+ * {@link wordQuery}), for a few passages, when that leaves the model a search of its own.
  *
  * Returns the exchange as the model's own history (a `search` call and its framed evidence), or nothing when the
  * turn has no search to spend.
@@ -401,8 +402,9 @@ export async function searchQuestion(turn: Turn, question: string): Promise<Mode
   }
   // After this one, the question's own search and one of the model's are left.
   if (turn.budget.search - turn.counts.search >= 3) {
-    const { text } = await runSearch(turn, { query, mode: "lexical", limit: WORDS_LIMIT }, undefined, "words");
-    asked.push({ toolCallId: "initial_word_search", toolName: "search", input: { query, mode: "lexical" }, text });
+    const words = wordQuery(query);
+    const { text } = await runSearch(turn, { query: words, mode: "lexical", limit: WORDS_LIMIT }, undefined, "words");
+    asked.push({ toolCallId: "initial_word_search", toolName: "search", input: { query: words, mode: "lexical" }, text });
   }
   asked.push({ toolCallId: "initial_search", toolName: "search", input: { query }, text: (await runSearch(turn, { query, mode: "hybrid" }, undefined, "question")).text });
   return [

@@ -7,6 +7,7 @@ import test from "node:test";
 import { ask, callTool, handleOf, parts, say, startAgent } from "./agent-fixture.mjs";
 
 const QUESTION = "When did the harbour footbridge open?";
+const WORDS = "harbour footbridge open";
 const ANCHOR = "The harbour footbridge opened to walkers";
 const synthesis = (body) => !body.tools?.length;
 const toolResults = (body) => body.messages.filter((m) => m.role === "tool").length;
@@ -54,9 +55,9 @@ test("the first searches are exactly the question over the whole scope and the r
   // Neither the language of the app nor a date is invented; what the request said reaches the engine untouched.
   assert.deepEqual(bounded, { query: QUESTION, corpus_ids: ["crp_a"], mode: "hybrid", limit: 8, filter: { modalities: ["text"], metadata: restricted } });
   assert.deepEqual(open, { query: QUESTION, corpus_ids: ["crp_a", "crp_b"], mode: "hybrid", limit: 8, filter: { modalities: ["text", "audio"] } });
-  // The words alone, for a few passages, under the same restrictions.
-  assert.deepEqual(boundedWords, { ...bounded, mode: "lexical", limit: 3 });
-  assert.deepEqual(openWords, { ...open, mode: "lexical", limit: 3 });
+  // Its telling words alone, for a few passages, under the same restrictions.
+  assert.deepEqual(boundedWords, { ...bounded, query: WORDS, mode: "lexical", limit: 3 });
+  assert.deepEqual(openWords, { ...open, query: WORDS, mode: "lexical", limit: 3 });
   // The model starts from what the engine returned, as the answer of a search it "made", with a locator to read around.
   const first = modelRequests[0].body.messages;
   assert.equal(first.filter((m) => m.role === "tool").length, 2);
@@ -73,7 +74,7 @@ test("the first searches spend the budget and show as steps: the model gets the 
   // fast: 3 searches. The question's two, then one of the model's; the second it asks for is refused before the engine.
   assert.equal(searches(mcpCalls).length, 3);
   assert.deepEqual(parts(message, "data-step").filter((p) => p.data.kind === "search").map((p) => [p.data.status, p.data.query]), [
-    ["done", QUESTION], ["done", QUESTION], ["done", "variant 2"], ["error", "variant 3"],
+    ["done", WORDS], ["done", QUESTION], ["done", "variant 2"], ["error", "variant 3"],
   ]);
   assert.equal(logs[0].tool_calls, 3);
   assert.ok(parts(message, "data-caveat").some((p) => p.data.kind === "budget_exhausted"));
