@@ -201,8 +201,11 @@ export interface SearchInput {
  * `title` makes it the look-up of a quoted span that may be a document's title: a search like any other, on the
  * budget and in the steps, over the same scope, modalities and predicates, of which only a hit whose title is that
  * span is kept. What the model is told is what the engine found: a document with that exact title.
+ *
+ * `opening` marks the turn's own searches of the question: for its meaning and words together (`question`), and for
+ * its words alone (`words`).
  */
-export async function runSearch(turn: Turn, input: SearchInput, title?: string, opening = false): Promise<SearchOutcome> {
+export async function runSearch(turn: Turn, input: SearchInput, title?: string, opening?: "question" | "words"): Promise<SearchOutcome> {
   const { scope } = turn.options;
   const scopeSet = new Set(scope);
   const id = turn.stepId();
@@ -321,8 +324,8 @@ export async function runSearch(turn: Turn, input: SearchInput, title?: string, 
     turn.caveat("media_withheld", { count: turn.withheld });
   }
   if (turn.unverified) turn.caveat("unverified_dropped", { count: turn.unverified });
-  // The engine's signals belong to the question's own search: a look-up of a title that finds nothing is not one.
-  const notes = wanted === undefined ? signals(turn, result) : [];
+  // The engine's signals belong to the question's own search: a look-up of a title or of the words that finds nothing is not one.
+  const notes = wanted === undefined && opening !== "words" ? signals(turn, result) : [];
   // What is told is read from the ledger's own entries, as the engine returned them: a document with this exact title.
   const found = wanted !== undefined ? kept[0] : undefined;
   // The only text the engine returned of that document is its headline: the excerpt is the title, not the document.
@@ -335,9 +338,10 @@ export async function runSearch(turn: Turn, input: SearchInput, title?: string, 
 }
 
 /** What the harness says of a search it runs, from what its step shows: the query, the filters, the count seen. */
-function searchLines(turn: Turn, query: string, filters: string[], title: string | undefined, opening: boolean): string[] {
+function searchLines(turn: Turn, query: string, filters: string[], title: string | undefined, opening: "question" | "words" | undefined): string[] {
   if (title !== undefined) return [`I’m looking for the document titled “${title}”.`, "I’m looking for a document cited by its title."];
-  if (opening) return ["I’m first searching for the question as it was asked."];
+  if (opening === "words") return ["I’m first looking for the question’s exact words."];
+  if (opening) return ["I’m searching for the question as it was asked."];
   const seen = turn.seen.size;
   const why = seen ? ` to add to the ${seen} document${seen === 1 ? "" : "s"} already seen` : "";
   const narrowed = filters.length ? ` (${filters.slice(0, 2).join(", ")})` : "";
@@ -358,6 +362,9 @@ function foundOf(kept: Evidence[]): { found?: FoundRecord[] } {
   return found.size ? { found: [...found.values()] } : {};
 }
 
+/** Passages taken from the search of the question's words: they lead the evidence, so they are few. */
+const WORDS_LIMIT = 3;
+
 /** The longest query the `search` tool takes; the user's question is clipped to it, never reworded. */
 const QUERY_CODE_POINTS = 500;
 
@@ -367,6 +374,10 @@ const QUERY_CODE_POINTS = 500;
  * passages the question itself would have found. So the turn runs it once, before the model is asked anything, and
  * the model starts from its result: nothing is added to the request's predicates, modalities or corpora, the search
  * spends one of the mode's searches like any other, and what it finds is verified like the rest.
+ *
+ * The engine returns a document once, with one passage. In a file that holds several similar tables, that passage can
+ * be the wrong one and hide the line that answers. So the question's words are also searched alone, for a few
+ * passages, when that leaves the model a search of its own.
  *
  * Returns the exchange as the model's own history (a `search` call and its framed evidence), or nothing when the
  * turn has no search to spend.
@@ -388,7 +399,12 @@ export async function searchQuestion(turn: Turn, question: string): Promise<Mode
       asked.push({ toolCallId: `initial_title_read_${i + 1}`, toolName: "read_record", input, text: (await runRead(turn, input, true)).text });
     }
   }
-  asked.push({ toolCallId: "initial_search", toolName: "search", input: { query }, text: (await runSearch(turn, { query, mode: "hybrid" }, undefined, true)).text });
+  // After this one, the question's own search and one of the model's are left.
+  if (turn.budget.search - turn.counts.search >= 3) {
+    const { text } = await runSearch(turn, { query, mode: "lexical", limit: WORDS_LIMIT }, undefined, "words");
+    asked.push({ toolCallId: "initial_word_search", toolName: "search", input: { query, mode: "lexical" }, text });
+  }
+  asked.push({ toolCallId: "initial_search", toolName: "search", input: { query }, text: (await runSearch(turn, { query, mode: "hybrid" }, undefined, "question")).text });
   return [
     { role: "assistant", content: asked.map((a) => ({ type: "tool-call" as const, toolCallId: a.toolCallId, toolName: a.toolName, input: a.input })) },
     { role: "tool", content: asked.map((a) => ({ type: "tool-result" as const, toolCallId: a.toolCallId, toolName: a.toolName, output: { type: "text" as const, value: a.text } })) },

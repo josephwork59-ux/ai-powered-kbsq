@@ -40,37 +40,40 @@ test("the question as written is searched first, so what a model's own filtered 
   assert.match(withInitial.message.parts.find((p) => p.type === "text").text, /3 March 2025 \[\d+\]/u);
   // The model's own search, filters included, still ran as it wrote it, after the question's.
   const sent = searches(on.mcpCalls);
-  assert.equal(sent.length, 2);
-  assert.deepEqual(sent[1].filter.metadata.map((m) => m.field).sort(), ["metadata.language", "metadata.published_at"]);
+  assert.equal(sent.length, 3);
+  assert.deepEqual(sent[2].filter.metadata.map((m) => m.field).sort(), ["metadata.language", "metadata.published_at"]);
 });
 
-test("the first search is exactly the question over the whole scope and the request's restrictions, nothing added", async (t) => {
+test("the first searches are exactly the question over the whole scope and the request's restrictions, nothing added", async (t) => {
   const { url, mcpCalls, modelRequests } = await startAgent(t, { script: () => say("Done."), env: { APP_AGENT_INITIAL_SEARCH: "true" } });
   const restricted = [{ field: "metadata.published_at", gte: "2025-03-01T00:00:00Z", lte: "2025-03-31T23:59:59Z" }];
   await ask(url, QUESTION, { corpora: ["crp_a"], modalities: ["text"], predicates: restricted });
   await ask(url, QUESTION);
 
-  const [bounded, open] = searches(mcpCalls);
+  const [boundedWords, bounded, openWords, open] = searches(mcpCalls);
   // Neither the language of the app nor a date is invented; what the request said reaches the engine untouched.
   assert.deepEqual(bounded, { query: QUESTION, corpus_ids: ["crp_a"], mode: "hybrid", limit: 8, filter: { modalities: ["text"], metadata: restricted } });
   assert.deepEqual(open, { query: QUESTION, corpus_ids: ["crp_a", "crp_b"], mode: "hybrid", limit: 8, filter: { modalities: ["text", "audio"] } });
+  // The words alone, for a few passages, under the same restrictions.
+  assert.deepEqual(boundedWords, { ...bounded, mode: "lexical", limit: 3 });
+  assert.deepEqual(openWords, { ...open, mode: "lexical", limit: 3 });
   // The model starts from what the engine returned, as the answer of a search it "made", with a locator to read around.
   const first = modelRequests[0].body.messages;
-  assert.equal(first.filter((m) => m.role === "tool").length, 1);
+  assert.equal(first.filter((m) => m.role === "tool").length, 2);
   assert.match(JSON.stringify(first), /lecture/u);
 });
 
-test("the first search spends one search of the budget and shows as one: the model gets the rest, and nothing goes over", async (t) => {
+test("the first searches spend the budget and show as steps: the model gets the rest, and nothing goes over", async (t) => {
   const { url, mcpCalls, logs } = await startAgent(t, {
     script: ({ body }) => (synthesis(body) ? say("ABSTENTION") : toolResults(body) < 4 ? callTool("search", { query: `variant ${toolResults(body)}` }) : say("Done.")),
     env: { APP_AGENT_INITIAL_SEARCH: "true" },
   });
   const { message } = await ask(url, QUESTION);
 
-  // fast: 3 searches. The question's, then two of the model's; the third it asks for is refused before the engine.
+  // fast: 3 searches. The question's two, then one of the model's; the second it asks for is refused before the engine.
   assert.equal(searches(mcpCalls).length, 3);
   assert.deepEqual(parts(message, "data-step").filter((p) => p.data.kind === "search").map((p) => [p.data.status, p.data.query]), [
-    ["done", QUESTION], ["done", "variant 1"], ["done", "variant 2"], ["error", "variant 3"],
+    ["done", QUESTION], ["done", QUESTION], ["done", "variant 2"], ["error", "variant 3"],
   ]);
   assert.equal(logs[0].tool_calls, 3);
   assert.ok(parts(message, "data-caveat").some((p) => p.data.kind === "budget_exhausted"));
@@ -99,4 +102,17 @@ test("what the first search finds is verified like any other passage: a withdraw
   assert.deepEqual(cited(message), []);
   assert.ok(parts(message, "data-caveat").some((p) => p.data.kind === "unverified_dropped"));
   assert.ok(parts(message, "data-caveat").some((p) => p.data.kind === "abstention"));
+});
+
+test("a document whose best passage is the wrong one still gives the passage holding the question's own words", async (t) => {
+  // The engine returns a Record once: its hybrid hit is the journal's heading, its keyword hit the line that answers.
+  const { url } = await startAgent(t, {
+    script: ({ body }) => (synthesis(body) ? (JSON.stringify(body.messages).includes("The cable viaduct opened") ? say(`It opened on 3 March 2025 [${handleOf(body, "The cable viaduct opened")}].`) : say("ABSTENTION")) : say("Done.")),
+    mcp: { oncePerRecord: true },
+    env: { APP_AGENT_INITIAL_SEARCH: "true" },
+  });
+  const { message } = await ask(url, "In the town journal, when was the cable viaduct opened?");
+
+  assert.equal(cited(message).length, 1);
+  assert.match(cited(message)[0], /^The cable viaduct opened on 3 March 2025/u);
 });

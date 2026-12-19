@@ -129,7 +129,18 @@ const hitOf = (id, r, version, partKey, p, rank) => ({
   ...(r.modality === "image" ? { region: { x: 0, y: 0, width: 1, height: 1 } } : {}),
 });
 
-function search(args, allowed, leakImages = false, omitSource = false) {
+/** One hit per Record, as the first-party retrieval returns them: the first match, or for keywords the passage sharing most of them. */
+function oncePerRecord(items, want, mode) {
+  const shared = (h) => want.filter((t) => h.excerpt.text.toLowerCase().includes(t)).length;
+  const best = new Map();
+  for (const h of items) {
+    const known = best.get(h.record_id);
+    if (!known || (mode === "lexical" && shared(h) > shared(known))) best.set(h.record_id, h);
+  }
+  return [...best.values()];
+}
+
+function search(args, allowed, leakImages = false, omitSource = false, grouped = false) {
   const bad = args.corpus_ids.filter((c) => !allowed.has(c));
   if (bad.length) return { error: `corpus not authorized: ${bad[0]}` };
   const want = terms(args.query);
@@ -157,7 +168,7 @@ function search(args, allowed, leakImages = false, omitSource = false) {
       }
     }
   }
-  const limited = items.slice(0, args.limit ?? 10).map((h, i) => {
+  const limited = (grouped ? oncePerRecord(items, want, args.mode) : items).slice(0, args.limit ?? 10).map((h, i) => {
     const hit = { ...h, rank: i + 1 };
     if (omitSource) delete hit.source;
     return hit;
@@ -298,7 +309,7 @@ export function createStubMcp(options = {}) {
       const answer = name === "search" ? replay.search : replay.reads.find((r) => canonical(r.request) === canonical(args))?.response;
       return reply(answer ? { content: [{ type: "text", text: JSON.stringify(answer) }] } : { isError: true, content: [{ type: "text", text: "unrecorded read" }] });
     }
-    const out = name === "search" ? search(args, allowed, options.leakImages, options.omitSource) : name === "read_record" ? readRecord(args, allowed, options.transcript, options.diverge) : name === "facets" ? facets(args, allowed) : { items: [] };
+    const out = name === "search" ? search(args, allowed, options.leakImages, options.omitSource, options.oncePerRecord) : name === "read_record" ? readRecord(args, allowed, options.transcript, options.diverge) : name === "facets" ? facets(args, allowed) : { items: [] };
     if (out.error) return reply({ isError: true, content: [{ type: "text", text: out.error }] });
     reply({ content: [{ type: "text", text: JSON.stringify(out) }] });
   });

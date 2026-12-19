@@ -46,7 +46,7 @@ test("each look-up of a title is one search of the budget and one step, and the 
   assert.ok(!caveats(message).includes("budget_exhausted"));
 });
 
-test("two quoted spans cost two searches only where the model keeps room: one in fast, both in deep", async (t) => {
+test("two quoted spans cost two searches, and the words alone one more, only where the model keeps room: deep, not fast", async (t) => {
   const two = 'Between « Ferry Safety Charter » and « Lifebuoy Inspection Log », what was said about lifebuoys?';
   const fast = await startAgent(t, { script: filtering, env });
   const quick = await ask(fast.url, two);
@@ -55,8 +55,8 @@ test("two quoted spans cost two searches only where the model keeps room: one in
 
   const deep = await startAgent(t, { script: filtering, env });
   const full = await ask(deep.url, two, { mode: "deep" });
-  assert.deepEqual(searchSteps(full.message).map(([q]) => q), ["Ferry Safety Charter", "Lifebuoy Inspection Log", two, "ferry lifebuoy rule"]);
-  assert.equal(deep.logs[0].tool_calls, 4);
+  assert.deepEqual(searchSteps(full.message).map(([q]) => q), ["Ferry Safety Charter", "Lifebuoy Inspection Log", two, two, "ferry lifebuoy rule"]);
+  assert.equal(deep.logs[0].tool_calls, 5);
 });
 
 test("the title is looked up in exactly the question's scope: same corpora, modalities and predicates, nothing wider", async (t) => {
@@ -94,10 +94,10 @@ test("a quoted phrase that is also a document's title is reported as what the en
   assert.doesNotMatch(shown, /cité|demandé|choisi/u);
 });
 
-test("a question with no quoted span is searched once, as before", async (t) => {
+test("a question with no quoted span looks up no title: only the question itself is searched", async (t) => {
   const { url, mcpCalls } = await startAgent(t, { script: () => say("Done."), env });
   await ask(url, "What was said about lifebuoys in the document?");
-  assert.equal(searches(mcpCalls).length, 1);
+  assert.deepEqual([...new Set(searches(mcpCalls).map((a) => a.query))], ["What was said about lifebuoys in the document?"]);
 });
 
 test("the document found by its title is verified like any other: a withdrawn record is not cited", async (t) => {
